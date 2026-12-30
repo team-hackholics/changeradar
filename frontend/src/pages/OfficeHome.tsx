@@ -49,9 +49,15 @@ function nextStep(notice: OfficeNotice) {
   }
 }
 
+// The page opens on something that needs the office. The notice from the other pages comes first.
+function firstToShow(notices: OfficeNotice[]): string | null {
+  const last = notices.find((item) => item.id === currentRevisionId())
+  return (last?.needs ? last : (notices.find((item) => item.needs) ?? notices[0]))?.id ?? null
+}
+
 export default function OfficeHome() {
   const [home, setHome] = useState<Home | null>(null)
-  const [picked, setPicked] = useState<string | null>(null) // Clicked during this visit.
+  const [picked, setPicked] = useState<string | null>(null) // Stays the same until a click or a new find.
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const navigate = useNavigate()
@@ -69,6 +75,7 @@ export default function OfficeHome() {
     // Something new since the last look, so show it at once.
     if (found.current !== undefined && latest && latest !== found.current) show(latest)
     found.current = latest
+    setPicked((before) => before ?? firstToShow(now.notices))
     rememberNews(now.news)
     setHome(now)
   }, [])
@@ -134,10 +141,7 @@ export default function OfficeHome() {
     )
   }
 
-  // Without a click, the page opens on something that needs the office. The notice from the other pages comes first.
-  const last = notices.find((item) => item.id === currentRevisionId())
-  const notice =
-    notices.find((item) => item.id === picked) ?? (last?.needs ? last : (notices.find((item) => item.needs) ?? notices[0]))
+  const notice = notices.find((item) => item.id === picked) ?? notices[0]
   const next = nextStep(notice)
   const current = notices.filter((item) => !item.replaced)
   const total = (key: 'changes' | 'questions' | 'stuck') => current.reduce((sum, item) => sum + item[key], 0)
