@@ -100,7 +100,8 @@ export type OfficeNotice = {
   changes: number
   questions: number
   stuck: number
-  needs: 'publish' | 'answer' | 'approve' | 'remind' | null
+  reports: number // Mistakes that students reported, without an answer yet.
+  needs: 'publish' | 'answer' | 'approve' | 'remind' | 'report' | null
   steps: Step[]
 }
 
