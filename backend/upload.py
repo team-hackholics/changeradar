@@ -1,9 +1,8 @@
-"""Turns two uploaded PDFs into a saved revision."""
+"""Turns uploaded PDFs into a saved revision: two notices, or a newer version of one we have."""
 
 import hashlib
 import importlib
 from concurrent.futures import ThreadPoolExecutor
-from threading import Lock
 
 import compare
 import reader
@@ -12,17 +11,14 @@ import store
 # Srushti's steps, in the order they run. Each takes and returns the revision.
 OFFICE_STEPS = [("questions", "add_questions"), ("rules", "add_outcomes"), ("tasks", "add_tasks")]
 
-# One upload is saved at a time, so two uploads never get the same id.
-_saving = Lock()
-
 
 class BadNotice(Exception):
     """The office can fix this by uploading a different file."""
 
 
-def file_key(old_data: bytes, new_data: bytes) -> str:
-    """The same two files, in the same order, always give the same key."""
-    return hashlib.sha256(hashlib.sha256(old_data).digest() + hashlib.sha256(new_data).digest()).hexdigest()
+def file_key(*parts: bytes) -> str:
+    """The same files, in the same order, always give the same key."""
+    return hashlib.sha256(b"".join(hashlib.sha256(part).digest() for part in parts)).hexdigest()
 
 
 def _read(name: str, data: bytes) -> dict:
@@ -51,7 +47,33 @@ def run_office_steps(revision: dict) -> dict:
     return revision
 
 
-def make_revision(old_name: str, old_data: bytes, new_name: str, new_data: bytes) -> dict:
+def _save_new(key: str, old: dict, new: dict, new_name: str, draft: bool, previous_id: str | None) -> dict:
+    """`old` has the fields, title and notice of the version we compare with."""
+    revision = {
+        "id": "",
+        "status": "draft" if draft else "published",
+        "previous_revision_id": previous_id,
+        "file_key": key,
+        "title": new["title"] or old["title"] or "Placement notice",
+        "old_notice": old["notice"],
+        "new_notice": {"file_name": new_name, "notice_date": new["notice_date"]},
+        "changes": compare.find_changes(old["fields"], new["fields"]),
+        "unchanged": compare.find_unchanged(old["fields"], new["fields"]),
+        "fields": new["fields"],
+        "questions": [],
+        "outcomes": [],
+        "tasks": [],
+    }
+    with store.lock:
+        # Someone may have uploaded the same files while we were reading.
+        if saved := store.find_by_file_key(key):
+            return saved
+        revision["id"] = store.next_id()
+        return store.save(run_office_steps(revision))
+
+
+def make_revision(old_name: str, old_data: bytes, new_name: str, new_data: bytes, draft: bool = False) -> dict:
+    """Compare two uploaded notices."""
     key = file_key(old_data, new_data)
     if saved := store.find_by_file_key(key):
         return saved
@@ -62,22 +84,29 @@ def make_revision(old_name: str, old_data: bytes, new_name: str, new_data: bytes
         new_job = pool.submit(_read, "new", new_data)
         old, new = old_job.result(), new_job.result()
 
-    revision = {
-        "id": "",
-        "status": "published",
-        "previous_revision_id": None,
-        "file_key": key,
-        "title": new["title"] or old["title"] or "Placement notice",
-        "old_notice": {"file_name": old_name, "notice_date": old["notice_date"]},
-        "new_notice": {"file_name": new_name, "notice_date": new["notice_date"]},
-        "changes": compare.find_changes(old["fields"], new["fields"]),
-        "unchanged": compare.find_unchanged(old["fields"], new["fields"]),
-        "questions": [],
-        "outcomes": [],
-        "tasks": [],
-    }
-    with _saving:
-        if saved := store.find_by_file_key(key):
-            return saved
-        revision["id"] = store.next_id()
-        return store.save(run_office_steps(revision))
+    old["notice"] = {"file_name": old_name, "notice_date": old["notice_date"]}
+    return _save_new(key, old, new, new_name, draft, None)
+
+
+def make_next_revision(previous_id: str, new_name: str, new_data: bytes, draft: bool = False) -> dict:
+    """Compare a newer version with a notice we already have. Raises KeyError if we do not have it."""
+    previous = store.load(previous_id)
+    if previous["status"] != "published":
+        raise BadNotice("Publish the earlier version first, then upload the newer one.")
+    if "fields" not in previous:
+        raise BadNotice("We cannot add a newer version to the sample. Please upload both notices.")
+
+    key = file_key(b"next", previous_id.encode(), new_data)
+    if saved := store.find_by_file_key(key):
+        return saved
+    old = {"fields": known_fields(previous), "title": previous["title"], "notice": previous["new_notice"]}
+    return _save_new(key, old, _read("new", new_data), new_name, draft, previous_id)
+
+
+def known_fields(revision: dict) -> dict:
+    """What we know now: what the notice said, with the office's answers for its unclear lines."""
+    fields = dict(revision["fields"])
+    for change in revision["changes"]:
+        if change["resolved_value"] is not None:
+            fields[change["field"]] = {**change["new"], "value": change["resolved_value"], "vague": False}
+    return fields

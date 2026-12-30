@@ -10,11 +10,16 @@ import re
 from datetime import datetime, timezone
 from functools import lru_cache
 from pathlib import Path
+from threading import RLock
 
 BACKEND = Path(__file__).resolve().parent
 SAMPLES = BACKEND.parent / "samples"
 DATA = BACKEND / "data"
 TABLE = "revisions"
+
+# Hold this while you load a revision, change it and save it: `with store.lock:`.
+# Otherwise two clicks at the same moment can undo each other.
+lock = RLock()
 
 
 @lru_cache(maxsize=1)
@@ -84,6 +89,14 @@ def find_by_file_key(file_key: str) -> dict | None:
         rows = table.select("data").eq("data->>file_key", file_key).limit(1).execute().data
         return rows[0]["data"] if rows else None
     return next((revision for revision in _all_files() if revision.get("file_key") == file_key), None)
+
+
+def load_all() -> list[dict]:
+    """Every saved revision, drafts included."""
+    table = _table()
+    if table is not None:
+        return [row["data"] for row in table.select("data").execute().data]
+    return _all_files()
 
 
 def next_id() -> str:

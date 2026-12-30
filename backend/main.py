@@ -4,16 +4,18 @@ import logging
 import os
 import shutil
 from pathlib import Path
+from typing import Annotated
 
 from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).resolve().parent / ".env")
 
-from fastapi import FastAPI, HTTPException, UploadFile  # noqa: E402
+from fastapi import FastAPI, Form, HTTPException, UploadFile  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 
 import ai  # noqa: E402
 import office_routes  # noqa: E402
+import preview  # noqa: E402
 import store  # noqa: E402
 import upload  # noqa: E402
 
@@ -56,15 +58,46 @@ def get_revision(revision_id: str):
         raise HTTPException(404, "We could not find that notice.")
 
 
-@app.post("/api/revisions")
-def upload_notices(old_file: UploadFile, new_file: UploadFile):
-    old_data, new_data = old_file.file.read(MAX_FILE + 1), new_file.file.read(MAX_FILE + 1)
-    if max(len(old_data), len(new_data)) > MAX_FILE:
+@app.get("/api/students")
+def students():
+    """Names for the pages. The marks and submitted documents stay in the backend."""
+    return [{"id": student["id"], "name": student["name"]} for student in store.load_students()]
+
+
+def read_upload(file: UploadFile) -> bytes:
+    data = file.file.read(MAX_FILE + 1)
+    if len(data) > MAX_FILE:
         raise HTTPException(413, "Each file must be 10 MB or smaller.")
+    return data
+
+
+@app.post("/api/revisions")
+def upload_notices(
+    new_file: UploadFile,
+    old_file: UploadFile | None = None,
+    previous_revision_id: Annotated[str | None, Form()] = None,
+    draft: Annotated[bool, Form()] = False,
+):
+    """Send `old_file` to compare two notices, or `previous_revision_id` for a newer version."""
+    if (old_file is None) == (not previous_revision_id):
+        raise HTTPException(400, "Send either the old notice or the id of the earlier version.")
+    new_name, new_data = new_file.filename or "new.pdf", read_upload(new_file)
     try:
-        return upload.make_revision(old_file.filename or "old.pdf", old_data, new_file.filename or "new.pdf", new_data)
+        if previous_revision_id:
+            return upload.make_next_revision(previous_revision_id, new_name, new_data, draft)
+        return upload.make_revision(old_file.filename or "old.pdf", read_upload(old_file), new_name, new_data, draft)
+    except KeyError:
+        raise HTTPException(404, "We could not find the earlier version.")
     except upload.BadNotice as error:
         raise HTTPException(400, str(error))
     except ai.AIError as error:
         log.warning("AI could not read a notice: %s", error)
         raise HTTPException(503, "The AI could not read the notices just now. Please try again in a minute.")
+
+
+@app.post("/api/revisions/{revision_id}/publish")
+def publish(revision_id: str):
+    try:
+        return preview.publish(revision_id)
+    except KeyError:
+        raise HTTPException(404, "We could not find that notice.")

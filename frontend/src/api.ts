@@ -20,14 +20,25 @@ export type Change = {
   new: Side
 }
 
+export type Outcome = {
+  student_id: string
+  outcome: 'new_task' | 'newly_eligible' | 'no_longer_eligible' | 'not_affected' | 'office_must_decide'
+  reason: string
+}
+
+export type Student = { id: string; name: string }
+
 type Notice = { file_name: string; notice_date: string }
 
 export type Revision = {
   id: string
+  status: 'draft' | 'published'
   title: string
   old_notice: Notice
   new_notice: Notice
   changes: Change[]
+  outcomes: Outcome[]
+  fields?: object // Missing in the sample, which cannot get a newer version.
 }
 
 // The notice we are working on, so every page opens the same one. rev1 is the sample.
@@ -59,10 +70,21 @@ export function getRevision(id: string): Promise<Revision> {
   return call(`/api/revisions/${encodeURIComponent(id)}`)
 }
 
-export async function uploadNotices(oldFile: File, newFile: File): Promise<Revision> {
+export function getStudents(): Promise<Student[]> {
+  return call('/api/students')
+}
+
+export function publishRevision(id: string): Promise<Revision> {
+  return call(`/api/revisions/${encodeURIComponent(id)}/publish`, { method: 'POST' })
+}
+
+// `old` is the old notice, or the id of a notice we already have. A draft is only for checking.
+export async function uploadNotices(old: File | string, newFile: File, draft: boolean): Promise<Revision> {
   const form = new FormData()
-  form.append('old_file', oldFile)
+  if (typeof old === 'string') form.append('previous_revision_id', old)
+  else form.append('old_file', old)
   form.append('new_file', newFile)
+  form.append('draft', String(draft))
   const revision = await call<Revision>('/api/revisions', { method: 'POST', body: form })
   localStorage.setItem(OPEN_KEY, revision.id)
   return revision
