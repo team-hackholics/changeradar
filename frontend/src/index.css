@@ -1,14 +1,33 @@
+/* Colours, text, buttons and the frame around every page. Each page's own parts are in pages/*.css. */
 :root {
-  --navy: #12233f;
+  --navy: #14233f;
   --teal: #0b7468;
+  --teal-dark: #085a51;
+  --teal-soft: #e1f1ee;
+  --amber: #d99a2b;
+  --amber-soft: #fdf1d8;
+  --amber-ink: #744600;
+  --red: #b3261e;
+  --red-soft: #fbe5e3;
   --text: #1f2a3d;
-  --muted: #5b6678;
-  --page: #f4f7fb;
+  --muted: #475267;
+  --line: #dbe1ea;
+  --soft: #f1f4f8;
+  --page: #eaf0f4;
+  --notice: 'Source Serif 4 Variable', Georgia, serif; /* Only for lines copied from a notice. */
+  /* Glass: see-through white, a blur of what is behind it, a bright edge and a soft shadow. */
+  --glass: rgb(255 255 255 / 58%);
+  --glass-line: rgb(255 255 255 / 80%);
+  --glass-dark: linear-gradient(165deg, rgb(20 35 63 / 94%), rgb(17 58 82 / 86%));
+  --blur: blur(20px) saturate(1.5);
+  --shadow: inset 0 1px 0 white, 0 2px 4px rgb(20 35 63 / 6%), 0 18px 40px -14px rgb(20 35 63 / 26%);
+  --shadow-dark: inset 0 1px 0 rgb(255 255 255 / 22%), 0 24px 50px -16px rgb(20 35 63 / 60%);
 
-  font-family: 'Segoe UI', system-ui, sans-serif;
+  font-family: 'Figtree Variable', 'Segoe UI', system-ui, sans-serif;
   line-height: 1.5;
   color: var(--text);
   background: var(--page);
+  overflow-y: scroll; /* Always there, so pages do not shift when they get longer. */
 }
 
 * {
@@ -19,61 +38,129 @@ body {
   margin: 0;
 }
 
+/* Soft colours behind every page. Without them there is nothing to see through the glass. */
+body::before {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(42rem 34rem at 92% 4%, rgb(45 178 160 / 34%), transparent 70%),
+    radial-gradient(40rem 36rem at 38% 42%, rgb(104 146 226 / 20%), transparent 70%),
+    radial-gradient(38rem 32rem at 96% 88%, rgb(242 184 92 / 30%), transparent 70%),
+    radial-gradient(36rem 30rem at 24% 104%, rgb(45 178 160 / 24%), transparent 70%);
+  content: '';
+}
+
 h1 {
-  margin: 0 0 8px;
-  font-size: 1.75rem;
+  margin: 0 0 4px;
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1.2;
   color: var(--navy);
 }
 
+h2 {
+  margin: 0 0 6px;
+  font-size: 1.25rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  color: var(--navy);
+}
+
+a {
+  color: var(--teal-dark);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+a:hover {
+  color: var(--navy);
+}
+
+/* Every button looks like this. A page only changes what is different. */
+button {
+  min-height: 44px;
+  padding: 9px 20px;
+  border: 1.5px solid var(--teal);
+  border-radius: 12px;
+  background: linear-gradient(#0c7d70, #0a675c);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 28%),
+    0 8px 18px -8px rgb(8 90 81 / 70%);
+  color: white;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--teal-dark);
+  background: var(--teal-dark);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 28%),
+    0 12px 24px -8px rgb(8 90 81 / 75%);
+  transform: translateY(-1px);
+}
+
+button:active:not(:disabled) {
+  transform: none;
+}
+
+button:disabled {
+  box-shadow: none;
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+:is(a, button, input, select):focus-visible {
+  outline: 3px solid var(--navy);
+  outline-offset: 2px;
+}
+
 .layout {
-  display: flex;
+  display: grid;
+  grid-template-columns: 262px minmax(0, 1fr);
   min-height: 100vh;
 }
 
 .sidebar {
-  flex: 0 0 220px;
-  padding: 24px 16px;
-  background: var(--navy);
+  position: sticky;
+  top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  height: calc(100vh - 28px);
+  margin: 14px 0 14px 14px;
+  padding: 24px 14px 18px;
+  overflow-y: auto;
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 24px;
+  background: var(--glass-dark);
+  box-shadow: var(--shadow-dark);
+  backdrop-filter: var(--blur);
 }
 
 .brand {
-  margin: 0 0 24px;
-  padding: 0 12px;
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: white;
-}
-
-.account {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 16px;
-  padding: 0 12px;
+  gap: 10px;
+  margin: 0;
+  padding: 0 10px;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   color: white;
 }
 
-.account button {
-  flex: none;
-  padding: 6px 10px;
-  border: 1px solid #8593a8;
-  border-radius: 8px;
-  background: transparent;
-  color: white;
-  font: inherit;
-  font-size: 0.875rem;
-  cursor: pointer;
-}
-
-.account button:hover {
-  background: rgb(255 255 255 / 10%);
-}
-
-.account button:focus-visible {
-  outline: 2px solid white;
-  outline-offset: 2px;
+.brand img {
+  width: 30px;
+  height: 30px;
 }
 
 .sidebar nav {
@@ -82,38 +169,89 @@ h1 {
   gap: 4px;
 }
 
-.sidebar a {
+.sidebar nav a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   padding: 10px 12px;
-  border-radius: 8px;
-  color: #d3dbe8;
+  border-radius: 10px;
+  color: #c6d0e0;
+  font-weight: 500;
   text-decoration: none;
 }
 
-.sidebar a:hover {
-  background: rgb(255 255 255 / 10%);
+.sidebar nav svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
 }
 
-.sidebar a.active {
-  background: var(--teal);
+.sidebar nav a:hover {
+  background: rgb(255 255 255 / 8%);
+  color: white;
+}
+
+.sidebar nav a.active {
+  background: linear-gradient(#0c7d70, #0a675c);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 28%),
+    0 8px 18px -8px rgb(0 0 0 / 60%);
   color: white;
   font-weight: 600;
 }
 
-.sidebar a:focus-visible {
-  outline: 2px solid white;
-  outline-offset: 2px;
+.sidebar :is(a, button):focus-visible {
+  outline-color: white;
 }
 
+.account {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: auto;
+  padding: 16px 6px 0;
+  border-top: 1px solid rgb(255 255 255 / 14%);
+  color: white;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.account button {
+  flex: none;
+  min-height: 36px;
+  margin-left: auto;
+  padding: 5px 11px;
+  border-color: rgb(255 255 255 / 35%);
+  background: rgb(255 255 255 / 8%);
+  box-shadow: none;
+  font-size: 0.875rem;
+}
+
+.account button:hover:not(:disabled) {
+  border-color: white;
+  background: rgb(255 255 255 / 10%);
+}
+
+/* The first letter of a name, in a circle. */
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--teal-soft);
+  color: var(--teal-dark);
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+/* The page sits in the middle of the space next to the menu, and is never too wide to read. */
 main {
-  flex: 1;
-  min-width: 0;
-  padding: 32px;
-}
-
-h2 {
-  margin: 0 0 8px;
-  font-size: 1.25rem;
-  color: var(--teal);
+  width: 100%;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 44px 40px 72px;
 }
 
 main p {
@@ -121,30 +259,86 @@ main p {
   color: var(--muted);
 }
 
-main p[role='alert'] {
-  color: #b3261e;
+main p strong {
+  color: var(--text);
 }
 
-/* On a phone, the menu moves to the top and its links wrap onto new lines. */
-@media (max-width: 700px) {
+main p[role='alert'] {
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--red-soft);
+  color: #8a1f17;
+}
+
+@media (max-width: 760px) {
   .layout {
-    flex-direction: column;
+    display: block;
   }
 
   .sidebar {
-    flex: none;
-    padding: 12px;
+    position: static;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 12px;
+    height: auto;
+    margin: 10px 10px 0;
+    padding: 12px 14px;
+    border-radius: 20px;
   }
 
   .brand {
-    margin-bottom: 8px;
+    padding: 0;
+    font-size: 1.125rem;
   }
 
   .sidebar nav {
     flex-flow: row wrap;
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .sidebar nav a {
+    padding: 8px 12px;
+  }
+
+  .sidebar nav svg,
+  .account .avatar {
+    display: none;
+  }
+
+  .account {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    font-size: 0.9375rem;
+  }
+
+  h1 {
+    font-size: 1.625rem;
   }
 
   main {
-    padding: 24px 20px;
+    padding: 24px 18px 48px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* For people who switch off see-through effects on their computer or phone. */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass: white;
+    --glass-line: var(--line);
+    --glass-dark: var(--navy);
+    --blur: none;
+  }
+
+  body::before {
+    display: none;
   }
 }

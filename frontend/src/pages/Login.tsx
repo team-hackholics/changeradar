@@ -30,28 +30,60 @@ export default function Login({ onLogin }: { onLogin: (account: Account) => void
   ]
 
   return (
-    <>
-      <h1>Log in</h1>
-      <p>These are made-up accounts for the demo, so there is no password. Start with the office, then see what a student gets.</p>
-      {error && <p role="alert">{error}</p>}
-      {!error && accounts.length === 0 && <p>Loading… This can take a minute if the server was asleep.</p>}
-      {accounts.length > 0 &&
-        groups.map((group) => (
-          <section className="accounts" key={group.role}>
-            <h2>{group.name}</h2>
-            <p>{group.help}</p>
-            <div>
-              {accounts
-                .filter((account) => account.role === group.role)
-                .map((account) => (
-                  <button type="button" key={account.id} disabled={busy} onClick={() => choose(account)}>
-                    <span className="hidden">Log in as </span>
-                    {account.name}
-                  </button>
-                ))}
-            </div>
-          </section>
-        ))}
-    </>
+    <div className="welcome">
+      <header className="pitch">
+        <p className="brand">
+          <img src="/favicon.svg" alt="" />
+          ChangeRadar
+        </p>
+        <h1>When a notice changes, every affected student knows what to do next.</h1>
+        <figure className="example">
+          <figcaption>For example, from our sample notices:</figcaption>
+          <div>
+            <span>First notice</span>
+            <q>Applicants must submit a resume by 14 January, 5:00 PM.</q>
+          </div>
+          <div>
+            <span>Revised notice</span>
+            <q>
+              Applicants must submit a resume and <mark>semester 5 marksheet</mark> by <mark>10 January</mark>, 5:00 PM.
+            </q>
+          </div>
+          <div className="result">
+            <span>What Asha sees</span>
+            Upload your semester 5 marksheet by 10 January
+          </div>
+        </figure>
+      </header>
+
+      <main>
+        <h1>Try the demo</h1>
+        <p>These are made-up accounts, so there is no password. Start with the office, then see what a student gets.</p>
+        {error && <p role="alert">{error}</p>}
+        {!error && accounts.length === 0 && <p>Loading… This can take a minute if the server was asleep.</p>}
+        {accounts.length > 0 &&
+          groups.map((group) => (
+            <section className="accounts" key={group.role}>
+              <h2>{group.name}</h2>
+              <p>{group.help}</p>
+              <div className={group.role}>
+                {accounts
+                  .filter((account) => account.role === group.role)
+                  .map((account) => (
+                    <button type="button" key={account.id} disabled={busy} onClick={() => choose(account)}>
+                      <span className="avatar" aria-hidden="true">
+                        {account.name[0]}
+                      </span>
+                      <span>
+                        <span className="hidden">Log in as </span>
+                        {account.name}
+                      </span>
+                    </button>
+                  ))}
+              </div>
+            </section>
+          ))}
+      </main>
+    </div>
   )
 }
