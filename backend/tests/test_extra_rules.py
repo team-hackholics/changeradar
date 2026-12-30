@@ -111,6 +111,7 @@ def test_the_office_is_asked_about_both_rules(other):
     assert (backlogs["answer_type"], passport["answer_type"]) == ("yes_no", "text")
     assert "Should we check this rule for every student: no active backlogs?" in backlogs["text"]
     assert "“Applicants must have a valid passport”" in passport["text"] and "Which students do not meet it?" in passport["text"]
+    assert all(question["fixed_text"] == question["text"] for question in revision["questions"])  # Not for the AI to reword.
     # Kabir's branch is not included, so nothing here can change that.
     assert outcomes() == {"asha": "office_must_decide", "rohan": "office_must_decide", "meera": "office_must_decide", "kabir": "not_affected"}
 

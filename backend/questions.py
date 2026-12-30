@@ -87,6 +87,9 @@ def _questions_for(revision: dict, change: dict, students: list[dict]) -> list[d
         else:
             answer_type, text = FIELDS[field][1], _value_text(revision, change)
         questions.append(_question(question_id, change, answer_type, text))
+        if extra_rules.is_extra(field):
+            # Marked as already worded, so the AI never rewrites it. "Who does not meet it?" must not become "Who meets it?".
+            questions[-1]["fixed_text"] = text
 
     # We can only ask this once the new rule is known.
     if is_rule and not is_unclear(change):

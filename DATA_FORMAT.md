@@ -66,6 +66,7 @@ A notice can have a rule about who may apply that is not one of the fields, such
 - The AI only suggests a rule, so its change is always vague and starts with a question. **No rule counts before the office confirms it.** The question ends with `_value`, like every question about a value. If the rule could remove someone who has applied, the usual second question follows.
 - The code checks that the line really says this one simple rule. If it has an exception, two numbers or a number we did not expect, the rule becomes `x_other_`. So does a rule that a student record has no detail for.
 - A student who meets the suggested rule does not have to wait for the office.
+- The question starts with `fixed_text`, the same as `text`, so the AI never rewords it. "Who does not meet it?" must not become "Who meets it?".
 - A confirmed rule is not asked again in the next version, unless it changed or its line is gone.
 - `not_met` has the ids of students, so it must never reach another student. Use `extra_rules.for_students` for everything a student sees.
 
