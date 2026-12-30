@@ -3,6 +3,7 @@ import Changes from './pages/Changes'
 import Progress from './pages/Progress'
 import Questions from './pages/Questions'
 import StudentTasks from './pages/StudentTasks'
+import StudentUpload from './pages/StudentUpload'
 import Upload from './pages/Upload'
 
 // One line for each page. The menu and the page links are both made from this list,
@@ -12,6 +13,7 @@ const pages = [
   { path: '/changes', label: 'Changes', element: <Changes /> },
   { path: '/questions', label: 'Questions', element: <Questions /> },
   { path: '/student-tasks', label: 'Student tasks', element: <StudentTasks /> },
+  { path: '/my-notices', label: 'My notices', element: <StudentUpload /> },
   { path: '/progress', label: 'Progress', element: <Progress /> },
 ]
 

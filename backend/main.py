@@ -73,6 +73,37 @@ def students():
     return [{"id": student["id"], "name": student["name"]} for student in store.load_students()]
 
 
+@app.get("/api/students/{student_id}/notices")
+def own_notices(student_id: str):
+    _check_student(student_id)
+    return upload.own_revisions(student_id)
+
+
+@app.post("/api/students/{student_id}/notices")
+def upload_own_notices(student_id: str, old_file: UploadFile, new_file: UploadFile):
+    """A student uploads two notices for themselves. Nobody else gets anything from it."""
+    _check_student(student_id)
+    old_name, new_name = old_file.filename or "old.pdf", new_file.filename or "new.pdf"
+    try:
+        return upload.make_own_revision(student_id, old_name, read_upload(old_file), new_name, read_upload(new_file))
+    except upload.AlreadyPublished as error:
+        raise HTTPException(409, str(error))
+    except upload.BadNotice as error:
+        raise HTTPException(400, str(error))
+    except ai.AIError as error:
+        raise _ai_problem(error)
+
+
+def _check_student(student_id: str) -> None:
+    if student_id not in {student["id"] for student in store.load_students()}:
+        raise HTTPException(404, "We could not find that student.")
+
+
+def _ai_problem(error: ai.AIError) -> HTTPException:
+    log.warning("AI could not read a notice: %s", error)
+    return HTTPException(503, "The AI could not read the notices just now. Please try again in a minute.")
+
+
 def read_upload(file: UploadFile) -> bytes:
     data = file.file.read(MAX_FILE + 1)
     if len(data) > MAX_FILE:
@@ -102,8 +133,7 @@ def upload_notices(
     except preview.EarlierNotApproved as error:
         raise HTTPException(409, str(error))
     except ai.AIError as error:
-        log.warning("AI could not read a notice: %s", error)
-        raise HTTPException(503, "The AI could not read the notices just now. Please try again in a minute.")
+        raise _ai_problem(error)
 
 
 @app.post("/api/revisions/{revision_id}/publish")

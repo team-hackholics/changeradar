@@ -233,7 +233,7 @@ def _reason(revision: dict, student: dict, outcome: str, news: list[str]) -> str
         if student["applied"]:
             if all(was_removed(revision, student, field) for field in stopped_by):
                 return f"{join_words(problems)}, and the office already decided this in an earlier version."
-            return f"{join_words(problems)}, and the office said this also applies to students who have already applied."
+            return f"{join_words(problems)}, and {who_decides(revision)} said this also applies to students who have already applied."
         return f"Could apply before, but {join_words(problems)}."
 
     if outcome == "newly_eligible":
@@ -249,7 +249,7 @@ def _reason(revision: dict, student: dict, outcome: str, news: list[str]) -> str
     if outcome == "new_task":
         reason = f"{'Already applied' if student['applied'] else 'Can still apply'}, but {join_words(news)}."
         if student["applied"] and any(find_change(revision, field) and _problem(revision, student, field) for field in ELIGIBILITY):
-            reason += " The office said the new rule does not apply to students who have already applied."
+            reason += f" {who_decides(revision).capitalize()} said the new rule does not apply to students who have already applied."
         return reason
 
     # not_affected
@@ -280,6 +280,11 @@ def _waiting_reason(revision: dict, student: dict) -> str:
         else:
             sentences.append(f"Already applied, but {_problem(revision, student, field)}.")
     return " ".join(sentences)
+
+
+def who_decides(revision: dict) -> str:
+    """A student who uploads a notice confirms it in place of the office."""
+    return "you" if revision.get("owner") else "the office"
 
 
 def join_words(parts: list[str]) -> str:

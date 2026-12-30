@@ -13,6 +13,7 @@ A full example is in `samples/revision.json`. The four demo students are in `sam
 | `id` | `rev1`, `rev2` and so on |
 | `status` | `draft` (the office is only checking the effect) or `published` |
 | `previous_revision_id` | The revision this one follows, or `null` for the first |
+| `owner` | The id of the student who uploaded this notice for themselves. Missing for the office's notices |
 | `file_key` | A fingerprint of the two files. Uploading the same two files again returns the saved revision, so answers and approvals are not lost |
 | `old_notice`, `new_notice` | `file_name` and `notice_date`. Every notice must have a date on it. A scan also has `scanned: true` |
 | `notice_type` | `placement`, `scholarship` or `exam`. If it is missing, it is `placement` |
@@ -156,6 +157,16 @@ The demo notice is due on 10 January 2027, so set `DEMO_NOW=2027-01-09T18:00:00+
 
 A draft never touches the tasks of an earlier revision.
 
+## When a student uploads a notice
+
+The student confirms each change in place of the office. The revision works like any other, with these differences:
+
+- `owner` is that student, and only they get an outcome, questions and tasks.
+- It is never a draft, and it cannot get a third version.
+- It never touches the office's copy. If the office has already published the same two files, the upload fails with error 409.
+- Texts say "you confirmed" instead of "the office confirmed".
+- When login is ready, only the owner may open, answer and approve it.
+
 ## Task repair, when a third version arrives
 
 Upload the third notice with `previous_revision_id`. Its old notice is the previous revision's new notice.
@@ -178,6 +189,8 @@ Never change a `done` task.
 |---|---|---|---|
 | Upload two notices | `POST /api/revisions` | `old_file`, `new_file`, and `draft` if only checking | Revision |
 | Upload a third version | `POST /api/revisions` | `previous_revision_id`, `new_file`, and `draft` if only checking | Revision |
+| A student uploads two notices | `POST /api/students/{id}/notices` | `old_file`, `new_file` | Revision |
+| See the notices a student uploaded | `GET /api/students/{id}/notices` | | List of revisions, newest first |
 | Publish a draft | `POST /api/revisions/{id}/publish` | | Revision |
 | Open a revision | `GET /api/revisions/{id}` | | Revision |
 | See who is stuck | `GET /api/revisions/{id}/progress` | | See "Progress" below |

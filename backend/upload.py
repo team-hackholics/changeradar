@@ -14,7 +14,11 @@ OFFICE_STEPS = [("questions", "add_questions"), ("rules", "add_outcomes"), ("tas
 
 
 class BadNotice(Exception):
-    """The office can fix this by uploading a different file."""
+    """This can be fixed by uploading a different file."""
+
+
+class AlreadyPublished(Exception):
+    """The office has already published the notice that a student is uploading."""
 
 
 def file_key(*parts: bytes) -> str:
@@ -51,6 +55,9 @@ def run_office_steps(revision: dict) -> dict:
     No outcome is better than a wrong one.
     """
     students = store.load_students()
+    if owner := revision.get("owner"):
+        # A student uploaded this one, so it is only about them.
+        students = [student for student in students if student["id"] == owner]
     for module_name, function_name in OFFICE_STEPS:
         try:
             module = importlib.import_module(module_name)
@@ -64,7 +71,9 @@ def run_office_steps(revision: dict) -> dict:
     return revision
 
 
-def _save_new(key: str, old: dict, new: dict, new_name: str, draft: bool, previous_id: str | None) -> dict:
+def _save_new(
+    key: str, old: dict, new: dict, new_name: str, draft: bool, previous_id: str | None, owner: str | None = None
+) -> dict:
     """`old` has the type, fields, title and notice of the version we compare with."""
     notice_type = new["notice_type"]
     if old["notice_type"] != notice_type:
@@ -85,6 +94,8 @@ def _save_new(key: str, old: dict, new: dict, new_name: str, draft: bool, previo
         "outcomes": [],
         "tasks": [],
     }
+    if owner:
+        revision["owner"] = owner
     with store.lock:
         # Someone may have uploaded the same files while we were reading.
         if saved := store.find_by_file_key(key):
@@ -96,9 +107,26 @@ def _save_new(key: str, old: dict, new: dict, new_name: str, draft: bool, previo
 def make_revision(old_name: str, old_data: bytes, new_name: str, new_data: bytes, draft: bool = False) -> dict:
     """Compare two uploaded notices."""
     key = file_key(old_data, new_data)
-    if saved := store.find_by_file_key(key):
-        return saved
+    return store.find_by_file_key(key) or _compare_files(key, old_name, old_data, new_name, new_data, draft)
 
+
+def make_own_revision(student_id: str, old_name: str, old_data: bytes, new_name: str, new_data: bytes) -> dict:
+    """A student compares two notices for themselves, and confirms the changes in place of the office."""
+    office_copy = store.find_by_file_key(file_key(old_data, new_data))
+    if office_copy and office_copy["status"] == "published":
+        raise AlreadyPublished("The office has already published this notice. Your tasks from it are on the Student tasks page.")
+    # The student is part of the key, so nobody gets the copy of the office or of another student.
+    key = file_key(b"own", student_id.encode(), old_data, new_data)
+    return store.find_by_file_key(key) or _compare_files(key, old_name, old_data, new_name, new_data, False, student_id)
+
+
+def own_revisions(student_id: str) -> list[dict]:
+    """The notices this student uploaded, newest first."""
+    own = [revision for revision in store.load_all() if revision.get("owner") == student_id]
+    return sorted(own, key=lambda revision: int(revision["id"].removeprefix("rev")), reverse=True)
+
+
+def _compare_files(key, old_name, old_data, new_name, new_data, draft, owner=None) -> dict:
     # Read both notices at the same time, because each one waits for the AI.
     with ThreadPoolExecutor(max_workers=2) as pool:
         old_job = pool.submit(_read, "old", old_data)
@@ -106,12 +134,14 @@ def make_revision(old_name: str, old_data: bytes, new_name: str, new_data: bytes
         old, new = old_job.result(), new_job.result()
 
     old["notice"] = _describe(old_name, old)
-    return _save_new(key, old, new, new_name, draft, None)
+    return _save_new(key, old, new, new_name, draft, None, owner)
 
 
 def make_next_revision(previous_id: str, new_name: str, new_data: bytes, draft: bool = False) -> dict:
     """Compare a newer version with a notice we already have. Raises KeyError if we do not have it."""
     previous = store.load(previous_id)
+    if previous.get("owner"):
+        raise BadNotice("A student uploaded that notice for themselves. Please upload both notices.")
     if previous["status"] != "published":
         raise BadNotice("Publish the earlier version first, then upload the newer one.")
     if "fields" not in previous:
