@@ -9,6 +9,7 @@ import json
 import re
 
 import ai
+import extra_rules
 import home
 import progress
 import reader
@@ -161,8 +162,8 @@ def _detail(revision: dict, field: str) -> dict:
         "notice": revision["title"],
         "field": field,
         "changed": bool(change),
-        "old": change["old"]["value"] if change else None,
-        "new": value,
+        "old": extra_rules.for_students(change["old"]["value"]) if change else None,
+        "new": extra_rules.for_students(value),
         "confirmed": bool(change) and change["resolved_value"] is not None,  # The notice was unclear, so a person said this.
         "quote": now.get("quote") or "",
         "page": now.get("page"),

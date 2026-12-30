@@ -51,6 +51,29 @@ The AI side hands over **a list of changes**. The rules side does everything aft
 - To check a quote, ignore extra spaces and line breaks in both the quote and the PDF text, because PDF lines often wrap.
 - Write documents in lower case, and branches exactly as in `students.json`, so they can be compared.
 
+## Other rules
+
+A notice can have a rule about who may apply that is not one of the fields, such as "No active backlogs" or "Applicants must have a valid passport". `extra_rules.py` handles them, for placement and scholarship notices. In a revision such a rule is one more field, so it has a change, questions, outcomes and tasks like the others.
+
+| `field` | What it means | How a student is checked |
+|---|---|---|
+| `x_active_backlogs` | The highest number allowed | `active_backlogs` in the student record |
+| `x_study_year` | The only year allowed | `study_year` |
+| `x_class_10`, `x_class_12` | The lowest percentage allowed | `class_10`, `class_12` |
+| `x_other_` and 8 letters made from the line | Anything else | The office writes who does not meet it |
+
+- `value` is a dictionary: `fact`, `value` and `text` (for the pages). When the office has answered, it also has `confirmed: true`, and maybe `off: true` (this is not a rule) or `not_met` (a list of student ids).
+- The AI only suggests a rule, so its change is always vague and starts with a question. **No rule counts before the office confirms it.** The question ends with `_value`, like every question about a value. If the rule could remove someone who has applied, the usual second question follows.
+- The code checks that the line really says this one simple rule. If it has an exception, two numbers or a number we did not expect, the rule becomes `x_other_`. So does a rule that a student record has no detail for.
+- A student who meets the suggested rule does not have to wait for the office.
+- The question starts with `fixed_text`, the same as `text`, so the AI never rewords it. "Who does not meet it?" must not become "Who meets it?".
+- A confirmed rule is not asked again in the next version, unless it changed or its line is gone.
+- `not_met` has the ids of students, so it must never reach another student. Use `extra_rules.for_students` for everything a student sees.
+
+Student records need `active_backlogs`, `study_year`, `class_10` and `class_12`. If one is missing, the office is asked about the students without it, and the records we have still count. If two students have the same name, the office writes the id. They are never sent to the AI.
+
+Try it with `samples/internship_v1.pdf` and `internship_v2.pdf`. Rohan has applied and has one backlog. The app does not know who has a passport.
+
 ## Scholarship and exam notices
 
 Nothing here changes placement notices. Each step only runs for the types in its own `NOTICE_TYPES`. For any other type the outcomes stay empty instead of being wrong.

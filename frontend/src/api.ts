@@ -4,8 +4,11 @@
 const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/+$/, '')
 
 // Only the parts we show so far. The full list is in DATA_FORMAT.md.
+// A rule that is not one of our fields, for example "No active backlogs".
+export type ExtraRule = { text: string }
+
 export type Side = {
-  value: string | number | string[] | null
+  value: string | number | string[] | ExtraRule | null
   page: number | null
   quote: string
 }

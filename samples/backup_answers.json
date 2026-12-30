@@ -1,5 +1,5 @@
 {
-  "085e1b9ded3cc57ae8291391c4ffc54aaa9a93deb2d077408fd2c6a1c89d23a1": {
+  "b548e7cd09151c3e7266426115e92bc2d39e4df1e15065d8f070c0330261e2fb": {
     "notice_type": "exam",
     "notice_date": "2027-01-02",
     "title": "Semester exam",
@@ -37,9 +37,10 @@
         "quote": "Report by 9:30 AM.",
         "vague": false
       }
-    }
+    },
+    "other_rules": []
   },
-  "3fd9698b496d042232cc7e469bb307b331a9ea817625fbbe0e50698b1ee71496": {
+  "7f2239540e6257db7f1f5ed211b6a3cfce041e04043f11b0540a9d71a74f12ca": {
     "notice_type": "exam",
     "notice_date": "2027-01-05",
     "title": "Semester exam",
@@ -78,12 +79,112 @@
         "quote": "Report by 1:30 PM.",
         "vague": false
       }
-    }
+    },
+    "other_rules": []
   },
-  "a7781794c3d2d869b25d943d7ec59ef5e5581918236dd4f70bc93664556af679": {
+  "a7e3e4073b92e69a0de89e43048b7eee2b9c77e12f443cb2cf80292f426286b5": {
+    "notice_type": "placement",
+    "notice_date": "2027-01-04",
+    "title": "Summer internship drive",
+    "fields": {
+      "deadline": {
+        "value": "2027-01-20T17:00:00+05:30",
+        "page": 1,
+        "quote": "Applicants must submit a resume by 20 January, 5:00 PM.",
+        "vague": false
+      },
+      "documents": {
+        "value": [
+          "resume"
+        ],
+        "page": 1,
+        "quote": "Applicants must submit a resume by 20 January, 5:00 PM.",
+        "vague": false
+      },
+      "branches": {
+        "value": [
+          "Computer",
+          "IT",
+          "Electronics"
+        ],
+        "page": 1,
+        "quote": "Open to: Computer, IT, Electronics",
+        "vague": false
+      },
+      "min_cgpa": {
+        "value": 7.0,
+        "page": 1,
+        "quote": "Minimum CGPA: 7.0",
+        "vague": false
+      },
+      "reporting_time": {
+        "value": "10:00",
+        "page": 1,
+        "quote": "Reporting time: 10:00 AM",
+        "vague": false
+      }
+    },
+    "other_rules": []
+  },
+  "74a613de675750839e45010a5fa9294f5a329d6bc7d09a564b28ae4f7176cf80": {
+    "notice_type": "placement",
+    "notice_date": "2027-01-07",
+    "title": "Summer internship drive",
+    "fields": {
+      "deadline": {
+        "value": "2027-01-20T17:00:00+05:30",
+        "page": 1,
+        "quote": "Applicants must submit a resume by 20 January, 5:00 PM.",
+        "vague": false
+      },
+      "documents": {
+        "value": [
+          "resume"
+        ],
+        "page": 1,
+        "quote": "Applicants must submit a resume by 20 January, 5:00 PM.",
+        "vague": false
+      },
+      "branches": {
+        "value": [
+          "Computer",
+          "IT",
+          "Electronics"
+        ],
+        "page": 1,
+        "quote": "Open to: Computer, IT, Electronics",
+        "vague": false
+      },
+      "min_cgpa": {
+        "value": 7.0,
+        "page": 1,
+        "quote": "Minimum CGPA: 7.0",
+        "vague": false
+      },
+      "reporting_time": {
+        "value": "10:00",
+        "page": 1,
+        "quote": "Reporting time: 10:00 AM",
+        "vague": false
+      }
+    },
+    "other_rules": [
+      {
+        "fact": "active_backlogs",
+        "value": 0,
+        "quote": "No active backlogs are allowed."
+      },
+      {
+        "fact": null,
+        "value": null,
+        "quote": "Applicants must have a valid passport."
+      }
+    ]
+  },
+  "3482ba317fc3923b8ee1eccf1303e8be8487c50f0abd0cfaf86d080ebc2f735d": {
     "notice_type": "placement",
     "notice_date": "2027-01-02",
-    "title": "Campus placement drive",
+    "title": "campus placement drive",
     "fields": {
       "deadline": {
         "value": "2027-01-14T17:00:00+05:30",
@@ -120,9 +221,10 @@
         "quote": "Reporting time: 9:30 AM",
         "vague": false
       }
-    }
+    },
+    "other_rules": []
   },
-  "0ce2ea73a2f9d76d945ee590aa05877385955a4bc198a67f96d103d4615257f0": {
+  "42e34895d995c0a8179b1c04450e8c446f408f08902b4e1ac6f2ab0b493117c4": {
     "notice_type": "placement",
     "notice_date": "2027-01-05",
     "title": "Campus placement drive",
@@ -164,9 +266,10 @@
         "quote": "Report in the morning",
         "vague": true
       }
-    }
+    },
+    "other_rules": []
   },
-  "fd56d113dcd37db0f7cf851add81c4893d804a749b391cd03b7d18da4323ab1a": {
+  "c227557bad457750502a19c8a730f643081ee49c2ea564091f924d58081de256": {
     "notice_type": "placement",
     "notice_date": "2027-01-07",
     "title": "Campus placement drive",
@@ -209,9 +312,10 @@
         "quote": "Reporting time: 10:00 AM",
         "vague": false
       }
-    }
+    },
+    "other_rules": []
   },
-  "2a024148c3cc1f23f7a4125125820ebf31d71e7cba584168e0fc761cea8d91a7": {
+  "ad83bf68655311bf6b6bedceb38d1b96ac5c255aff37414be9c13436b1925d32": {
     "notice_type": "scholarship",
     "notice_date": "2027-01-02",
     "title": "Merit scholarship 2027",
@@ -252,9 +356,10 @@
         "quote": "Family income must not be above Rs 3,00,000 a year.",
         "vague": false
       }
-    }
+    },
+    "other_rules": []
   },
-  "3ac95e208605058d793d8180b54184157c39313f24664cbc4d3f7d379da70372": {
+  "b01e6ef62c55492c542cc67b130884e14e8c99a3ad92522fc1df6fb71a1978a6": {
     "notice_type": "scholarship",
     "notice_date": "2027-01-05",
     "title": "Merit scholarship 2027",
@@ -297,6 +402,7 @@
         "quote": "Family income must not be above Rs 2,50,000 a year.",
         "vague": false
       }
-    }
+    },
+    "other_rules": []
   }
 }

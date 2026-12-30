@@ -12,6 +12,7 @@ import copy
 from datetime import datetime
 
 import activity
+import extra_rules
 import store
 from progress import INDIA
 from questions import NotAllowed, show_value
@@ -135,7 +136,7 @@ def _checks(revision: dict, student: dict) -> list[dict]:
     """One line for each detail of the notice, next to what we know about the student."""
     fields = {change["field"] for change in revision["changes"]} | set(revision.get("unchanged", {}))
     checks = []
-    for field in (name for name in activity.FIELDS if name in fields):
+    for field in [name for name in activity.FIELDS if name in fields] + sorted(filter(extra_rules.is_extra, fields)):
         change, value = find_change(revision, field), new_value(revision, field)
         if value is None:
             continue  # The notice does not mention it.
@@ -144,7 +145,7 @@ def _checks(revision: dict, student: dict) -> list[dict]:
         checks.append(
             {
                 "field": field,
-                "value": value,
+                "value": extra_rules.for_students(value),
                 "confirmed": bool(change) and change["resolved_value"] is not None,  # The office's answer, not the notice's.
                 "quote": line.get("quote") or "",
                 "page": line.get("page"),
@@ -164,6 +165,8 @@ def _student_side(revision: dict, student: dict, field: str, value) -> tuple[str
     if field not in eligibility(revision):
         return None, None
     fits = passes(student, field, value)
+    if extra_rules.is_extra(field):
+        return "Meets the rule" if fits else "Does not meet the rule", fits
     if field == "max_income":  # Income is private, so do not repeat the student's own number.
         return "Within the limit" if fits else "Above the limit", fits
     if field == "min_cgpa":

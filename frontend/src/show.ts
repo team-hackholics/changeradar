@@ -11,7 +11,14 @@ const names: Record<string, string> = {
   subject: 'Subject',
   exam_time: 'Exam time',
   hall: 'Hall',
+  x_active_backlogs: 'Rule: active backlogs',
+  x_study_year: 'Rule: year of study',
+  x_class_10: 'Rule: class 10 marks',
+  x_class_12: 'Rule: class 12 marks',
 }
+
+// Every other rule in a notice has its own name that starts like this.
+const isExtraRule = (field: string) => field.startsWith('x_')
 
 export const statusNames: Record<Change['status'], string> = {
   clear: 'Ready to approve',
@@ -28,7 +35,7 @@ export const outcomeNames: Record<Outcome['outcome'], string> = {
 }
 
 export function showField(field: string): string {
-  return names[field] ?? field
+  return names[field] ?? (isExtraRule(field) ? 'Other rule' : field)
 }
 
 // Notices are in Indian time, even if the computer is set to another time zone.
@@ -39,8 +46,9 @@ export function showClock(time: string): string {
 }
 
 export function showValue(field: string, value: Side['value']): string {
-  if (value === null) return 'Not clear'
+  if (value === null) return isExtraRule(field) ? 'No such rule' : 'Not clear'
   if (Array.isArray(value)) return value.join(', ')
+  if (typeof value === 'object') return value.text
   if (field === 'deadline' || field === 'exam_time') {
     return new Date(value).toLocaleString('en-IN', { ...india, dateStyle: 'long', timeStyle: 'short' })
   }

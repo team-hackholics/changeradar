@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import activity
 import compare
+import extra_rules
 import preview
 import reader
 import store
@@ -97,6 +98,7 @@ def save_new(
     notice_type = new["notice_type"]
     if old["notice_type"] != notice_type:
         raise BadNotice(f"The old notice is about: {old['notice_type']}. The new one is about: {notice_type}. Please check the files.")
+    new = {**new, "fields": extra_rules.keep_confirmed(old["fields"], new["fields"])}
     revision = {
         "id": "",
         "status": "draft" if draft else "published",

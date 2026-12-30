@@ -1,5 +1,6 @@
 """Turns two sets of fields into a list of changes. No AI here, only plain rules."""
 
+import extra_rules
 from reader import FIELDS
 
 LISTS = {"documents", "branches"}
@@ -19,6 +20,12 @@ def _same(field: str, old: dict, new: dict) -> bool:
     return old["value"] == new["value"]
 
 
+def _all_fields(old_fields: dict, new_fields: dict, notice_type: str) -> list[str]:
+    """Our fields, and then every other rule that one of the notices has."""
+    extra = [name for name in dict.fromkeys([*new_fields, *old_fields]) if extra_rules.is_extra(name)]
+    return FIELDS[notice_type] + [name for name in extra if not extra_rules.is_gone(old_fields.get(name), new_fields.get(name))]
+
+
 def _side(found: dict) -> dict:
     return {key: found[key] for key in ("value", "page", "quote")}
 
@@ -31,7 +38,7 @@ def find_unchanged(old_fields: dict, new_fields: dict, notice_type: str = "place
     """
     changed = {change["field"] for change in find_changes(old_fields, new_fields, notice_type)}
     values = {}
-    for field in FIELDS[notice_type]:
+    for field in _all_fields(old_fields, new_fields, notice_type):
         if field not in changed:
             found = new_fields.get(field)
             values[field] = found["value"] if found else ([] if field == "documents" else None)
@@ -46,7 +53,7 @@ def find_changes(old_fields: dict, new_fields: dict, notice_type: str = "placeme
     is different, because then these may be notices about two different exams.
     """
     changes = []
-    for field in FIELDS[notice_type]:
+    for field in _all_fields(old_fields, new_fields, notice_type):
         old, new = old_fields.get(field), new_fields.get(field)
         if old is None and new is None:
             continue

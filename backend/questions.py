@@ -8,11 +8,11 @@ No AI is used here. We ask in two cases:
 import re
 from datetime import datetime, timedelta, timezone
 
+import extra_rules
 import store
 from reader import BRANCHES
 from rules import (
     NOTICE_TYPES,  # noqa: F401  (upload.py reads it: we can ask about the same types that rules.py knows)
-    RULE_NAMES,
     eligibility,
     is_unclear,
     join_words,
@@ -20,6 +20,7 @@ from rules import (
     notice_type,
     passes,
     remember_earlier,
+    rule_name,
     show_rupees,
     was_removed,
     was_unclear,
@@ -81,7 +82,14 @@ def _questions_for(revision: dict, change: dict, students: list[dict]) -> list[d
     if was_unclear(change):
         # A rule can need two questions, so this one gets a longer id.
         question_id = f"q_{field}_value" if is_rule else f"q_{field}"
-        questions.append(_question(question_id, change, FIELDS[field][1], _value_text(revision, change)))
+        if extra_rules.is_extra(field):
+            answer_type, text = extra_rules.question(revision, change, students)
+        else:
+            answer_type, text = FIELDS[field][1], _value_text(revision, change)
+        questions.append(_question(question_id, change, answer_type, text))
+        if extra_rules.is_extra(field):
+            # Marked as already worded, so the AI never rewrites it. "Who does not meet it?" must not become "Who meets it?".
+            questions[-1]["fixed_text"] = text
 
     # We can only ask this once the new rule is known.
     if is_rule and not is_unclear(change):
@@ -92,7 +100,7 @@ def _questions_for(revision: dict, change: dict, students: list[dict]) -> list[d
             student["applied"] and not passes(student, field, value) and not was_removed(revision, student, field)
             for student in students
         ):
-            text = f"Does the new {RULE_NAMES[field]} apply to students who have already applied?"
+            text = f"Does the new {rule_name(revision, field)} apply to students who have already applied?"
             questions.append(_question(f"q_{field}", change, "yes_no", text))
     return questions
 
@@ -165,14 +173,22 @@ def save_answer(revision: dict, question: dict, answer) -> None:
     if change["status"] == "approved":
         raise NotAllowed("This change is already approved, so its answer cannot be changed.")
 
-    if question["answer_type"] == "yes_no":
+    is_extra = extra_rules.is_extra(change["field"]) and question["id"].endswith("_value")
+    if question["answer_type"] == "yes_no" and not is_extra:
         reply = str(answer).strip().lower()
         if reply not in ("yes", "no"):
             raise BadAnswer("Please answer yes or no.")
         question["answer"] = reply
         return
 
-    if change["field"] == "subject":
+    shown = None
+    if is_extra:
+        students = [item for item in store.load_students() if revision.get("owner") in (None, item["id"])]
+        try:
+            value, shown = extra_rules.read_answer(revision, change, students, answer)
+        except ValueError as error:
+            raise BadAnswer(str(error)) from None
+    elif change["field"] == "subject":
         value = _read_subject(change, answer)
     else:
         value = _read_value(change["field"], question["answer_type"], answer)
@@ -182,7 +198,7 @@ def save_answer(revision: dict, question: dict, answer) -> None:
             if other["change_id"] == change["id"] and other["answer_type"] == "yes_no":
                 other["answer"] = None
     change["resolved_value"] = value
-    question["answer"] = ", ".join(value) if isinstance(value, list) else value
+    question["answer"] = shown or (", ".join(value) if isinstance(value, list) else value)
 
 
 def _read_subject(change: dict, answer) -> str:

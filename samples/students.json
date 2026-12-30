@@ -1,18 +1,22 @@
 [
   {
     "id": "asha", "name": "Asha", "branch": "Computer", "cgpa": 8.1, "applied": true, "submitted": ["resume"],
-    "family_income": 180000, "subjects": ["Mathematics", "Operating Systems"], "scholarship": {"applied": true, "submitted": ["income certificate"]}
+    "family_income": 180000, "active_backlogs": 0, "study_year": 3, "class_10": 88, "class_12": 82,
+    "subjects": ["Mathematics", "Operating Systems"], "scholarship": {"applied": true, "submitted": ["income certificate"]}
   },
   {
     "id": "rohan", "name": "Rohan", "branch": "IT", "cgpa": 7.2, "applied": true, "submitted": ["resume"],
-    "family_income": 280000, "subjects": ["Statistics", "Operating Systems"], "scholarship": {"applied": true, "submitted": ["income certificate"]}
+    "family_income": 280000, "active_backlogs": 1, "study_year": 3, "class_10": 76, "class_12": 68,
+    "subjects": ["Statistics", "Operating Systems"], "scholarship": {"applied": true, "submitted": ["income certificate"]}
   },
   {
     "id": "meera", "name": "Meera", "branch": "Electronics", "cgpa": 7.9, "applied": false, "submitted": [],
-    "family_income": 260000, "subjects": ["Mathematics", "Digital Circuits"], "scholarship": {"applied": false, "submitted": []}
+    "family_income": 260000, "active_backlogs": 0, "study_year": 3, "class_10": 91, "class_12": 85,
+    "subjects": ["Mathematics", "Digital Circuits"], "scholarship": {"applied": false, "submitted": []}
   },
   {
     "id": "kabir", "name": "Kabir", "branch": "Mechanical", "cgpa": 8.4, "applied": false, "submitted": [],
-    "family_income": 200000, "subjects": ["Mathematics", "Thermodynamics"], "scholarship": {"applied": false, "submitted": []}
+    "family_income": 200000, "active_backlogs": 0, "study_year": 3, "class_10": 80, "class_12": 74,
+    "subjects": ["Mathematics", "Thermodynamics"], "scholarship": {"applied": false, "submitted": []}
   }
 ]

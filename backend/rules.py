@@ -7,6 +7,7 @@ The rules are the Outcome table in DATA_FORMAT.md.
 from datetime import datetime
 from itertools import product
 
+import extra_rules
 import store
 
 # upload.py only sends us these. Other types keep empty outcomes, because nothing is better than a wrong one.
@@ -26,7 +27,11 @@ def notice_type(revision: dict) -> str:
 
 
 def eligibility(revision: dict) -> tuple[str, ...]:
-    return ELIGIBILITY[notice_type(revision)]
+    return ELIGIBILITY[notice_type(revision)] + extra_rules.fields_in(revision)
+
+
+def rule_name(revision: dict, field: str) -> str:
+    return extra_rules.name(revision, field) if extra_rules.is_extra(field) else RULE_NAMES[field]
 
 
 def add_outcomes(revision: dict, students: list[dict]) -> dict:
@@ -145,7 +150,12 @@ def possible_results(revision: dict, student: dict, field: str) -> set[bool]:
             return _earlier_results(revision, student, field)
         return {passes(student, field, new_value(revision, field))}
     if is_unclear(change):
+        # Someone who meets the rule that the AI suggests can apply, whatever the office answers.
+        if extra_rules.is_extra(field) and extra_rules.meets(student, extra_rules.suggestion(change)):
+            return {True}
         return {True, False}
+    if extra_rules.is_extra(field) and not extra_rules.is_known(student, new_value(revision, field)):
+        return {True, False}  # For example a student who was added later, without this detail.
     if passes(student, field, new_value(revision, field)):
         return {True}
     if not student["applied"]:
@@ -161,6 +171,8 @@ def possible_results(revision: dict, student: dict, field: str) -> set[bool]:
 def passes(student: dict, field: str, value) -> bool:
     if value is None:  # The notice sets no limit.
         return True
+    if extra_rules.is_extra(field):
+        return extra_rules.meets(student, value)
     if field == "subject":
         return value.lower() in [subject.lower() for subject in student["subjects"]]
     if field == "max_income":
@@ -306,6 +318,8 @@ def is_unclear(change: dict) -> bool:
 
 def old_value(revision: dict, field: str):
     change = find_change(revision, field)
+    if change and extra_rules.is_extra(field):
+        return extra_rules.old_rule(change)
     return change["old"]["value"] if change else _unchanged_value(revision, field)
 
 
@@ -322,6 +336,8 @@ def _unchanged_value(revision: dict, field: str):
     try:
         return revision["unchanged"][field]
     except KeyError:
+        if extra_rules.is_extra(field):
+            return None  # This version did not have the rule yet.
         # Stop here. Guessing could give a student the wrong outcome.
         raise ValueError(f"{field} is not in the changes, and its value is missing from 'unchanged'.") from None
 
@@ -330,7 +346,8 @@ def _yes_no_answer(revision: dict, field: str) -> str | None:
     """Does the new rule also apply to students who have already applied?"""
     change = find_change(revision, field)
     for question in revision.get("questions", []):
-        if question["change_id"] == change["id"] and question["answer_type"] == "yes_no":
+        is_about_value = question["id"].endswith("_value")  # "Is this a rule?" is also yes or no.
+        if question["change_id"] == change["id"] and question["answer_type"] == "yes_no" and not is_about_value:
             return question["answer"]
     return None
 
@@ -393,6 +410,8 @@ def _problem(revision: dict, student: dict, field: str) -> str | None:
         return None if passes(student, field, value) else f"does not take {value}"
     if (change and is_unclear(change)) or passes(student, field, value):
         return None
+    if extra_rules.is_extra(field):
+        return f"the rule “{extra_rules.quote(revision, field)}” is not met"
     if field == "min_cgpa":
         return f"CGPA {float(student['cgpa'])} is below the {'new ' if change else ''}minimum of {float(value)}"
     if field == "max_income":  # Income is private, so do not repeat the student's own number.
@@ -435,6 +454,10 @@ def _reason_text(revision: dict, student: dict, outcome: str, news: list[str]) -
         if minimum is not None and passes(student, "min_cgpa", minimum):
             new = "new " if find_change(revision, "min_cgpa") else ""
             parts.append(f"CGPA {float(student['cgpa'])} meets the {new}minimum of {float(minimum)}")
+        for field in filter(extra_rules.is_extra, eligibility(revision)):
+            kept_out = was_removed(revision, student, field) or not passes(student, field, old_value(revision, field))
+            if kept_out and passes(student, field, new_value(revision, field)):
+                parts.append(f"the rule “{extra_rules.quote(revision, field)}” does not stop this student any more")
         return ", and ".join(parts) + "."
 
     if outcome == "new_task":
@@ -458,7 +481,11 @@ def _waiting_reason(revision: dict, student: dict) -> str:
             continue
         change = find_change(revision, field)
         if change is None or _yes_no_answer(revision, field) == "no":
-            sentences.append(f"The question about the {RULE_NAMES[field]} in the earlier version is still open.")
+            sentences.append(f"The question about the {rule_name(revision, field)} in the earlier version is still open.")
+        elif extra_rules.is_extra(field) and is_unclear(change):
+            sentences.append(f"{who_decides(revision).capitalize()} must first answer the question about “{extra_rules.quote(revision, field)}”.")
+        elif extra_rules.is_extra(field) and not extra_rules.is_known(student, new_value(revision, field)):
+            sentences.append(f"We have no record that shows if this student meets “{extra_rules.quote(revision, field)}”.")
         elif is_unclear(change):
             name = "minimum CGPA" if field == "min_cgpa" else RULE_NAMES[field]
             sentences.append(f"The new {name} is not clear yet.")
