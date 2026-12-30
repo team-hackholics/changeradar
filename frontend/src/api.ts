@@ -20,6 +20,14 @@ export type Change = {
   new: Side
 }
 
+export type Question = {
+  id: string
+  change_id: string
+  answer_type: 'yes_no' | 'time' | 'datetime' | 'number' | 'text'
+  answer: string | number | null
+  text: string
+}
+
 export type Outcome = {
   student_id: string
   outcome: 'new_task' | 'newly_eligible' | 'no_longer_eligible' | 'not_affected' | 'office_must_decide'
@@ -37,6 +45,7 @@ export type Revision = {
   old_notice: Notice
   new_notice: Notice
   changes: Change[]
+  questions: Question[]
   outcomes: Outcome[]
   fields?: object // Missing in the sample, which cannot get a newer version.
 }
@@ -72,6 +81,24 @@ export function getRevision(id: string): Promise<Revision> {
 
 export function getStudents(): Promise<Student[]> {
   return call('/api/students')
+}
+
+// Sends some data to the backend as JSON.
+function send<T>(path: string, data: object): Promise<T> {
+  return call(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(data),
+  })
+}
+
+// Both of these return the whole notice again, with everything worked out from the new answer.
+export function answerQuestion(id: string, questionId: string, answer: string): Promise<Revision> {
+  return send(`/api/revisions/${encodeURIComponent(id)}/questions/${encodeURIComponent(questionId)}`, { answer })
+}
+
+export function approveChanges(id: string, changeIds: string[]): Promise<Revision> {
+  return send(`/api/revisions/${encodeURIComponent(id)}/approve`, { change_ids: changeIds })
 }
 
 export function publishRevision(id: string): Promise<Revision> {
