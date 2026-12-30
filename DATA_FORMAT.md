@@ -1,0 +1,212 @@
+# ChangeRadar data format
+
+Everything the app knows about one revised notice is a single object called a **revision**.
+Every screen reads it, and every action returns the updated version.
+
+A full example is in `samples/revision.json`. The four demo students are in `samples/students.json`.
+`samples/extra_students.json` has more students for testing the rules. They are not part of the demo.
+
+## Revision
+
+| Key | Meaning |
+|---|---|
+| `id` | `rev1`, `rev2` and so on |
+| `status` | `draft` (the office is only checking the effect) or `published` |
+| `previous_revision_id` | The revision this one follows, or `null` for the first |
+| `file_key` | A fingerprint of the two files. Uploading the same two files again returns the saved revision, so answers and approvals are not lost |
+| `old_notice`, `new_notice` | `file_name` and `notice_date`. Every notice must have a date on it |
+
+## Who fills in what
+
+| Part of the revision | Filled in by | File |
+|---|---|---|
+| `old_notice`, `new_notice` | AI side | `reader.py` |
+| `changes` (all except `status`) | AI side | `compare.py` |
+| `changes[].status`, `questions` | Rules side | `questions.py` |
+| `outcomes` | Rules side | `rules.py` |
+| `tasks` | Rules side | `tasks.py` |
+
+The AI side hands over **a list of changes**. The rules side does everything after that.
+
+## The five fields
+
+| `field` | Type of `value` | Example |
+|---|---|---|
+| `deadline` | Date and time, India time | `"2027-01-10T17:00:00+05:30"` |
+| `documents` | List of text | `["resume", "semester 5 marksheet"]` |
+| `branches` | List of text | `["Computer", "IT", "Electronics"]` |
+| `min_cgpa` | Number | `7.5` |
+| `reporting_time` | 24-hour time | `"09:30"` |
+
+- If a line is vague, `value` is `null` and the change has `"vague": true`. Never guess a value.
+- If the notice gives a date without a year, work it out from `notice_date`.
+- To check a quote, ignore extra spaces and line breaks in both the quote and the PDF text, because PDF lines often wrap.
+- Write documents in lower case, and branches exactly as in `students.json`, so they can be compared.
+
+## Scholarship and exam notices (Phase 6, first draft)
+
+Agree on this together at 8:00 AM on 31 December. Nothing here changes placement notices.
+
+The revision gets one new key, `notice_type`: `placement`, `scholarship` or `exam`. If it is missing, treat it as `placement`.
+
+| `notice_type` | Fields |
+|---|---|
+| `scholarship` | `deadline`, `documents`, `branches`, `min_cgpa` and `max_income` (number, rupees a year) |
+| `exam` | `subject` (text), `exam_time` (date and time), `hall` (text), `branches` and `reporting_time` |
+
+Students need two new made-up keys: `subjects` (list of text) and `family_income` (number).
+
+| `notice_type` | Who is affected | What they get |
+|---|---|---|
+| `scholarship` | Same rules as placement, plus `family_income` must not be above `max_income` | Same outcomes as placement |
+| `exam` | Students whose branch is listed and who take that subject | `new_task` with an `info` task, for example "Your exam is now in Hall B" |
+| `exam` | Everyone else | `not_affected` |
+
+- If a new income or CGPA limit could remove a student who has already applied, ask the office, as with placement notices.
+- For exams, `new_task` means the student has something to know. Nobody applies for an exam.
+- `subject` identifies the exam. If it differs between the two notices, ask the office instead of comparing them.
+
+## Change
+
+| Key | Meaning |
+|---|---|
+| `id` | `c_` plus the field name |
+| `old`, `new` | Each has `value`, `page` and `quote` |
+| `resolved_value` | The office's answer for a vague line, in the same type as `value`. Otherwise `null` |
+| `quote` | The exact line from the PDF. Code must check it is really there |
+| `vague` | `true` if the new line is unclear, or its quote was not found |
+| `status` | `clear`, `needs_answer` or `approved` |
+
+A change starts as `needs_answer` if it is vague, or if it could remove a student who has already applied.
+Otherwise it starts as `clear`.
+The rules use `resolved_value` if it is set, and `new.value` if not. `new.value` never changes, so we can always show what the notice said.
+Answering **all** of its questions makes it `clear`. Only the office can make it `approved`.
+
+## Question
+
+| Key | Meaning |
+|---|---|
+| `change_id` | The change that is waiting |
+| `text` | What the office reads |
+| `answer_type` | See the table below |
+| `answer` | `null` until answered |
+
+| `answer_type` | Used for | Example answer |
+|---|---|---|
+| `yes_no` | Does the new rule apply to students who have already applied? | `"yes"` or `"no"` |
+| `time` | A vague reporting time | `"10:00"` |
+| `datetime` | A vague deadline or exam time | `"2027-01-10T17:00:00+05:30"` |
+| `number` | A vague CGPA or income limit | `7.5` |
+| `text` | Vague documents, branches, hall or subject. Use commas between items | `"resume, semester 5 marksheet"` |
+
+**Where the answer is saved:** always in the question's `answer`. For every type except `yes_no`, the code also converts it and saves it in the change's `resolved_value`.
+A `yes_no` answer does not change any value. `"yes"` means the new rule also applies to students who have already applied.
+
+One change can need two questions. If the CGPA line is vague, ask for the number first. If that number could remove a student who has applied, then ask the `yes_no` question.
+
+## Outcome (one for each student)
+
+Check these from top to bottom and stop at the first match. "Could apply" and "can apply" mean the student meets the branch and CGPA rules of the old and the new notice.
+
+| Student | `outcome` |
+|---|---|
+| The office's answer could change this student's result | `office_must_decide` |
+| Applied, but does not meet the new rules, and the office said they apply | `no_longer_eligible` |
+| Applied, and has something new to do or know | `new_task` |
+| Not applied, could apply and still can | `new_task` ("The deadline or documents have changed") |
+| Not applied, could not apply and now can | `newly_eligible` |
+| Not applied, could apply and now cannot | `no_longer_eligible` |
+| Anyone else | `not_affected` |
+
+- Hold a student only if the answer could change that student's outcome. Rohan (7.2) waits for the CGPA answer. Meera (7.9) passes under either rule, so Meera does not wait.
+- The `yes_no` question is only about students who have applied. A student who has not applied always follows the new rule.
+- `no_longer_eligible` gives an `info` task that explains why. Like every task, it stays hidden until the office approves the change.
+
+## Task
+
+| Key | Meaning |
+|---|---|
+| `id` | `revision_id:student_id:change_id`, for example `rev1:asha:c_documents`. Two notices can never share a task id |
+| `kind` | `action` (something to do) or `info` (something to know) |
+| `status` | `waiting_approval`, `todo`, `done` or `cancelled` |
+| `needs_changes` | The task stays hidden until **all** of these changes are `approved` |
+| `replaced_by` | The id of the new task, if a later version replaced this one. Otherwise `null` |
+| `title`, `detail`, `due`, `page`, `quote` | Shown to the student. `due` can be `null` |
+
+Students only see `todo` and `done` tasks, and only from `published` revisions. The office can also see `cancelled` ones.
+
+**What goes in `needs_changes`:** every change that the task mentions, plus every change that decided the student's outcome.
+If a student was `office_must_decide`, **all** of that student's tasks must include that change. So if the office answers "no" for Rohan, the marksheet task needs `c_deadline`, `c_documents` **and** `c_min_cgpa`.
+
+**Stuck** means an `action` task that is `todo` and is due within 24 hours or already late. Tasks with no `due` are never stuck.
+The demo notice is due on 10 January 2027, so set `DEMO_NOW=2027-01-09T18:00:00+05:30` in the backend to show a stuck student. Show "Demo date: 9 January" on the screen, so nobody is misled.
+
+## Check before publishing
+
+1. Upload with `draft` set to `true`. The revision is made as usual, with `status` set to `draft`.
+2. The office sees the changes, questions and outcomes, and can answer questions. Students see nothing.
+3. Approving a change in a draft fails with error 409.
+4. `publish` sets `status` to `published`. This does **not** approve anything. The office still approves each change.
+
+A draft never touches the tasks of an earlier revision.
+
+## Task repair, when a third version arrives
+
+Upload the third notice with `previous_revision_id`. Its old notice is the previous revision's new notice.
+Old tasks stay as they are until the office approves the new change. Then:
+
+| Old task | What changed | What happens |
+|---|---|---|
+| `todo` | Nothing in it | Keep it |
+| `todo` | Something in it, and it is still needed | `cancelled`, with `replaced_by` set to a new `todo` task |
+| `todo` | It is not needed any more | `cancelled` |
+| `done` | The finished work is still enough | Keep it `done` |
+| `done` | Something more is needed | Keep it `done`, and make a new task for only the extra part |
+| `waiting_approval` | Anything | `cancelled`. The new revision makes its own task |
+
+Never change a `done` task.
+
+## Calls between the screens and the backend
+
+| Action | Call | Send | Get back |
+|---|---|---|---|
+| Upload two notices | `POST /api/revisions` | `old_file`, `new_file`, and `draft` if only checking | Revision |
+| Upload a third version | `POST /api/revisions` | `previous_revision_id`, `new_file`, and `draft` if only checking | Revision |
+| Publish a draft | `POST /api/revisions/{id}/publish` | | Revision |
+| Open a revision | `GET /api/revisions/{id}` | | Revision |
+| Answer a question | `POST /api/revisions/{id}/questions/{question_id}` | `{"answer": "10:00"}` | Revision |
+| Approve changes | `POST /api/revisions/{id}/approve` | `{"change_ids": ["c_deadline"]}` | Revision |
+| See a student's tasks | `GET /api/students/{id}/tasks` | | List of visible tasks |
+| Mark a task as done | `POST /api/tasks/{id}/done` | | Task |
+
+- Approving a change that is still `needs_answer`, or any change in a `draft`, must fail with error 409.
+- Marking a task as done must fail with error 409 unless it is `todo`.
+- Errors look like `{"detail": "Please answer the question first."}`.
+- The office progress screen needs no extra call. It counts the tasks in the revision.
+
+## What should happen in the demo
+
+| Step | Expected result |
+|---|---|
+| 1. Upload both notices | 5 changes, 2 questions, 3 students affected. Same as `samples/revision.json` |
+| 2. Approve the 3 clear changes | Asha and Meera each see 1 task. Rohan and Kabir see nothing |
+| 3. Answer the time question: `10:00` | That change becomes `clear`. Students still see nothing new |
+| 4. Approve the reporting time | Asha and Meera each get an `info` task: "Report at 10:00 AM" |
+| 5a. Answer the CGPA question: `yes`, then approve | Rohan becomes `no_longer_eligible` and gets an `info` task that explains why |
+| 5b. Or answer it: `no`, then approve | Rohan becomes `new_task`, with the same marksheet task as Asha, plus the reporting time if it is approved. Between the answer and the approval, Rohan still sees nothing |
+| 6. Asha marks the marksheet as done | The office screen shows Asha finished and Meera still to do |
+
+## More students for testing
+
+These are in `samples/extra_students.json`, with the expected outcome for each before the office answers.
+
+| Student | Expected | Why |
+|---|---|---|
+| Dev: Computer, 8.0, not applied | `new_task` | Can still apply, but the deadline and documents changed |
+| Isha: IT, 7.2, not applied | `no_longer_eligible` | Could apply before, and now cannot |
+| Tara: Electronics, 7.1, not applied | `not_affected` | The branch is new, but the CGPA is too low |
+| Neel: Computer, 8.5, applied, marksheet already submitted | `new_task` | Nothing to upload, but the reporting time will change (`info`) |
+
+## Rule for changing this file
+
+Do not rename or remove anything without telling the other person first. Adding a new key is fine.

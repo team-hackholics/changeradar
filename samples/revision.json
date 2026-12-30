@@ -1,0 +1,74 @@
+{
+  "id": "rev1",
+  "status": "published",
+  "previous_revision_id": null,
+  "file_key": "sample-v1-v2",
+  "title": "Campus placement drive",
+  "old_notice": { "file_name": "notice_v1.pdf", "notice_date": "2027-01-02" },
+  "new_notice": { "file_name": "notice_v2.pdf", "notice_date": "2027-01-05" },
+
+  "changes": [
+    {
+      "id": "c_deadline", "field": "deadline", "vague": false, "resolved_value": null, "status": "clear",
+      "old": { "value": "2027-01-14T17:00:00+05:30", "page": 1, "quote": "Applicants must submit a resume by 14 January, 5:00 PM." },
+      "new": { "value": "2027-01-10T17:00:00+05:30", "page": 1, "quote": "Applicants must submit a resume and semester 5 marksheet by 10 January, 5:00 PM." }
+    },
+    {
+      "id": "c_documents", "field": "documents", "vague": false, "resolved_value": null, "status": "clear",
+      "old": { "value": ["resume"], "page": 1, "quote": "Applicants must submit a resume by 14 January, 5:00 PM." },
+      "new": { "value": ["resume", "semester 5 marksheet"], "page": 1, "quote": "Applicants must submit a resume and semester 5 marksheet by 10 January, 5:00 PM." }
+    },
+    {
+      "id": "c_branches", "field": "branches", "vague": false, "resolved_value": null, "status": "clear",
+      "old": { "value": ["Computer", "IT"], "page": 1, "quote": "Open to: Computer, IT" },
+      "new": { "value": ["Computer", "IT", "Electronics"], "page": 1, "quote": "Open to: Computer, IT, Electronics" }
+    },
+    {
+      "id": "c_min_cgpa", "field": "min_cgpa", "vague": false, "resolved_value": null, "status": "needs_answer",
+      "old": { "value": 7.0, "page": 1, "quote": "Minimum CGPA: 7.0" },
+      "new": { "value": 7.5, "page": 1, "quote": "Minimum CGPA: 7.5" }
+    },
+    {
+      "id": "c_reporting_time", "field": "reporting_time", "vague": true, "resolved_value": null, "status": "needs_answer",
+      "old": { "value": "09:30", "page": 1, "quote": "Reporting time: 9:30 AM" },
+      "new": { "value": null, "page": 1, "quote": "Report in the morning" }
+    }
+  ],
+
+  "questions": [
+    {
+      "id": "q_min_cgpa", "change_id": "c_min_cgpa", "answer_type": "yes_no", "answer": null,
+      "text": "Does the new CGPA rule apply to students who have already applied?"
+    },
+    {
+      "id": "q_reporting_time", "change_id": "c_reporting_time", "answer_type": "time", "answer": null,
+      "text": "The first notice said 9:30 AM. The new one says “in the morning”. What time should students report?"
+    }
+  ],
+
+  "outcomes": [
+    { "student_id": "asha", "outcome": "new_task", "reason": "Already applied, but the semester 5 marksheet is missing and the deadline is 4 days earlier." },
+    { "student_id": "rohan", "outcome": "office_must_decide", "reason": "Already applied with CGPA 7.2, which is below the new minimum of 7.5." },
+    { "student_id": "meera", "outcome": "newly_eligible", "reason": "Electronics is now included, and CGPA 7.9 meets the new minimum of 7.5." },
+    { "student_id": "kabir", "outcome": "not_affected", "reason": "Mechanical is not included in either version." }
+  ],
+
+  "tasks": [
+    {
+      "id": "rev1:asha:c_documents", "student_id": "asha", "kind": "action", "status": "waiting_approval", "replaced_by": null,
+      "title": "Upload your semester 5 marksheet",
+      "detail": "You have already applied, but the placement drive now needs one more document. The deadline is also 4 days earlier.",
+      "due": "2027-01-10T17:00:00+05:30",
+      "needs_changes": ["c_deadline", "c_documents"],
+      "page": 1, "quote": "Applicants must submit a resume and semester 5 marksheet by 10 January, 5:00 PM."
+    },
+    {
+      "id": "rev1:meera:c_branches", "student_id": "meera", "kind": "action", "status": "waiting_approval", "replaced_by": null,
+      "title": "Apply for the placement drive",
+      "detail": "Electronics students can now apply. Submit your resume and semester 5 marksheet.",
+      "due": "2027-01-10T17:00:00+05:30",
+      "needs_changes": ["c_branches", "c_deadline", "c_documents"],
+      "page": 1, "quote": "Open to: Computer, IT, Electronics"
+    }
+  ]
+}

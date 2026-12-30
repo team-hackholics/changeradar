@@ -1,0 +1,20 @@
+# Keys: never commit these
+.env
+.env.*
+*.env
+!.env.example
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+
+# Local data
+backend/data/
+.DS_Store

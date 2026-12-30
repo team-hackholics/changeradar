@@ -1,0 +1,6 @@
+[
+  { "id": "dev", "name": "Dev", "branch": "Computer", "cgpa": 8.0, "applied": false, "submitted": [], "expected": "new_task" },
+  { "id": "isha", "name": "Isha", "branch": "IT", "cgpa": 7.2, "applied": false, "submitted": [], "expected": "no_longer_eligible" },
+  { "id": "tara", "name": "Tara", "branch": "Electronics", "cgpa": 7.1, "applied": false, "submitted": [], "expected": "not_affected" },
+  { "id": "neel", "name": "Neel", "branch": "Computer", "cgpa": 8.5, "applied": true, "submitted": ["resume", "semester 5 marksheet"], "expected": "new_task" }
+]
