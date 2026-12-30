@@ -5,6 +5,10 @@
   min-height: 100vh;
 }
 
+:root:has(.welcome) {
+  --campus: calc(50% - 8rem); /* So the tower is not behind the buttons. */
+}
+
 .pitch {
   display: flex;
   flex-direction: column;
@@ -15,6 +19,7 @@
   border: 1px solid rgb(255 255 255 / 16%);
   border-radius: 28px;
   background:
+    url('../pictures/campus-night.svg') var(--campus-night, right -45rem bottom -5px / auto 405px) repeat-x,
     radial-gradient(30rem 26rem at 100% 0, rgb(45 178 160 / 50%), transparent 70%),
     radial-gradient(30rem 26rem at 0 100%, rgb(70 120 220 / 45%), transparent 70%),
     var(--navy);
@@ -99,6 +104,7 @@
   }
 
   .pitch {
+    --campus-night: 50% calc(100% + 5px) / auto 190px;
     gap: 20px;
     margin: 10px 10px 0;
     padding: 22px 18px 26px;
