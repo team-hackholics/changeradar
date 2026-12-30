@@ -5,7 +5,7 @@ The decisions are in questions.py, rules.py, tasks.py and reports.py. This file 
 Every change is made inside `with store.lock:`, so two clicks can't undo each other.
 """
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, UploadFile
 from pydantic import BaseModel
 
 import activity
@@ -13,6 +13,7 @@ import questions
 import repair
 import reports
 import store
+import students
 import tasks
 import upload
 
@@ -186,3 +187,24 @@ def _work_out_later(revision: dict) -> None:
     for later in store.load_all():
         if later["previous_revision_id"] == revision["id"]:
             _work_out_again(later)
+
+
+# The student list. Only the office can use these calls, as auth.py lets nobody else.
+
+
+@router.get("/student-list")
+def student_list():
+    return {"demo": len(store.demo_students()), "students": students.listing()}
+
+
+@router.post("/student-list")
+def upload_student_list(file: UploadFile):
+    try:
+        return students.add(students.read_list(file.file.read(students.MOST_BYTES + 1)))
+    except students.BadList as problem:
+        raise HTTPException(400, str(problem))
+
+
+@router.delete("/student-list")
+def remove_student_list():
+    return {"removed": students.remove_all()}

@@ -1,0 +1,6 @@
+id,name,branch,cgpa,applied,submitted,family_income,subjects,scholarship_applied,scholarship_submitted,email,phone
+cs101,Isha,Computer,8.6,yes,resume,150000,Mathematics; Operating Systems,yes,income certificate,isha@example.com,
+it102,Dev,IT,7.1,yes,resume,300000,Statistics; Operating Systems,no,,dev@example.com,
+ec103,Tara,Electronics,9.0,no,,220000,Mathematics; Digital Circuits,no,,,
+me104,Arjun,Mechanical,6.8,yes,,180000,Mathematics; Thermodynamics,yes,,,
+cs105,Neel,Computer,7.7,no,,260000,Mathematics,no,,neel@example.com,

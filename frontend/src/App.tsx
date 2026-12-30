@@ -8,6 +8,7 @@ import OfficeHome from './pages/OfficeHome'
 import Progress from './pages/Progress'
 import Questions from './pages/Questions'
 import StudentHome from './pages/StudentHome'
+import Students from './pages/Students'
 import StudentTasks from './pages/StudentTasks'
 import StudentUpload from './pages/StudentUpload'
 import Upload from './pages/Upload'
@@ -21,6 +22,7 @@ const officePages = [
   { path: '/questions', label: 'Questions', element: <Questions /> },
   { path: '/student-tasks', label: 'Student tasks', element: <StudentTasks /> },
   { path: '/progress', label: 'Progress', element: <Progress /> },
+  { path: '/students', label: 'Students', element: <Students /> },
 ]
 
 const studentPages = (student: Account) => [
@@ -40,6 +42,7 @@ const icons: Record<string, string> = {
   '/ask': 'M4 5h16v11H10l-5 4v-4H4zM8 9h8M8 12h5',
   '/my-notices': 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
   '/progress': 'M5 20v-7M12 20V4M19 20v-10',
+  '/students': 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7M3 20c0-3.3 2.7-5 6-5s6 1.7 6 5M16 4.5a3.5 3.5 0 0 1 0 6.5M18 15.5c1.9.7 3 2.2 3 4.5',
 }
 
 function Icon({ path }: { path: string }) {
