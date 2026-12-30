@@ -10,6 +10,7 @@ from pydantic import BaseModel
 
 import activity
 import questions
+import repair
 import store
 import tasks
 import upload
@@ -54,7 +55,7 @@ def approve(revision_id: str, body: Approval):
         except questions.NotAllowed as error:
             raise HTTPException(409, str(error))
         activity.approved(revision, before)
-        return store.save(revision)
+        return _save_and_repair(revision)
 
 
 @router.get("/students/{student_id}/tasks")
@@ -86,6 +87,7 @@ def finish_task(task_id: str):
             raise HTTPException(409, str(error))
         activity.add(revision, activity.student(task["student_id"]), f"Finished: {task['title']}")
         store.save(revision)
+        _work_out_later(revision)  # A newer version must not ask for this work again.
         return task
 
 
@@ -106,10 +108,26 @@ def _find(items: list[dict], item_id: str, name: str) -> dict:
     raise HTTPException(404, f"We could not find that {name}.")
 
 
+def _save_and_repair(revision: dict) -> dict:
+    """Use this whenever a new task may have become visible, so an old one never stays beside it."""
+    repaired = repair.repair_tasks(revision)
+    if repaired:
+        activity.add(revision, activity.APP, repair.summary(revision, repaired))
+    # The new tasks first, so a crash in between can never leave a student with nothing.
+    store.save(revision)
+    for version in repaired:
+        store.save(version)
+    return revision
+
+
 def _work_out_again(revision: dict) -> dict:
     """An answer can change the questions, outcomes and tasks, here and in every later version."""
-    store.save(upload.run_office_steps(revision))
+    _save_and_repair(upload.run_office_steps(revision))
+    _work_out_later(revision)
+    return revision
+
+
+def _work_out_later(revision: dict) -> None:
     for later in store.load_all():
         if later["previous_revision_id"] == revision["id"]:
             _work_out_again(later)
-    return revision

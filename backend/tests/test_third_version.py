@@ -94,7 +94,8 @@ def test_a_relaxed_rule_lets_a_removed_student_back_in():
     (task,) = [t for t in third["tasks"] if t["student_id"] == "rohan"]
     assert (task["title"], task["kind"]) == ("Upload your semester 5 marksheet", "action")
     assert task["detail"] == (
-        "The minimum CGPA has changed again, so your application counts. Submit your semester 5 marksheet."
+        "The minimum CGPA has changed again, so your application counts. Report at 10:00 AM. "
+        "Submit your semester 5 marksheet."
     )
     assert task["needs_changes"] == ["c_min_cgpa"] and task["due"] == "2027-01-10T17:00:00+05:30"
 

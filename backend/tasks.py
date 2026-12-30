@@ -6,6 +6,7 @@ No AI is used here. A task stays hidden until the office approves every change i
 from questions import NotAllowed, show_value
 from rules import (
     ELIGIBILITY,
+    as_they_are_now,
     deadline_shift,
     find_change,
     is_unclear,
@@ -22,6 +23,7 @@ from rules import (
 
 def add_tasks(revision: dict, students: list[dict]) -> dict:
     """Fill in revision["tasks"] and return the revision. This runs again after every answer."""
+    students = as_they_are_now(revision, students)
     outcomes = {outcome["student_id"]: outcome["outcome"] for outcome in revision["outcomes"]}
     tasks = [task for student in students for task in _tasks_for(revision, student, outcomes[student["id"]])]
 
@@ -45,6 +47,8 @@ def approve_changes(revision: dict, change_ids: list[str]) -> None:
 
 
 def mark_done(task: dict) -> None:
+    if task["status"] == "cancelled":  # The page was still open when a newer version was approved.
+        raise NotAllowed("A newer notice changed this task. Please refresh the page to see your tasks now.")
     if task["status"] != "todo":
         raise NotAllowed("Only a task that is still to do can be marked as done.")
     task["status"] = "done"
@@ -118,8 +122,12 @@ def _documents_task(revision: dict, student: dict, outcome: str) -> dict | None:
     due = new_value(revision, "deadline")
 
     if outcome == "newly_eligible":
-        # The first rule that kept this student out before, and does not any more.
-        field = next(field for field in ELIGIBILITY if not passes(student, field, old_value(revision, field)))
+        # The first rule that kept this student out before, and does not any more. An applicant can
+        # also miss a rule that the office excused them from, and that one never kept them out.
+        if student["applied"]:
+            field = next(field for field in ELIGIBILITY if was_removed(revision, student, field))
+        else:
+            field = next(field for field in ELIGIBILITY if not passes(student, field, old_value(revision, field)))
         if field == "branches":
             sentences = [f"{student['branch']} students can now apply."]
         else:
@@ -128,6 +136,9 @@ def _documents_task(revision: dict, student: dict, outcome: str) -> dict | None:
         if student["applied"]:  # Removed by an earlier version, and now back in.
             missing = [item for item in needed if item not in student["submitted"]]
             back = f"The {'list of branches' if field == 'branches' else 'minimum CGPA'} has changed again, so your application counts."
+            time = new_value(revision, "reporting_time")
+            if time and not find_change(revision, "reporting_time"):
+                back += f" Report at {show_value('reporting_time', time)}."  # They may have missed this while they were out.
             if not missing:
                 return _task(revision, student, source, [], "info", "You are eligible again", [back])
             title = f"Upload your {join_words(missing)}"

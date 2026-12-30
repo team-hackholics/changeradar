@@ -15,27 +15,54 @@ ELIGIBILITY = ("branches", "min_cgpa")
 
 def add_outcomes(revision: dict, students: list[dict]) -> dict:
     """Fill in revision["outcomes"], one for each student, and return the revision."""
-    remember_earlier(revision, students)
+    students = remember_earlier(revision, students)
     revision["outcomes"] = [_decide(revision, student) for student in students]
     return revision
 
 
-def remember_earlier(revision: dict, students: list[dict]) -> None:
-    """When this follows an earlier version, note which applicants each rule had stopped there.
+def remember_earlier(revision: dict, students: list[dict]) -> list[dict]:
+    """When this follows an earlier version, note what happened there. Returns the students as they are now.
 
-    For example {"min_cgpa": {"rohan": "no_longer_eligible"}, "branches": {}}. It is kept for
-    each rule, so relaxing the CGPA rule lets Rohan back in, but a new deadline does not.
+    1. Which applicants each rule had stopped, for example {"min_cgpa": {"rohan": "no_longer_eligible"}}.
+       It is kept for each rule, so relaxing the CGPA rule lets Rohan back in, but a new deadline does not.
+    2. What students have sent since, for example {"finished": {"asha": ["resume", "semester 5 marksheet"]}}.
     """
     if not revision.get("previous_revision_id"):
-        return
+        return students
     previous = store.load(revision["previous_revision_id"])
-    revision["earlier"] = {field: {} for field in ELIGIBILITY}
+    revision["earlier"] = {field: {} for field in ELIGIBILITY} | {"finished": _finished(previous)}
+    students = as_they_are_now(revision, students)
     for field in ELIGIBILITY:
         for student in students:
             results = possible_results(previous, student, field)
             if student["applied"] and results != {True}:
                 stopped = "no_longer_eligible" if results == {False} else "office_must_decide"
                 revision["earlier"][field][student["id"]] = stopped
+    return students
+
+
+def _finished(previous: dict) -> dict[str, list[str]]:
+    """Everyone who finished a task in the previous version or one before it, and the documents they sent.
+
+    A task asks for everything that is still missing, so finishing it means all documents are in.
+    """
+    finished = dict(previous.get("earlier", {}).get("finished", {}))
+    for task in previous["tasks"]:
+        if task["kind"] == "action" and task["status"] == "done":
+            sent = finished.get(task["student_id"], []) + (new_value(previous, "documents") or [])
+            finished[task["student_id"]] = list(dict.fromkeys(sent))
+    return finished
+
+
+def as_they_are_now(revision: dict, students: list[dict]) -> list[dict]:
+    """The student records, plus what students finished in earlier versions. It changes no saved record."""
+    finished = revision.get("earlier", {}).get("finished", {})
+    return [
+        {**student, "applied": True, "submitted": student["submitted"] + finished[student["id"]]}
+        if student["id"] in finished
+        else student
+        for student in students
+    ]
 
 
 def _earlier_results(revision: dict, student: dict, field: str) -> set[bool]:
@@ -238,10 +265,11 @@ def _reason(revision: dict, student: dict, outcome: str, news: list[str]) -> str
 
     if outcome == "newly_eligible":
         parts = []
-        if not passes(student, "branches", old_value(revision, "branches")):
+        now_included = passes(student, "branches", new_value(revision, "branches"))
+        if now_included and not passes(student, "branches", old_value(revision, "branches")):
             parts.append(f"{student['branch']} is now included")
         minimum = new_value(revision, "min_cgpa")
-        if minimum is not None:
+        if minimum is not None and passes(student, "min_cgpa", minimum):
             new = "new " if find_change(revision, "min_cgpa") else ""
             parts.append(f"CGPA {float(student['cgpa'])} meets the {new}minimum of {float(minimum)}")
         return ", and ".join(parts) + "."
