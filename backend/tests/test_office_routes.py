@@ -22,7 +22,7 @@ PEOPLE = ["asha", "rohan", "meera", "kabir"]
 def uploaded(monkeypatch):
     """Upload the two real sample PDFs. Only the AI's answer is made up."""
 
-    def answer(prompt, use_cache=True):
+    def answer(prompt, **kwargs):
         side = "new" if "Report in the morning" in prompt.split("The notice:")[1] else "old"
         fields = {c["field"]: {**c[side], "vague": c[side]["value"] is None} for c in SAMPLE["changes"]}
         notice_date = SAMPLE[f"{side}_notice"]["notice_date"]
