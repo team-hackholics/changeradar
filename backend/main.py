@@ -10,10 +10,11 @@ from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).resolve().parent / ".env")
 
-from fastapi import FastAPI, Form, HTTPException, UploadFile  # noqa: E402
+from fastapi import Depends, FastAPI, Form, HTTPException, UploadFile  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 
 import ai  # noqa: E402
+import auth  # noqa: E402
 import office_routes  # noqa: E402
 import preview  # noqa: E402
 import progress  # noqa: E402
@@ -22,7 +23,8 @@ import sample  # noqa: E402
 import store  # noqa: E402
 import upload  # noqa: E402
 
-app = FastAPI(title="ChangeRadar")
+# auth.check runs before every call, also before the ones in office_routes.py.
+app = FastAPI(title="ChangeRadar", dependencies=[Depends(auth.check)])
 
 # Websites that may call this backend. On Render, set FRONTEND_URLS to the Vercel link.
 # Use commas between links if there is more than one.
@@ -30,6 +32,7 @@ allowed = ["http://localhost:5173"]
 allowed += [url.strip().rstrip("/") for url in os.getenv("FRONTEND_URLS", "").split(",") if url.strip()]
 app.add_middleware(CORSMiddleware, allow_origins=allowed, allow_methods=["*"], allow_headers=["*"])
 
+app.include_router(auth.router)
 app.include_router(office_routes.router)
 
 MAX_FILE = 10 * 1024 * 1024
