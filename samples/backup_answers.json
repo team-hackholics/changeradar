@@ -1,4 +1,85 @@
 {
+  "085e1b9ded3cc57ae8291391c4ffc54aaa9a93deb2d077408fd2c6a1c89d23a1": {
+    "notice_type": "exam",
+    "notice_date": "2027-01-02",
+    "title": "Semester exam",
+    "fields": {
+      "subject": {
+        "value": "Mathematics",
+        "page": 1,
+        "quote": "Subject: Mathematics",
+        "vague": false
+      },
+      "exam_time": {
+        "value": "2027-01-18T10:00:00+05:30",
+        "page": 1,
+        "quote": "Exam: 18 January 2027, 10:00 AM",
+        "vague": false
+      },
+      "hall": {
+        "value": "Hall A",
+        "page": 1,
+        "quote": "Venue: Hall A",
+        "vague": false
+      },
+      "branches": {
+        "value": [
+          "Computer",
+          "IT"
+        ],
+        "page": 1,
+        "quote": "For: Computer, IT",
+        "vague": false
+      },
+      "reporting_time": {
+        "value": "09:30",
+        "page": 1,
+        "quote": "Report by 9:30 AM.",
+        "vague": false
+      }
+    }
+  },
+  "3fd9698b496d042232cc7e469bb307b331a9ea817625fbbe0e50698b1ee71496": {
+    "notice_type": "exam",
+    "notice_date": "2027-01-05",
+    "title": "Semester exam",
+    "fields": {
+      "subject": {
+        "value": "Mathematics",
+        "page": 1,
+        "quote": "Subject: Mathematics",
+        "vague": false
+      },
+      "exam_time": {
+        "value": null,
+        "page": 1,
+        "quote": "Exam: 18 January 2027, in the afternoon",
+        "vague": true
+      },
+      "hall": {
+        "value": "Hall B",
+        "page": 1,
+        "quote": "Venue: Hall B",
+        "vague": false
+      },
+      "branches": {
+        "value": [
+          "Computer",
+          "IT",
+          "Electronics"
+        ],
+        "page": 1,
+        "quote": "For: Computer, IT, Electronics",
+        "vague": false
+      },
+      "reporting_time": {
+        "value": "13:30",
+        "page": 1,
+        "quote": "Report by 1:30 PM.",
+        "vague": false
+      }
+    }
+  },
   "a7781794c3d2d869b25d943d7ec59ef5e5581918236dd4f70bc93664556af679": {
     "notice_type": "placement",
     "notice_date": "2027-01-02",
@@ -126,6 +207,94 @@
         "value": "10:00",
         "page": 1,
         "quote": "Reporting time: 10:00 AM",
+        "vague": false
+      }
+    }
+  },
+  "2a024148c3cc1f23f7a4125125820ebf31d71e7cba584168e0fc761cea8d91a7": {
+    "notice_type": "scholarship",
+    "notice_date": "2027-01-02",
+    "title": "Merit scholarship 2027",
+    "fields": {
+      "deadline": {
+        "value": "2027-01-20T17:00:00+05:30",
+        "page": 1,
+        "quote": "Applicants must submit an income certificate by 20 January, 5:00 PM.",
+        "vague": false
+      },
+      "documents": {
+        "value": [
+          "income certificate"
+        ],
+        "page": 1,
+        "quote": "Applicants must submit an income certificate by 20 January, 5:00 PM.",
+        "vague": false
+      },
+      "branches": {
+        "value": [
+          "Computer",
+          "IT",
+          "Electronics"
+        ],
+        "page": 1,
+        "quote": "Open to: Computer, IT, Electronics",
+        "vague": false
+      },
+      "min_cgpa": {
+        "value": 7.0,
+        "page": 1,
+        "quote": "Minimum CGPA: 7.0",
+        "vague": false
+      },
+      "max_income": {
+        "value": 300000,
+        "page": 1,
+        "quote": "Family income must not be above Rs 3,00,000 a year.",
+        "vague": false
+      }
+    }
+  },
+  "3ac95e208605058d793d8180b54184157c39313f24664cbc4d3f7d379da70372": {
+    "notice_type": "scholarship",
+    "notice_date": "2027-01-05",
+    "title": "Merit scholarship 2027",
+    "fields": {
+      "deadline": {
+        "value": "2027-01-15T17:00:00+05:30",
+        "page": 1,
+        "quote": "Submit everything by 15 January, 5:00 PM.",
+        "vague": false
+      },
+      "documents": {
+        "value": [
+          "income certificate",
+          "semester 5 marksheet"
+        ],
+        "page": 1,
+        "quote": "Applicants must submit an income certificate and semester 5 marksheet.",
+        "vague": false
+      },
+      "branches": {
+        "value": [
+          "Computer",
+          "IT",
+          "Electronics",
+          "Mechanical"
+        ],
+        "page": 1,
+        "quote": "Open to: Computer, IT, Electronics, Mechanical",
+        "vague": false
+      },
+      "min_cgpa": {
+        "value": 7.0,
+        "page": 1,
+        "quote": "Minimum CGPA: 7.0",
+        "vague": false
+      },
+      "max_income": {
+        "value": 250000,
+        "page": 1,
+        "quote": "Family income must not be above Rs 2,50,000 a year.",
         "vague": false
       }
     }
