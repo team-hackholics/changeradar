@@ -11,7 +11,7 @@ A full example is in `samples/revision.json`. The four demo students are in `sam
 | Key | Meaning |
 |---|---|
 | `id` | `rev1`, `rev2` and so on |
-| `status` | `draft` (the office is only checking the effect) or `published` |
+| `status` | `draft` (the office is only checking the effect), `published`, or `archived` (an old copy of the sample) |
 | `previous_revision_id` | The revision this one follows, or `null` for the first |
 | `owner` | The id of the student who uploaded this notice for themselves. Missing for the office's notices |
 | `file_key` | A fingerprint of the two files. Uploading the same two files again returns the saved revision, so answers and approvals are not lost |
@@ -158,6 +158,15 @@ The demo notice is due on 10 January 2027, so set `DEMO_NOW=2027-01-09T18:00:00+
 
 A draft never touches the tasks of an earlier revision.
 
+## Starting the sample again
+
+"Try our sample" on the Upload page opens our two sample notices as a new draft, so everyone can try the app from the start.
+
+- If the sample is an unused draft, it simply opens. Otherwise its old copy gets the status `archived`.
+- Newer versions of it, and the copies that students made of it, are archived too. Nothing is deleted, and no other notice is touched.
+- Students see no tasks from an archived notice, and answering or approving it fails with error 409.
+- There is no login yet, so this starts the sample again for everyone who has it open.
+
 ## When a student uploads a notice
 
 The student confirms each change in place of the office. The revision works like any other, with these differences:
@@ -192,6 +201,7 @@ Never change a `done` task.
 | Upload a third version | `POST /api/revisions` | `previous_revision_id`, `new_file`, and `draft` if only checking | Revision |
 | A student uploads two notices | `POST /api/students/{id}/notices` | `old_file`, `new_file` | Revision |
 | See the notices a student uploaded | `GET /api/students/{id}/notices` | | List of revisions, newest first |
+| Start the sample again | `POST /api/sample` | | Revision, a new draft |
 | Publish a draft | `POST /api/revisions/{id}/publish` | | Revision |
 | Open a revision | `GET /api/revisions/{id}` | | Revision |
 | See who is stuck | `GET /api/revisions/{id}/progress` | | See "Progress" below |

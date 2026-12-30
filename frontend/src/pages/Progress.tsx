@@ -103,6 +103,11 @@ export default function Progress() {
           <strong>Demo date:</strong> {showValue('deadline', now)}. This is not today’s real date.
         </p>
       )}
+      {revision.status === 'archived' && (
+        <p className="scan-note">
+          The sample was started again, so this is an old copy. <Link to="/upload">Go to Upload</Link>
+        </p>
+      )}
       {revision.status === 'draft' && (
         <p>
           This notice is a draft, so students cannot see it yet. Publish it on the <Link to="/changes">Changes page</Link>.

@@ -186,3 +186,39 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* "Try our sample" on the Upload page. */
+.sample {
+  max-width: 560px;
+  margin: 16px 0 28px;
+  padding: 16px 20px;
+  border: 1px solid #d8e0ea;
+  border-left: 4px solid var(--teal);
+  border-radius: 10px;
+  background: white;
+}
+
+.sample h2 {
+  margin-top: 0;
+}
+
+.sample button {
+  padding: 10px 20px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--teal);
+  color: white;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sample button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.sample button:focus-visible {
+  outline: 3px solid var(--navy);
+  outline-offset: 2px;
+}

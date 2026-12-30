@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { currentRevisionId, getRevision, type Revision, uploadNotices } from '../api'
+import { currentRevisionId, getRevision, type Revision, startSample, uploadNotices } from '../api'
 import './notices.css'
 
 export default function Upload() {
@@ -24,13 +24,17 @@ export default function Upload() {
 
   const old = useEarlier && earlier ? earlier.id : oldFile
 
-  async function submit(event: FormEvent) {
+  function submit(event: FormEvent) {
     event.preventDefault()
-    if (!old || !newFile) return
+    if (old && newFile) open(uploadNotices(old, newFile, draft))
+  }
+
+  // Wait for the notice, then show its changes.
+  async function open(request: Promise<Revision>) {
     setBusy(true)
     setError('')
     try {
-      await uploadNotices(old, newFile, draft)
+      await request
       navigate('/changes')
     } catch (problem) {
       setError((problem as Error).message)
@@ -41,6 +45,14 @@ export default function Upload() {
   return (
     <>
       <h1>Upload</h1>
+      <section className="sample">
+        <h2>New here?</h2>
+        <p>Try it with our two made-up notices. This starts the sample again for everyone who has it open.</p>
+        <button type="button" disabled={busy} onClick={() => open(startSample())}>
+          Try our sample
+        </button>
+      </section>
+      <h2>Your own notices</h2>
       <p>Choose the notice students already have, and the revised one.</p>
       <form className="upload" onSubmit={submit}>
         {earlier && (

@@ -68,6 +68,11 @@ export default function Changes() {
       {(revision.old_notice.scanned || revision.new_notice.scanned) && (
         <p className="scan-note">Read from a scan. Please check these lines against the PDF before you approve.</p>
       )}
+      {revision.status === 'archived' && (
+        <p className="scan-note">
+          The sample was started again, so this is an old copy. <Link to="/upload">Go to Upload</Link>
+        </p>
+      )}
       {revision.status === 'draft' && <DraftEffect revision={revision} onPublished={setRevision} />}
       {revision.changes.length === 0 ? (
         <p>Nothing important changed between these two notices.</p>
