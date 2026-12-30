@@ -55,6 +55,14 @@
   cursor: not-allowed;
 }
 
+.scan-note {
+  max-width: 900px;
+  padding: 10px 14px;
+  border-left: 4px solid #d99a2b;
+  background: #fffaf0;
+  color: var(--text);
+}
+
 .draft {
   max-width: 900px;
   margin: 16px 0;

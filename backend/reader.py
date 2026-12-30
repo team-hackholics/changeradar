@@ -5,11 +5,13 @@ and checks every value has the right shape. Anything doubtful is marked vague.
 """
 
 import re
+from dataclasses import dataclass, field as with_default
 from datetime import date, datetime
 
 import pymupdf
 
 import ai
+import scan
 
 FIELDS = ["deadline", "documents", "branches", "min_cgpa", "reporting_time"]
 BRANCHES = {name.lower(): name for name in ["Computer", "IT", "Electronics", "Mechanical"]}
@@ -17,8 +19,22 @@ BRANCHES = {name.lower(): name for name in ["Computer", "IT", "Electronics", "Me
 NEEDS_DIGIT = {"deadline", "min_cgpa", "reporting_time"}
 
 
+MAX_SCANNED = 5  # pages, because each one is slow to read
+
+
 class UnreadableNotice(Exception):
     """The file is not a PDF with readable text."""
+
+
+@dataclass
+class Notice:
+    pages: list[str]
+    # For each scanned page: where the doubtful words are, once its text is on one line.
+    doubtful: dict[int, list[tuple[int, int]]] = with_default(default_factory=dict)
+
+    @property
+    def scanned(self) -> bool:
+        return bool(self.doubtful)
 
 
 PROMPT = """You read a college placement notice and return JSON. Read only; never guess.
@@ -49,19 +65,36 @@ The notice:
 """
 
 
-def read_pdf(data: bytes) -> list[str]:
-    """Return the text of each page."""
+def _is_scan(page: pymupdf.Page) -> bool:
+    """A page that is only a picture. A stamp or page number can still be real text."""
+    return bool(page.get_images()) and len(page.get_text().strip()) < 40
+
+
+def read_pdf(data: bytes) -> Notice:
+    """Return the text of each page. Scanned pages are read with Tesseract."""
     # PyMuPDF also opens plain text and other files, so check for a PDF first.
     if b"%PDF-" not in data[:1024]:
         raise UnreadableNotice("This file is not a PDF.")
     try:
         with pymupdf.open(stream=data, filetype="pdf") as document:
-            pages = [page.get_text() for page in document]
+            scans = [page.number for page in document if _is_scan(page)]
+            if len(scans) > MAX_SCANNED:
+                raise UnreadableNotice(f"This scan is too long. Please upload {MAX_SCANNED} pages or fewer.")
+            notice = Notice([])
+            for page in document:
+                text = page.get_text()
+                if page.number in scans:
+                    text, notice.doubtful[page.number + 1] = scan.read_page(page)
+                notice.pages.append(text)
+    except UnreadableNotice:
+        raise
+    except scan.ScanProblem as error:
+        raise UnreadableNotice(str(error)) from error
     except Exception as error:
         raise UnreadableNotice("This file could not be opened as a PDF.") from error
-    if not any(page.strip() for page in pages):
-        raise UnreadableNotice("This PDF has no text. It may be a scan.")
-    return pages
+    if not any(page.strip() for page in notice.pages):
+        raise UnreadableNotice("This PDF has no text.")
+    return notice
 
 
 def _squash(text: str) -> str:
@@ -77,6 +110,44 @@ def find_page(quote: str, pages: list[str]) -> int | None:
         if wanted in _squash(page):
             return number
     return None
+
+
+def _is_doubtful(quote: str, page: str, doubtful: list[tuple[int, int]]) -> bool:
+    """Does this line contain a word that Tesseract was not sure about?"""
+    text, start = _squash(page), -1
+    while (start := text.find(quote, start + 1)) != -1:
+        if any(begin < start + len(quote) and start < end for begin, end in doubtful):
+            return True
+    return False
+
+
+def _numbers(text: str) -> set[float]:
+    return {float(number) for number in re.findall(r"\d+(?:\.\d+)?", text)}
+
+
+def _number_is_in(quote: str, field: str, value) -> bool:
+    """The number must come from the line itself, not from the AI."""
+    whole = {float(number) for number in re.findall(r"\d+", quote)}
+    if field == "min_cgpa":
+        return value in _numbers(quote)
+    if field == "deadline":
+        return datetime.fromisoformat(value).day in whole
+    if field == "reporting_time":
+        hour, minute = map(int, value.split(":"))
+        return bool({hour, (hour - 1) % 12 + 1, hour * 100 + minute} & whole)
+    return True
+
+
+def _date_is_in(notice: Notice, day: date) -> bool:
+    """The day and year must both be on one page, in words we are sure about."""
+    for number, page in enumerate(notice.pages, start=1):
+        text = _squash(page)
+        for begin, end in notice.doubtful.get(number, []):
+            text = text[:begin] + "?" * (end - begin) + text[end:]
+        found = {int(digits) for digits in re.findall(r"\d+", text)}
+        if day.day in found and found & {day.year, day.year % 100}:
+            return True
+    return False
 
 
 def _clean(field: str, value):
@@ -99,34 +170,39 @@ def _clean(field: str, value):
     return [BRANCHES.get(item.lower(), item) for item in items]
 
 
-def check_field(field: str, found: dict | None, pages: list[str]) -> dict | None:
+def check_field(field: str, found: dict | None, notice: Notice) -> dict | None:
     """Check one field from the AI. None means the notice says nothing about it."""
     if not isinstance(found, dict):
         return None
     quote = _squash(str(found.get("quote") or ""))
-    page = find_page(quote, pages)
+    page = find_page(quote, notice.pages)
     result = {"value": None, "page": page, "quote": quote, "vague": True}
     if page is None or found.get("vague") or found.get("value") is None:
         return result
     if field in NEEDS_DIGIT and not re.search(r"\d", quote):
         return result
+    if _is_doubtful(quote, notice.pages[page - 1], notice.doubtful.get(page, [])):
+        return result
     try:
-        result["value"] = _clean(field, found["value"])
+        value = _clean(field, found["value"])
     except (ValueError, TypeError):
         return result
-    result["vague"] = False
-    return result
+    if not _number_is_in(quote, field, value):
+        return result
+    return {**result, "value": value, "vague": False}
 
 
-def extract(pages: list[str], use_cache: bool = True) -> dict:
+def extract(notice: Notice, use_cache: bool = True) -> dict:
     """Ask the AI about one notice, then check everything it said."""
+    pages = notice.pages
     text = "\n".join(f"--- Page {number} ---\n{page}" for number, page in enumerate(pages, start=1))
     answer = ai.ask_json(PROMPT + text, use_cache=use_cache)
     found = answer.get("fields")
     if not isinstance(found, dict):
         raise ai.AIError("The AI answer had no fields.")
     try:
-        notice_date = date.fromisoformat(answer.get("notice_date")).isoformat()
+        notice_date = date.fromisoformat(answer.get("notice_date"))
+        notice_date = notice_date.isoformat() if _date_is_in(notice, notice_date) else None
     except (ValueError, TypeError):
         notice_date = None
     title = _squash(str(answer.get("title") or ""))[:100]
@@ -134,6 +210,7 @@ def extract(pages: list[str], use_cache: bool = True) -> dict:
         "notice_date": notice_date,
         # Like every other line, the title must really be in the PDF.
         "title": title if find_page(title, pages) else None,
-        "fields": {field: check_field(field, found.get(field), pages) for field in FIELDS},
+        "fields": {field: check_field(field, found.get(field), notice) for field in FIELDS},
+        "scanned": notice.scanned,
         "provider": answer.get("_provider"),
     }

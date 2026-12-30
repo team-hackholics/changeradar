@@ -14,7 +14,7 @@ A full example is in `samples/revision.json`. The four demo students are in `sam
 | `status` | `draft` (the office is only checking the effect) or `published` |
 | `previous_revision_id` | The revision this one follows, or `null` for the first |
 | `file_key` | A fingerprint of the two files. Uploading the same two files again returns the saved revision, so answers and approvals are not lost |
-| `old_notice`, `new_notice` | `file_name` and `notice_date`. Every notice must have a date on it |
+| `old_notice`, `new_notice` | `file_name` and `notice_date`. Every notice must have a date on it. A scan also has `scanned: true` |
 | `fields` | All five fields of the new notice, each with `value`, `page`, `quote` and `vague`, or `null` if it is not mentioned. Used when a third version arrives |
 | `unchanged` | The value of each field that is the same in both notices, for example `{"min_cgpa": 7.0}`. If neither notice mentions a field, it is `null`, or `[]` for documents |
 

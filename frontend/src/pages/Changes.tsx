@@ -83,6 +83,9 @@ export default function Changes() {
         {revision.old_notice.file_name} ({showDate(revision.old_notice.notice_date)}) compared with{' '}
         {revision.new_notice.file_name} ({showDate(revision.new_notice.notice_date)})
       </p>
+      {(revision.old_notice.scanned || revision.new_notice.scanned) && (
+        <p className="scan-note">Read from a scan. Please check these lines against the PDF before you approve.</p>
+      )}
       {revision.status === 'draft' && <DraftEffect revision={revision} onPublished={setRevision} />}
       {revision.changes.length === 0 ? (
         <p>Nothing important changed between these two notices.</p>

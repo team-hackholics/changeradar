@@ -4,7 +4,7 @@ import pytest
 import ai
 import reader
 
-PAGES = ["Open to: Computer, IT\nMinimum CGPA: 7.0\nApplicants must submit a resume by\n14 January, 5:00 PM.\nReport in the morning"]
+PAGES = reader.Notice(["Open to: Computer, IT\nMinimum CGPA: 7.0\nApplicants must submit a resume by\n14 January, 5:00 PM.\nReport in the morning"])
 
 
 def field(value, quote, vague=False):
@@ -38,7 +38,7 @@ def test_missing_field_stays_missing():
 def test_reads_pdf_and_rejects_other_files():
     document = pymupdf.open()
     document.new_page().insert_text((72, 72), "Open to: Computer, IT")
-    assert "Open to: Computer, IT" in reader.read_pdf(document.tobytes())[0]
+    assert "Open to: Computer, IT" in reader.read_pdf(document.tobytes()).pages[0]
     with pytest.raises(reader.UnreadableNotice):
         reader.read_pdf(b"not a pdf")
     with pytest.raises(reader.UnreadableNotice, match="not a PDF"):
