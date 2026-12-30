@@ -34,6 +34,10 @@ export function showField(field: string): string {
 // Notices are in Indian time, even if the computer is set to another time zone.
 const india = { timeZone: 'Asia/Kolkata' } as const
 
+export function showClock(time: string): string {
+  return new Date(time).toLocaleTimeString('en-IN', { ...india, hour: 'numeric', minute: '2-digit' })
+}
+
 export function showValue(field: string, value: Side['value']): string {
   if (value === null) return 'Not clear'
   if (Array.isArray(value)) return value.join(', ')

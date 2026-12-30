@@ -101,7 +101,19 @@ export type OfficeNotice = {
   steps: Step[]
 }
 
-export type OfficeHome = Clock & { notices: OfficeNotice[] }
+// The notice page that the agent looks at by itself.
+export type Watch = {
+  name: string
+  url: string
+  demo: boolean // Our made-up page, where the office can put out a revised notice.
+  every_minutes: number
+  checked_at: string | null
+  files: number
+  notes: string[] // What the agent could not do by itself.
+  found: { id: string; title: string; file_name: string; at: string }[]
+}
+
+export type OfficeHome = Clock & { notices: OfficeNotice[]; watch: Watch }
 
 export type StudentHome = Clock & {
   student: {
@@ -246,6 +258,17 @@ export function getRevision(id: string): Promise<Revision> {
 export function getOfficeHome(): Promise<OfficeHome> {
   return call('/api/home')
 }
+
+export function checkNoticePage(): Promise<Watch> {
+  return send('/api/watch/check', {})
+}
+
+export function putOutRevisedNotice(): Promise<Watch> {
+  return send('/api/watch/demo', {})
+}
+
+// The made-up page is part of our backend. A real one has its full address.
+export const noticePageLink = (watch: Watch) => (watch.demo ? API_URL + watch.url : watch.url)
 
 export function getStudentHome(studentId: string): Promise<StudentHome> {
   return call(`/api/students/${encodeURIComponent(studentId)}/home`)

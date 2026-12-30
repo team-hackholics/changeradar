@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import {
   currentRevisionId,
@@ -10,6 +10,7 @@ import {
   type Step,
 } from '../api'
 import { showValue } from '../show'
+import NoticePage from './NoticePage'
 import './notices.css'
 import './progress.css'
 import './home.css'
@@ -20,6 +21,8 @@ const typeNames: Record<OfficeNotice['notice_type'], string> = {
   scholarship: 'Scholarship',
   exam: 'Exam',
 }
+
+const LOOK_AGAIN = 10_000 // The agent can find something while this page is open.
 
 const many = (number: number, name: string) => `${number} ${name}${number === 1 ? '' : 's'}`
 
@@ -50,11 +53,35 @@ export default function OfficeHome() {
   const [error, setError] = useState('')
   const navigate = useNavigate()
 
+  const found = useRef<string | undefined>(undefined)
+
+  function show(id: string) {
+    setChosen(id)
+    openRevision(id)
+  }
+
+  const take = useCallback((now: Home) => {
+    const latest = now.watch.found[0]?.id ?? ''
+    // Something new since the last look, so show it at once.
+    if (found.current !== undefined && latest && latest !== found.current) show(latest)
+    found.current = latest
+    setHome(now)
+  }, [])
+
   useEffect(() => {
     getOfficeHome()
-      .then(setHome)
+      .then(take)
       .catch((problem: Error) => setError(problem.message))
-  }, [])
+    const timer = setInterval(() => {
+      if (document.hidden) return
+      getOfficeHome()
+        .then(take)
+        .catch(() => {}) // The next look tries again.
+    }, LOOK_AGAIN)
+    return () => clearInterval(timer)
+  }, [take])
+
+  const load = () => getOfficeHome().then(take)
 
   async function trySample() {
     setBusy(true)
@@ -97,6 +124,7 @@ export default function OfficeHome() {
             {error && <p role="alert">{error}</p>}
           </div>
         </section>
+        <NoticePage watch={home.watch} onChange={load} onShow={show} />
       </div>
     )
   }
@@ -143,6 +171,8 @@ export default function OfficeHome() {
         </p>
       )}
 
+      <NoticePage watch={home.watch} onChange={load} onShow={show} />
+
       <div className="columns">
         <section className="change" aria-live="polite">
           <h2>What the agent is doing</h2>
@@ -170,10 +200,7 @@ export default function OfficeHome() {
                 <button
                   type="button"
                   aria-pressed={item.id === notice.id}
-                  onClick={() => {
-                    setChosen(item.id)
-                    openRevision(item.id)
-                  }}
+                  onClick={() => show(item.id)}
                 >
                   <span className="kind">{typeNames[item.notice_type]}</span>
                   <strong>{item.title}</strong>
