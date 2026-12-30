@@ -38,3 +38,8 @@
   padding: 6px 12px;
   font-size: 14px;
 }
+
+/* Keeps the hidden name inside its button, so it cannot widen the page. */
+.students-table button {
+  position: relative;
+}
