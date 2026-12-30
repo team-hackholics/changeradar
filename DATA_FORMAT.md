@@ -15,6 +15,7 @@ A full example is in `samples/revision.json`. The four demo students are in `sam
 | `previous_revision_id` | The revision this one follows, or `null` for the first |
 | `owner` | The id of the student who uploaded this notice for themselves. Missing for the office's notices |
 | `file_key` | A fingerprint of the two files. Uploading the same two files again returns the saved revision, so answers and approvals are not lost |
+| `new_file`, `files` | A fingerprint of the new file, and of the old and new file together. `files` is the same however they were uploaded, so a student's own copy can be matched with the office's. Missing in revisions made before this was added |
 | `old_notice`, `new_notice` | `file_name` and `notice_date`. Every notice must have a date on it. A scan also has `scanned: true`. If both AIs failed and a saved reading of our sample notice was used, it has `saved_reading: true` |
 | `notice_type` | `placement`, `scholarship` or `exam`. If it is missing, it is `placement` |
 | `fields` | All five fields of the new notice, each with `value`, `page`, `quote` and `vague`, or `null` if it is not mentioned. Used when a third version arrives |
@@ -155,7 +156,7 @@ The demo notice is due on 10 January 2027, so set `DEMO_NOW=2027-01-09T18:00:00+
 1. Upload with `draft` set to `true`. The revision is made as usual, with `status` set to `draft`.
 2. The office sees the changes, questions and outcomes, and can answer questions. Students see nothing.
 3. Approving a change in a draft fails with error 409.
-4. `publish` sets `status` to `published`. This does **not** approve anything. The office still approves each change.
+4. `publish` sets `status` to `published`. If another version of the same earlier notice is already published, it fails with error 409, and so does the upload. This does **not** approve anything. The office still approves each change.
 
 A draft never touches the tasks of an earlier revision.
 
@@ -174,8 +175,9 @@ The student confirms each change in place of the office. The revision works like
 
 - `owner` is that student, and only they get an outcome, questions and tasks.
 - It is never a draft, and it cannot get a third version.
-- It never touches the office's copy. If the office has already published the same two files, the upload fails with error 409.
-- `files` is the `file_key` of the office's copy of the same two files. Each task that the office has shown replaces the student's own version of it. When none of the student's office tasks is waiting any more, all of their own tasks are hidden, and `replaced` is `true` in the list of their notices. Until then they keep the rest of their own tasks.
+- It never touches the office's copy. If the office has already published the same two files, also as a newer version, the upload fails with error 409.
+- Work that the student finished in their own copy also counts in the office's copy, unless the office's documents include something more.
+- The office's copy of the same two files has the same `files`. Each task that the office has shown replaces the student's own version of it. When none of the student's office tasks is waiting any more, all of their own tasks are hidden, and `replaced` is `true` in the list of their notices. Until then they keep the rest of their own tasks.
 - Texts say "you confirmed" instead of "the office confirmed".
 - When login is ready, only the owner may open, answer and approve it.
 

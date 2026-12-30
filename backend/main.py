@@ -140,7 +140,7 @@ def upload_notices(
         raise HTTPException(404, "We could not find the earlier version.")
     except upload.BadNotice as error:
         raise HTTPException(400, str(error))
-    except preview.EarlierNotApproved as error:
+    except preview.CannotPublish as error:
         raise HTTPException(409, str(error))
     except ai.AIError as error:
         raise _ai_problem(error)
@@ -161,5 +161,5 @@ def publish(revision_id: str):
         return preview.publish(revision_id)
     except KeyError:
         raise HTTPException(404, "We could not find that notice.")
-    except preview.EarlierNotApproved as error:
+    except preview.CannotPublish as error:
         raise HTTPException(409, str(error))

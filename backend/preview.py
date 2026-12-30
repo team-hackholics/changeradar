@@ -8,8 +8,16 @@ import activity
 import store
 
 
-class EarlierNotApproved(Exception):
+class CannotPublish(Exception):
+    """Students cannot get this version. The message says what the office can do."""
+
+
+class EarlierNotApproved(CannotPublish):
     """The version before this one still has changes that nobody approved."""
+
+
+class NewerVersionExists(CannotPublish):
+    """Another version already follows the same notice."""
 
 
 def check_earlier(revision: dict) -> None:
@@ -18,6 +26,18 @@ def check_earlier(revision: dict) -> None:
         return
     if any(change["status"] != "approved" for change in store.load(previous_id)["changes"]):
         raise EarlierNotApproved("Please approve every change in the earlier version first.")
+
+
+def check_no_newer(previous_id: str | None) -> None:
+    """A notice can have only one published version after it. With two, a student could get tasks that disagree."""
+    if not previous_id:
+        return
+    for revision in store.load_all():
+        if revision["previous_revision_id"] == previous_id and revision["status"] == "published":
+            name = revision["new_notice"]["file_name"]
+            raise NewerVersionExists(
+                f"A newer version of this notice is already published ({name}). Upload {name} again to open it, then add yours after it."
+            )
 
 
 def is_draft(revision: dict) -> bool:
@@ -30,6 +50,7 @@ def publish(revision_id: str) -> dict:
         revision = store.load(revision_id)
         if not is_draft(revision):
             return revision
+        check_no_newer(revision["previous_revision_id"])
         check_earlier(revision)
         revision["status"] = "published"
         activity.add(revision, activity.office(revision), "Published the notice")

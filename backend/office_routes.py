@@ -55,7 +55,9 @@ def approve(revision_id: str, body: Approval):
         except questions.NotAllowed as error:
             raise HTTPException(409, str(error))
         activity.approved(revision, before)
-        return _save_and_repair(revision)
+        _save_and_repair(revision)
+        _work_out_later(revision)
+        return revision
 
 
 @router.get("/students/{student_id}/tasks")
@@ -113,6 +115,7 @@ def _find(items: list[dict], item_id: str, name: str) -> dict:
 
 def _save_and_repair(revision: dict) -> dict:
     """Use this whenever a new task may have become visible, so an old one never stays beside it."""
+    upload.count_own_work(revision)
     repaired = repair.repair_tasks(revision)
     if repaired:
         activity.add(revision, activity.APP, repair.summary(revision, repaired))
