@@ -76,3 +76,20 @@ def test_both_failing_raises(tmp_path, monkeypatch):
     monkeypatch.setattr(ai, "PROVIDERS", [("gemini", broken), ("groq", broken)])
     with pytest.raises(ai.AIError):
         ai.ask_json("hello")
+
+
+def _pdf_with(text):
+    document = pymupdf.open()
+    document.new_page().insert_text((40, 60), text, fontsize=9)
+    return document.tobytes()
+
+
+def test_a_list_of_students_is_never_sent_to_the_ai():
+    rows = [f"{number}\n{12210050 + number}\nStudent {number}" for number in range(12)]
+    with pytest.raises(reader.UnreadableNotice, match="list of students"):
+        reader.read_pdf(_pdf_with("Have not applied yet\nSr. No\nPRN NO.\nName\n" + "\n".join(rows)))
+    # Some phone numbers, or many subject codes, are fine.
+    phones = "Names of the coordinators\n" + "\n".join(f"98200000{number}" for number in range(10, 16))
+    codes = "Name of the subject\n" + "\n".join(f"BCS{300 + number}  18-01-2027  9:30 AM" for number in range(30))
+    for text in (phones, codes):
+        assert reader.read_pdf(_pdf_with(text)).pages

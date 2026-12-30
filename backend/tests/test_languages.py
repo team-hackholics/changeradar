@@ -168,3 +168,19 @@ def test_a_question_in_hindi_or_marathi_works_without_the_ai(question, tools, mo
     finish(upload())
     monkeypatch.setattr(ai, "PROVIDERS", [])
     assert {lookup["tool"] for lookup in ask.answer("asha", question)["lookups"]} == tools
+
+
+def test_every_message_about_a_scan_is_translated():
+    """These come from scan.py and reader.py, and a student who uploads a notice can get each one."""
+    from pathlib import Path
+
+    import reader
+    import scan
+
+    texts = [text for module in (reader, scan) for text in re.findall(r'(?:UnreadableNotice|ScanProblem)\("(.+?)"\)', Path(module.__file__).read_text("utf-8"))]
+    assert len(texts) >= 8
+    for text in texts:
+        for language in ("hi", "mr"):
+            for sentence in (text, f"The new notice: {text}"):
+                translated = translate(sentence, language)
+                assert not re.search(r"\b(we|this|please|could|scan|it)\b", translated, re.I), translated
