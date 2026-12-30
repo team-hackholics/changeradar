@@ -14,6 +14,7 @@ A full example is in `samples/revision.json`. The four demo students are in `sam
 | `status` | `draft` (the office is only checking the effect), `published`, or `archived` (an old copy of the sample) |
 | `previous_revision_id` | The revision this one follows, or `null` for the first |
 | `owner` | The id of the student who uploaded this notice for themselves. Missing for the office's notices |
+| `found_on_page` | `true` if the agent found the new notice on the notice page by itself. Missing for uploads |
 | `file_key` | A fingerprint of the two files. Uploading the same two files again returns the saved revision, so answers and approvals are not lost |
 | `new_file`, `files` | A fingerprint of the new file, and of the old and new file together. `files` is the same however they were uploaded, so a student's own copy can be matched with the office's. Missing in revisions made before this was added |
 | `old_notice`, `new_notice` | `file_name` and `notice_date`. Every notice must have a date on it. A scan also has `scanned: true`. If both AIs failed and a saved reading of our sample notice was used, it has `saved_reading: true` |
@@ -284,6 +285,16 @@ Both only show what is already saved. `home.py` decides nothing and saves nothin
 
 - **Office:** `{"now", "demo", "notices": [...]}`, newest first. `needs` is the one thing to do next: `publish`, `answer`, `approve`, `remind` or `null`. `steps` are the agent's five steps (Compare, Decide, Ask, Act, Follow up). Each has a `state`: `done`, `now` (it is busy with it), `you` (it waits for the office) or `later`.
 - **Student:** `{"now", "demo", "student", "tasks", "notices"}`. A notice is only here once **every** change in it is approved, so a student never hears about a case that is still open. The family income is never sent.
+
+## Notice page
+
+`watch.py` looks at a notice page every minute, or every 15 minutes if `NOTICE_PAGE` is set to a real one. It reads the first 10 PDFs on it that are on the same website. Two notices are versions of one notice if the type, the title and, for an exam, the subject match. The newest is compared with the version we already have, or with the one before it on the page. The result is always a draft. If two versions have the same date, it does not guess.
+
+The office's home page gets this as `watch`: `{"name", "url", "demo", "every_minutes", "checked_at", "files", "notes", "found": [{"id", "title", "file_name", "at"}]}`. `notes` say what the agent could not do by itself.
+
+- `POST /api/watch/check`: look now.
+- `POST /api/watch/demo`: put a revised exam notice on our made-up page. What was made from it earlier is archived, so everyone can see it found again.
+- `GET /notice-page`: the made-up page itself. It needs no login.
 
 ## Questions from students
 

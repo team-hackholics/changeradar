@@ -16,13 +16,19 @@ def start() -> dict:
     key = upload.file_key(old_data, new_data)
     old, new = upload.read_both(OLD, old_data, new_data)  # First, so nothing is archived if this fails.
     with store.lock:
-        for revision in _made_from_sample(key, old_data, new_data):
-            if revision.get("file_key") == key and _is_unused(revision):
-                continue
-            revision["status"] = "archived"
-            revision["file_key"] = f"{revision['id']}:{revision['file_key']}"  # So the same files can be uploaded again.
-            store.save(revision)
+        put_away(old_data, new_data, keep_unused=True)
         return upload.save_new(key, old, new, NEW, True, None)
+
+
+def put_away(old_data: bytes, new_data: bytes, keep_unused: bool = False) -> None:
+    """Archive what was made from these two sample files. Hold store.lock."""
+    key = upload.file_key(old_data, new_data)
+    for revision in _made_from_sample(key, old_data, new_data):
+        if keep_unused and revision.get("file_key") == key and _is_unused(revision):
+            continue
+        revision["status"] = "archived"
+        revision["file_key"] = f"{revision['id']}:{revision['file_key']}"  # So the same files can be uploaded again.
+        store.save(revision)
 
 
 def _is_unused(revision: dict) -> bool:

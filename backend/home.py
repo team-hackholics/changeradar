@@ -10,6 +10,7 @@ import activity
 import progress
 import store
 import upload
+import watch
 from rules import join_words
 
 PROFILE = ["name", "branch", "cgpa", "applied", "submitted", "subjects", "scholarship"]  # Never the family income.
@@ -20,7 +21,8 @@ def office() -> dict:
     everything = store.load_all()
     now = progress.current_time()
     notices = [item for item in everything if not item.get("owner") and item["status"] != "archived"]
-    return {**_clock(now), "notices": [_office_notice(item, everything, now) for item in _newest_first(notices)]}
+    shown = [_office_notice(item, everything, now) for item in _newest_first(notices)]
+    return {**_clock(now), "notices": shown, "watch": watch.status(everything)}
 
 
 def student(student_id: str) -> dict:
@@ -128,7 +130,8 @@ def _step(name: str, state: str, text: str) -> dict:
 
 def _compare(revision: dict) -> dict:
     old, new = revision["old_notice"]["file_name"], revision["new_notice"]["file_name"]
-    return _step("Compare", "done", f"Read {old} and {new}, and found {activity.count(revision['changes'], 'change')}.")
+    start = f"Found {new} on the notice page, compared it with {old}" if revision.get("found_on_page") else f"Read {old} and {new}"
+    return _step("Compare", "done", f"{start}, and found {activity.count(revision['changes'], 'change')}.")
 
 
 def _decide(revision: dict) -> dict:

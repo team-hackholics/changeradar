@@ -7,7 +7,7 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 # Empty settings win over .env, so tests never touch the real database or the real AI.
-for name in ("LOGIN_SECRET", "SUPABASE_URL", "SUPABASE_SECRET_KEY", "GEMINI_API_KEY", "GROQ_API_KEY"):
+for name in ("LOGIN_SECRET", "SUPABASE_URL", "SUPABASE_SECRET_KEY", "GEMINI_API_KEY", "GROQ_API_KEY", "NOTICE_PAGE"):
     os.environ[name] = ""
 
 

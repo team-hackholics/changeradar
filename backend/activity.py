@@ -47,7 +47,10 @@ def uploaded(revision: dict) -> None:
     """What was uploaded, and what the app did with it on its own."""
     draft = " as a draft" if revision["status"] == "draft" else ""
     old, new = revision["old_notice"], revision["new_notice"]
-    add(revision, office(revision), f"Uploaded {new['file_name']}{draft}, to compare with {old['file_name']}")
+    if revision.get("found_on_page"):
+        add(revision, APP, f"Found {new['file_name']} on the notice page, and compared it with {old['file_name']}")
+    else:
+        add(revision, office(revision), f"Uploaded {new['file_name']}{draft}, to compare with {old['file_name']}")
     waiting = [question for question in revision["questions"] if question["answer"] is None]
     add(revision, APP, f"Found {count(revision['changes'], 'change')} and asked {count(waiting, 'question')}")
 
