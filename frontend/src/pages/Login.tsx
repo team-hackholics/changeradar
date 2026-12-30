@@ -45,18 +45,20 @@ export default function Login({ onLogin }: { onLogin: (account: Account) => void
           <img src="/favicon.svg" alt="" />
           ChangeRadar
         </p>
-        <h1>When a notice changes, every affected student knows what to do next.</h1>
+        <h1>
+          When a notice changes, every affected student knows <strong>what to do next.</strong>
+        </h1>
         <figure className="example">
           <figcaption>For example, from our sample notices:</figcaption>
           <div>
             <span>First notice</span>
-            <q>Applicants must submit a resume by 14 January, 5:00 PM.</q>
+            <q>Applicants must submit a resume by 14 January, 5:00&nbsp;PM.</q>
           </div>
           <Icon name="arrow" />
           <div>
             <span>Revised notice</span>
             <q>
-              Applicants must submit a resume and <mark>semester 5 marksheet</mark> by <mark>10 January</mark>, 5:00 PM.
+              Applicants must submit a resume and <mark>semester 5 marksheet</mark> by <mark>10 January</mark>, 5:00&nbsp;PM.
             </q>
           </div>
           <Icon name="arrow" />
@@ -100,11 +102,18 @@ export default function Login({ onLogin }: { onLogin: (account: Account) => void
             <div>
               <label>
                 Student ID
-                <input name="id" required autoComplete="username" autoCapitalize="none" disabled={busy} />
+                <input name="id" placeholder="Enter student ID" required autoComplete="username" autoCapitalize="none" disabled={busy} />
               </label>
               <label>
                 Password
-                <input name="password" type="password" required autoComplete="current-password" disabled={busy} />
+                <input
+                  name="password"
+                  type="password"
+                  placeholder="Enter password"
+                  required
+                  autoComplete="current-password"
+                  disabled={busy}
+                />
               </label>
               <button type="submit" disabled={busy}>
                 Log in

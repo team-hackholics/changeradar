@@ -9,29 +9,28 @@
   --campus-picture: none; /* The left side already has a picture. */
 }
 
-/* The rings of a radar, in the top right corner. */
+/* Calmer than the other pages, so the accounts stand out. */
+:root:has(.welcome) body::before {
+  background:
+    radial-gradient(50rem 34rem at 100% 0, rgb(150 212 196 / 42%), transparent 72%),
+    radial-gradient(46rem 32rem at 100% 100%, rgb(240 226 196 / 34%), transparent 72%),
+    linear-gradient(#f4f8f8, #eef5f4);
+}
+
+/* The radar is in the top right corner. */
 .pitch {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 26px;
-  padding: 44px clamp(28px, 5vw, 96px);
-  border-radius: 0 24px 24px 0;
+  gap: 24px;
+  padding: 40px clamp(28px, 5vw, 96px);
+  border-radius: 0 28px 28px 0;
   background:
-    radial-gradient(circle at var(--radar, calc(100% - 90px) 90px), white 7px, rgb(45 178 160 / 60%) 8px, transparent 56px),
-    radial-gradient(
-      circle at var(--radar, calc(100% - 90px) 90px),
-      transparent 95px,
-      rgb(76 205 184 / 60%) 96px 97px,
-      transparent 98px 163px,
-      rgb(76 205 184 / 40%) 164px 165px,
-      transparent 166px 231px,
-      rgb(76 205 184 / 22%) 232px 233px,
-      transparent 234px
-    ),
-    radial-gradient(34rem 26rem at 100% 0, rgb(45 178 160 / 50%), transparent 70%),
-    radial-gradient(34rem 28rem at 0 100%, rgb(45 178 160 / 34%), transparent 70%),
-    #0c2038;
+    url('../pictures/radar.svg') var(--radar, right -238px top -228px) no-repeat,
+    radial-gradient(28rem 24rem at 100% 0, rgb(32 128 106 / 62%), transparent 72%),
+    radial-gradient(28rem 26rem at 0 100%, rgb(32 128 106 / 66%), transparent 72%),
+    #0c1e37;
   box-shadow: var(--shadow-dark);
 }
 
@@ -50,12 +49,73 @@
   max-width: 15em;
   color: white;
   font-size: clamp(1.875rem, 3.1vw, 3.25rem);
+  letter-spacing: -0.025em;
   line-height: 1.12;
   text-wrap: balance;
 }
 
+.pitch h1 strong {
+  color: #a9d3c3;
+  font-weight: inherit;
+}
+
 .pitch .example {
-  max-width: 740px;
+  gap: 10px;
+  max-width: 720px;
+}
+
+/* The cards come in one after the other: first notice, revised notice, what Asha sees. */
+@media (prefers-reduced-motion: no-preference) {
+  .pitch .example > :not(figcaption) {
+    animation: come-in 0.45s ease-out backwards;
+  }
+
+  .pitch .example > :nth-child(n + 3) {
+    animation-delay: 0.15s;
+  }
+
+  .pitch .example > :nth-child(n + 5) {
+    animation-delay: 0.3s;
+  }
+}
+
+@keyframes come-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.pitch .example q {
+  font-family: inherit;
+  font-size: 1rem; /* So the revised line fits on one row. */
+}
+
+.pitch .example div:first-of-type span {
+  background: #d9e8df;
+}
+
+.pitch .example div:nth-of-type(2) span {
+  background: #fdebd2;
+}
+
+/* What it is all for, so this card stands out the most. */
+.pitch .example .result {
+  padding: 14px 18px 18px;
+  border-color: rgb(150 214 194 / 60%);
+  background: linear-gradient(160deg, #17735f, #0d5a4b);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 20%),
+    0 18px 36px -16px rgb(0 0 0 / 75%);
+  font-size: 1.125rem;
+}
+
+.pitch .example .result span {
+  background: #d9efe4;
+}
+
+.pitch mark {
+  white-space: nowrap;
 }
 
 .welcome main {
@@ -66,6 +126,13 @@
 
 .welcome main > h1 {
   font-size: clamp(2rem, 2.8vw, 2.875rem);
+  letter-spacing: -0.025em;
+}
+
+.welcome main > h1 + p {
+  color: var(--muted);
+  font-size: 1.0625rem;
+  text-wrap: pretty;
 }
 
 .accounts {
@@ -120,6 +187,19 @@
   height: 48px;
 }
 
+.accounts .office .tile .icon {
+  width: 28px;
+  height: 28px;
+}
+
+.accounts button > .icon {
+  transition: transform 0.15s;
+}
+
+.accounts button:hover:not(:disabled) > .icon {
+  transform: translateX(4px);
+}
+
 .accounts .hidden {
   position: absolute;
   width: 1px;
@@ -153,6 +233,11 @@
   font-weight: 600;
 }
 
+.own-login ::placeholder {
+  color: #5d6a7c;
+  font-weight: 400;
+}
+
 .own-login input {
   width: 100%;
   min-height: 46px;
@@ -172,7 +257,7 @@
   }
 
   .pitch {
-    --radar: calc(100% - 46px) 42px;
+    --radar: right -274px top -278px;
     gap: 18px;
     padding: 24px 18px 28px;
     border-radius: 0 0 22px 22px;
