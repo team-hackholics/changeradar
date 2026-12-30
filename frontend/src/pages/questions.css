@@ -30,8 +30,8 @@
   min-height: 46px;
   padding: 9px 12px;
   border: 1.5px solid #8593a8;
-  border-radius: 10px;
-  background: white;
+  border-radius: 12px;
+  background: rgb(255 255 255 / 85%);
   color: var(--text);
   font: inherit;
 }
@@ -39,7 +39,8 @@
 /* Yes and No start empty, and the chosen one is filled in. Less important buttons are empty too. */
 .question .choice[aria-pressed='false'],
 .question .second {
-  background: white;
+  background: rgb(255 255 255 / 75%);
+  box-shadow: 0 6px 14px -8px rgb(20 35 63 / 45%);
   color: var(--teal);
 }
 
@@ -78,8 +79,11 @@
 .note {
   margin: 18px 0;
   padding: 14px 18px;
-  border-radius: 12px;
-  background: var(--amber-soft);
+  border: 1px solid rgb(255 255 255 / 70%);
+  border-radius: 16px;
+  background: rgb(253 236 203 / 80%);
+  box-shadow: var(--shadow);
+  backdrop-filter: var(--blur);
   color: var(--text);
 }
 

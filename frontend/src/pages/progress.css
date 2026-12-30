@@ -18,10 +18,11 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   margin: 18px 0;
-  border: 1px solid var(--line);
-  border-radius: 16px;
-  background: white;
+  border: 1px solid var(--glass-line);
+  border-radius: 20px;
+  background: var(--glass);
   box-shadow: var(--shadow);
+  backdrop-filter: var(--blur);
 }
 
 /* The number is shown above its name, but is read out after it. */
@@ -33,7 +34,7 @@
 }
 
 .counts div + div {
-  border-left: 1px solid var(--line);
+  border-left: 1px solid rgb(20 35 63 / 10%);
 }
 
 .counts dt {
@@ -59,7 +60,8 @@
 }
 
 .refresh {
-  background: white;
+  background: rgb(255 255 255 / 75%);
+  box-shadow: 0 6px 14px -8px rgb(20 35 63 / 45%);
   color: var(--teal);
 }
 
@@ -69,7 +71,9 @@
 }
 
 .refresh.main {
-  background: var(--teal);
+  background: linear-gradient(#0c7d70, #0a675c);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 28%),
+    0 8px 18px -8px rgb(8 90 81 / 70%);
   color: white;
 }
 
@@ -149,6 +153,7 @@
   height: 10px;
   border-radius: 50%;
   background: var(--teal);
+  box-shadow: 0 0 0 4px rgb(11 116 104 / 16%);
   content: '';
 }
 
@@ -158,7 +163,7 @@
   bottom: -3px;
   left: 4px;
   width: 2px;
-  background: var(--line);
+  background: rgb(20 35 63 / 14%);
   content: '';
 }
 
@@ -182,6 +187,6 @@
   }
 
   .counts div:nth-child(n + 3) {
-    border-top: 1px solid var(--line);
+    border-top: 1px solid rgb(20 35 63 / 10%);
   }
 }

@@ -10,18 +10,24 @@
   --red: #b3261e;
   --red-soft: #fbe5e3;
   --text: #1f2a3d;
-  --muted: #556074;
+  --muted: #475267;
   --line: #dbe1ea;
   --soft: #f1f4f8;
-  --page: #f6f7f9;
+  --page: #eaf0f4;
   --notice: 'Source Serif 4 Variable', Georgia, serif; /* Only for lines copied from a notice. */
-  --shadow: 0 1px 2px rgb(20 35 63 / 6%), 0 4px 16px rgb(20 35 63 / 5%);
+  /* Glass: see-through white, a blur of what is behind it, a bright edge and a soft shadow. */
+  --glass: rgb(255 255 255 / 58%);
+  --glass-line: rgb(255 255 255 / 80%);
+  --glass-dark: linear-gradient(165deg, rgb(20 35 63 / 94%), rgb(17 58 82 / 86%));
+  --blur: blur(20px) saturate(1.5);
+  --shadow: inset 0 1px 0 white, 0 2px 4px rgb(20 35 63 / 6%), 0 18px 40px -14px rgb(20 35 63 / 26%);
+  --shadow-dark: inset 0 1px 0 rgb(255 255 255 / 22%), 0 24px 50px -16px rgb(20 35 63 / 60%);
 
   font-family: 'Figtree Variable', 'Segoe UI', system-ui, sans-serif;
   line-height: 1.5;
   color: var(--text);
   background: var(--page);
-  scrollbar-gutter: stable; /* Pages do not shift when the scrollbar appears. */
+  overflow-y: scroll; /* Always there, so pages do not shift when they get longer. */
 }
 
 * {
@@ -30,6 +36,19 @@
 
 body {
   margin: 0;
+}
+
+/* Soft colours behind every page. Without them there is nothing to see through the glass. */
+body::before {
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(42rem 34rem at 92% 4%, rgb(45 178 160 / 34%), transparent 70%),
+    radial-gradient(40rem 36rem at 38% 42%, rgb(104 146 226 / 20%), transparent 70%),
+    radial-gradient(38rem 32rem at 96% 88%, rgb(242 184 92 / 30%), transparent 70%),
+    radial-gradient(36rem 30rem at 24% 104%, rgb(45 178 160 / 24%), transparent 70%);
+  content: '';
 }
 
 h1 {
@@ -51,13 +70,13 @@ h2 {
 }
 
 a {
-  color: var(--teal);
+  color: var(--teal-dark);
   font-weight: 600;
   text-underline-offset: 3px;
 }
 
 a:hover {
-  color: var(--teal-dark);
+  color: var(--navy);
 }
 
 /* Every button looks like this. A page only changes what is different. */
@@ -65,23 +84,36 @@ button {
   min-height: 44px;
   padding: 9px 20px;
   border: 1.5px solid var(--teal);
-  border-radius: 10px;
-  background: var(--teal);
+  border-radius: 12px;
+  background: linear-gradient(#0c7d70, #0a675c);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 28%),
+    0 8px 18px -8px rgb(8 90 81 / 70%);
   color: white;
   font: inherit;
   font-weight: 600;
   cursor: pointer;
   transition:
-    background 0.15s,
-    border-color 0.15s;
+    border-color 0.15s,
+    box-shadow 0.15s,
+    transform 0.15s;
 }
 
 button:hover:not(:disabled) {
   border-color: var(--teal-dark);
   background: var(--teal-dark);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 28%),
+    0 12px 24px -8px rgb(8 90 81 / 75%);
+  transform: translateY(-1px);
+}
+
+button:active:not(:disabled) {
+  transform: none;
 }
 
 button:disabled {
+  box-shadow: none;
   opacity: 0.55;
   cursor: not-allowed;
 }
@@ -93,20 +125,25 @@ button:disabled {
 
 .layout {
   display: grid;
-  grid-template-columns: 236px minmax(0, 1fr);
+  grid-template-columns: 262px minmax(0, 1fr);
   min-height: 100vh;
 }
 
 .sidebar {
   position: sticky;
-  top: 0;
+  top: 14px;
   display: flex;
   flex-direction: column;
   gap: 28px;
-  height: 100vh;
+  height: calc(100vh - 28px);
+  margin: 14px 0 14px 14px;
   padding: 24px 14px 18px;
   overflow-y: auto;
-  background: var(--navy);
+  border: 1px solid rgb(255 255 255 / 16%);
+  border-radius: 24px;
+  background: var(--glass-dark);
+  box-shadow: var(--shadow-dark);
+  backdrop-filter: var(--blur);
 }
 
 .brand {
@@ -155,7 +192,10 @@ button:disabled {
 }
 
 .sidebar nav a.active {
-  background: var(--teal);
+  background: linear-gradient(#0c7d70, #0a675c);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 28%),
+    0 8px 18px -8px rgb(0 0 0 / 60%);
   color: white;
   font-weight: 600;
 }
@@ -182,7 +222,8 @@ button:disabled {
   margin-left: auto;
   padding: 5px 11px;
   border-color: rgb(255 255 255 / 35%);
-  background: transparent;
+  background: rgb(255 255 255 / 8%);
+  box-shadow: none;
   font-size: 0.875rem;
 }
 
@@ -240,7 +281,9 @@ main p[role='alert'] {
     grid-template-columns: 1fr auto;
     gap: 12px;
     height: auto;
+    margin: 10px 10px 0;
     padding: 12px 14px;
+    border-radius: 20px;
   }
 
   .brand {
@@ -283,5 +326,19 @@ main p[role='alert'] {
   * {
     transition: none !important;
     animation: none !important;
+  }
+}
+
+/* For people who switch off see-through effects on their computer or phone. */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass: white;
+    --glass-line: var(--line);
+    --glass-dark: var(--navy);
+    --blur: none;
+  }
+
+  body::before {
+    display: none;
   }
 }
