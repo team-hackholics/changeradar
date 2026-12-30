@@ -2,7 +2,7 @@
 
 ChangeRadar turns a revised placement notice into approved, personal tasks for each affected student, with the source line behind every change.
 
-Built by Samruddhi Patil and Srushti Kondhalkar for HackMAS and BuildWithBold India 2026.
+Built by Samruddhi Patil and Srushti Kondhalkar.
 
 - `backend/`: Python and FastAPI
 - `frontend/`: React and TypeScript

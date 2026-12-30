@@ -1,11 +1,10 @@
-# ChangeRadar build plan: HackMAS and Round 2
+# ChangeRadar build plan
 
-Hackathon: 30 December, 9:00 AM to 31 December, 9:00 PM IST.
-Our own deadline: HackMAS submitted by 7:30 PM, and Round 2 ready by 10:00 PM, both on 31 December.
-1 to 3 January is for anything we dropped, student chats and fixes. Round 2 is submitted when we are shortlisted, before 3 January, 10:30 AM.
+Build time: 30 December, 9:00 AM to 31 December, 9:00 PM IST.
+Our own deadline: first version submitted by 7:30 PM, and the updated proposal ready by 10:00 PM, both on 31 December.
+1 to 3 January is for anything we dropped, student chats and fixes.
 
 **A** = Mana: PDF, AI, database code and Render. **S** = Srushti: rules, questions, tasks, Vercel and the Supabase project.
-Round 3, and what can run side by side, are in `ChangeRadar_Final_Plan.pdf`.
 The shapes we pass to each other are in `DATA_FORMAT.md`.
 
 ## Who owns which files
@@ -30,22 +29,18 @@ Need a change in the other person's file? Ask them to make it.
 
 | A | S |
 |---|---|
-| Submit the Round 1 PDF on Unstop (closes 30 Dec, 6:01 PM) | Install the tools listed below |
+| Finish the proposal | Install the tools listed below |
 | Send S the proposal, plan, `DATA_FORMAT.md` and `samples/revision.json` | Create the Supabase project `changeradar`, invite A as Developer |
 | Create a Render account with GitHub | Create a Vercel account with GitHub |
-| Ask both events the questions below | Create a Gemini key (main) and a Groq key (backup), both named `changeradar` |
+| | Create a Gemini key (main) and a Groq key (backup), both named `changeradar` |
 | Test both AI keys once when S sends them | Send the keys and database details to A privately |
 | | Read `DATA_FORMAT.md`, note any changes |
 
 Both: install Git, Node.js (LTS), Python 3.12 and VS Code. Set your name and email in Git, and sign in to GitHub.
 
-Ask the organisers: Can the same project enter both events? Can AI help write the code? Can we use sample data and a plan made before the start?
-
-- [x] Both in the HackMAS team on Devfolio (30 Dec, 9:00 AM to 31 Dec, 9:00 PM)
 - [ ] Every account opens
-- [x] Mana is registered as Samruddhi Patil on both teams
 - [ ] S has read `DATA_FORMAT.md` and agrees with it
-- [ ] No app code before 9:00 AM on 30 December, unless HackMAS allows it
+- [ ] No app code before 9:00 AM on 30 December
 
 ## Phase 1: Setup (30 Dec, 9:00 to 10:00 AM)
 
@@ -141,16 +136,16 @@ At 8:00 AM, together: agree on the scholarship and exam fields in `DATA_FORMAT.m
 
 - [ ] The full demo works 3 times in a row online
 
-## Phase 9: Submit HackMAS (31 Dec, 5:00 to 7:30 PM)
+## Phase 9: Submit (31 Dec, 5:00 to 7:30 PM)
 
 | A | S |
 |---|---|
 | README, and check that no keys are in the repo | Open the app first to wake Render, then record a 2 to 3 minute video |
-| Fill in the Devfolio project | Check every link in a private browser window |
+| Fill in the project page | Check every link in a private browser window |
 
-- [ ] Devfolio shows the project as submitted, screenshot taken
+- [ ] The project page shows as submitted, screenshot taken
 
-## Phase 10: Prepare Round 2 (31 Dec, 8:00 to 10:00 PM)
+## Phase 10: Update the proposal (31 Dec, 8:00 to 10:00 PM)
 
 | A | S |
 |---|---|
@@ -164,7 +159,6 @@ At 8:00 AM, together: agree on the scholarship and exam fields in `DATA_FORMAT.m
 1. Finish anything we dropped.
 2. Speak to the rest of the 10 to 15 students.
 3. Fix bugs and update the proposal.
-4. Submit Round 2 when we are shortlisted, before 3 January, 10:30 AM.
 
 ## If we fall behind, cut in this order
 
@@ -177,7 +171,7 @@ At 8:00 AM, together: agree on the scholarship and exam fields in `DATA_FORMAT.m
 7. Scholarship and exam notices
 8. Check before publishing
 
-Task repair can miss HackMAS, but must be in Round 2.
+Task repair can miss the first version, but must be in the next one.
 Never cut source lines, questions, office approval, the four correct student results or a simple "who is stuck" page.
 
 ## Keep it simple
@@ -215,7 +209,7 @@ Never cut source lines, questions, office approval, the four correct student res
 | Progress page and who is stuck | |
 | Student uploads | Reminders and activity log |
 | Test 10 notice pairs | Test 10 students |
-| README and Devfolio | Student feedback in the proposal |
+| README and project page | Student feedback in the proposal |
 | | AI wording for questions |
 | | Demo script and video |
 | | Final link check |
