@@ -138,6 +138,7 @@ Check these from top to bottom and stop at the first match. "Could apply" and "c
 | `status` | `waiting_approval`, `todo`, `done` or `cancelled` |
 | `needs_changes` | The task stays hidden until **all** of these changes are `approved` |
 | `replaced_by` | The id of the new task, if a later version replaced this one. Otherwise `null` |
+| `reminded_at` | When the office last sent a reminder. Missing if it never did |
 | `title`, `detail`, `due`, `page`, `quote` | Shown to the student. `due` can be `null` |
 
 Students only see `todo` and `done` tasks, and only from `published` revisions. The office can also see `cancelled` ones.
@@ -194,6 +195,7 @@ Never change a `done` task.
 | Publish a draft | `POST /api/revisions/{id}/publish` | | Revision |
 | Open a revision | `GET /api/revisions/{id}` | | Revision |
 | See who is stuck | `GET /api/revisions/{id}/progress` | | See "Progress" below |
+| Remind stuck students | `POST /api/revisions/{id}/reminders` | | `{"sent": [{"student": "Asha", "title": "..."}], "already": 0}` |
 | List the students | `GET /api/students` | | `[{"id": "asha", "name": "Asha"}]` |
 | Answer a question | `POST /api/revisions/{id}/questions/{question_id}` | `{"answer": "10:00"}` | Revision |
 | Approve changes | `POST /api/revisions/{id}/approve` | `{"change_ids": ["c_deadline"]}` | Revision |
@@ -218,7 +220,14 @@ Each student has an `id`, `name`, `state`, `open_question` and `tasks` (only the
 | `finished` | Everything is done |
 | `nothing` | Nothing to do for this notice |
 
-Tasks from earlier versions count too, until they are done or cancelled. Reminders can use `is_stuck` in `progress.py`.
+Tasks from earlier versions count too, until they are done or cancelled. Each task also has `reminded_at`.
+
+## Reminders
+
+"Run reminders now" on the Progress page reminds every student who is stuck. The reminder is saved on the task and shown on the Student tasks page. Nothing is sent by email or phone.
+
+- A task gets at most one reminder in 24 hours. `already` counts the tasks that were skipped for this reason.
+- Tasks that are done, cancelled, still hidden or in a draft never get one.
 
 ## What should happen in the demo
 

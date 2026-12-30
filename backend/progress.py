@@ -58,13 +58,13 @@ def time_left(due: str, now: datetime) -> str:
 def progress(revision_id: str) -> dict:
     """Every student's state for this notice. Raises KeyError if the notice does not exist."""
     now = current_time()
-    versions = _published_versions(store.load(revision_id))
+    versions = published_versions(store.load(revision_id))
     students = [_student(student, versions, now) for student in store.load_students()]
     students.sort(key=lambda student: STATES.index(student["state"]))
     return {"now": now.isoformat(timespec="seconds"), "demo": demo_date() is not None, "students": students}
 
 
-def _published_versions(revision: dict) -> list[dict]:
+def published_versions(revision: dict) -> list[dict]:
     """This notice and the versions before it, because an older task can still be open."""
     versions = [revision]
     while versions[-1].get("previous_revision_id"):
@@ -94,6 +94,7 @@ def _student(student: dict, versions: list[dict], now: datetime) -> dict:
                 "due": task["due"],
                 "stuck": is_stuck(task, now),
                 "time_left": time_left(task["due"], now) if task["due"] and task["status"] == "todo" else None,
+                "reminded_at": task.get("reminded_at"),
             }
             for task in actions
             if task["status"] != "cancelled"

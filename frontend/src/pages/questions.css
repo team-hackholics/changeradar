@@ -108,3 +108,11 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
+
+/* On the Student tasks page. */
+.reminder {
+  padding: 8px 12px;
+  border-left: 4px solid #d99a2b;
+  background: #fdefd3;
+  color: #7a4a00;
+}
