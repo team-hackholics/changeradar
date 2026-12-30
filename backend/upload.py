@@ -74,7 +74,7 @@ def run_office_steps(revision: dict) -> dict:
     return revision
 
 
-def _save_new(
+def save_new(
     key: str, old: dict, new: dict, new_name: str, draft: bool, previous_id: str | None, owner: str | None = None
 ) -> dict:
     """`old` has the type, fields, title and notice of the version we compare with."""
@@ -127,11 +127,16 @@ def make_own_revision(student_id: str, old_name: str, old_data: bytes, new_name:
 
 def own_revisions(student_id: str) -> list[dict]:
     """The notices this student uploaded, newest first."""
-    own = [revision for revision in store.load_all() if revision.get("owner") == student_id]
+    own = [revision for revision in store.load_all() if revision.get("owner") == student_id and revision["status"] != "archived"]
     return sorted(own, key=lambda revision: int(revision["id"].removeprefix("rev")), reverse=True)
 
 
 def _compare_files(key, old_name, old_data, new_name, new_data, draft, owner=None) -> dict:
+    old, new = read_both(old_name, old_data, new_data)
+    return save_new(key, old, new, new_name, draft, None, owner)
+
+
+def read_both(old_name: str, old_data: bytes, new_data: bytes) -> tuple[dict, dict]:
     # Read both notices at the same time, because each one waits for the AI.
     with ThreadPoolExecutor(max_workers=2) as pool:
         old_job = pool.submit(_read, "old", old_data)
@@ -139,7 +144,7 @@ def _compare_files(key, old_name, old_data, new_name, new_data, draft, owner=Non
         old, new = old_job.result(), new_job.result()
 
     old["notice"] = _describe(old_name, old)
-    return _save_new(key, old, new, new_name, draft, None, owner)
+    return old, new
 
 
 def make_next_revision(previous_id: str, new_name: str, new_data: bytes, draft: bool = False) -> dict:
@@ -163,7 +168,7 @@ def make_next_revision(previous_id: str, new_name: str, new_data: bytes, draft: 
         "title": previous["title"],
         "notice": previous["new_notice"],
     }
-    return _save_new(key, old, _read("new", new_data), new_name, draft, previous_id)
+    return save_new(key, old, _read("new", new_data), new_name, draft, previous_id)
 
 
 def known_fields(revision: dict) -> dict:

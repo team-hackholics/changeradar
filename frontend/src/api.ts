@@ -53,7 +53,7 @@ type Notice = { file_name: string; notice_date: string; scanned?: boolean; saved
 
 export type Revision = {
   id: string
-  status: 'draft' | 'published'
+  status: 'draft' | 'published' | 'archived' // Archived: an old copy of the sample.
   notice_type?: 'placement' | 'scholarship' | 'exam' // Missing means placement.
   title: string
   old_notice: Notice
@@ -164,6 +164,13 @@ export function uploadOwnNotices(studentId: string, oldFile: File, newFile: File
 
 export function publishRevision(id: string): Promise<Revision> {
   return call(`/api/revisions/${encodeURIComponent(id)}/publish`, { method: 'POST' })
+}
+
+// Opens our two sample notices as a new draft.
+export async function startSample(): Promise<Revision> {
+  const revision = await call<Revision>('/api/sample', { method: 'POST' })
+  localStorage.setItem(OPEN_KEY, revision.id)
+  return revision
 }
 
 // `old` is the old notice, or the id of a notice we already have. A draft is only for checking.

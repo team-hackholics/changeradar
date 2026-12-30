@@ -90,9 +90,12 @@ def finish_task(task_id: str):
 
 def _load(revision_id: str) -> dict:
     try:
-        return store.load(revision_id)
+        revision = store.load(revision_id)
     except KeyError:
         raise HTTPException(404, "We could not find that notice.")
+    if revision["status"] == "archived":
+        raise HTTPException(409, "The sample was started again, so this is an old copy. Open the sample again on the Upload page.")
+    return revision
 
 
 def _find(items: list[dict], item_id: str, name: str) -> dict:

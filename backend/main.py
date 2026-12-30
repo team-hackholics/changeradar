@@ -18,6 +18,7 @@ import office_routes  # noqa: E402
 import preview  # noqa: E402
 import progress  # noqa: E402
 import reminders  # noqa: E402
+import sample  # noqa: E402
 import store  # noqa: E402
 import upload  # noqa: E402
 
@@ -141,6 +142,15 @@ def upload_notices(
         raise HTTPException(400, str(error))
     except preview.EarlierNotApproved as error:
         raise HTTPException(409, str(error))
+    except ai.AIError as error:
+        raise _ai_problem(error)
+
+
+@app.post("/api/sample")
+def start_sample():
+    """Open our two sample notices as a new draft, so everyone can try the app from the start."""
+    try:
+        return sample.start()
     except ai.AIError as error:
         raise _ai_problem(error)
 
