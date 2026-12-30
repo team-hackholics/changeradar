@@ -66,6 +66,15 @@ def test_a_blurry_scan_is_refused(tesseract, found):
         tesseract(found)
 
 
+def test_a_blurry_scan_is_only_read_once(monkeypatch):
+    sizes = []
+    monkeypatch.setattr(scan.shutil, "which", lambda name: name)
+    monkeypatch.setattr(scan, "_read", lambda image: sizes.append(image.size) or words("a b c d", score=40.0))
+    with pytest.raises(reader.UnreadableNotice, match="too blurry"):
+        reader.read_pdf(picture_pdf())
+    assert len(sizes) == 1
+
+
 def test_clear_messages_without_tesseract_and_for_long_scans(monkeypatch):
     monkeypatch.setattr(scan.shutil, "which", lambda name: None)
     with pytest.raises(reader.UnreadableNotice, match="not set up"):

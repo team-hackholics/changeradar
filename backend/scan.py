@@ -19,6 +19,10 @@ SURE_NUMBER = 85
 READABLE = 65  # The average score of a page we can use. A good photocopy gets about 90.
 SECONDS = 120  # For one reading. The free server is slow.
 
+# Tesseract starts one thread for each processor it sees. The free server only gives us a small part
+# of one, so the threads would only slow each other down.
+os.environ.setdefault("OMP_THREAD_LIMIT", "1")
+
 # One at a time, because the free server has little memory.
 _one_at_a_time = Lock()
 
@@ -38,14 +42,13 @@ def read_page(page: pymupdf.Page) -> tuple[str, list[tuple[int, int]]]:
         image = _straighten(_picture(page))
         try:
             words = _read(image)
+            if not words or sum(score for _, score, _ in words) / len(words) < READABLE:
+                raise ScanProblem("This scan is too blurry to read safely. Please scan it again.")
             second = _read(image.resize([round(side * SIZES[1] / SIZES[0]) for side in image.size]))
         except RuntimeError as error:  # Tesseract took too long.
             raise ScanProblem("This scan took too long to read. Please try a smaller or clearer one.") from error
         except pytesseract.TesseractError as error:
             raise ScanProblem("This scan could not be read. Please scan it again.") from error
-
-    if not words or sum(score for _, score, _ in words) / len(words) < READABLE:
-        raise ScanProblem("This scan is too blurry to read safely. Please scan it again.")
 
     agreed = {number for word, _, _ in second for number in _numbers(word)}
     text, doubtful, position, last_line = "", [], 0, None
