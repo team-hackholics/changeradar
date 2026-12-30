@@ -1,8 +1,135 @@
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
+import {
+  currentRevisionId,
+  getProgress,
+  getRevision,
+  type Progress as ProgressData,
+  type Revision,
+  type StudentProgress,
+} from '../api'
+import { showValue } from '../show'
+import './notices.css'
+import './progress.css'
+
+const stateNames: Record<StudentProgress['state'], string> = {
+  stuck: 'Stuck',
+  todo: 'To do',
+  waiting: 'Waiting for you',
+  finished: 'Finished',
+  nothing: 'Nothing to do',
+}
+
+const taskNames: Record<StudentProgress['tasks'][number]['status'], string> = {
+  waiting_approval: 'Hidden until you approve',
+  todo: 'To do',
+  done: 'Done',
+}
+
 export default function Progress() {
+  const [revision, setRevision] = useState<Revision | null>(null)
+  const [progress, setProgress] = useState<ProgressData | null>(null)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(true)
+  const [checks, setChecks] = useState(0)
+
+  // Runs when the page opens, and again after each click on "Check again".
+  // Both calls start together, and the page is drawn once both have answered.
+  useEffect(() => {
+    const id = currentRevisionId()
+    Promise.all([getRevision(id), getProgress(id)])
+      .then(([notice, students]) => {
+        setRevision(notice)
+        setProgress(students)
+        setError('')
+      })
+      .catch((problem: Error) => setError(problem.message))
+      .finally(() => setBusy(false))
+  }, [checks])
+
+  function checkAgain() {
+    setBusy(true)
+    setChecks(checks + 1)
+  }
+
+  if (!revision || !progress) {
+    return (
+      <>
+        <h1>Progress</h1>
+        {error ? <p role="alert">{error}</p> : <p>Loading…</p>}
+      </>
+    )
+  }
+
+  const { students, demo, now } = progress
+  const count = (state: StudentProgress['state']) => students.filter((student) => student.state === state).length
+
   return (
     <>
       <h1>Progress</h1>
-      <p>See who has finished and who is stuck.</p>
+      <h2>{revision.title}</h2>
+
+      {demo && (
+        <p className="demo-date">
+          <strong>Demo date:</strong> {showValue('deadline', now)}. This is not today’s real date.
+        </p>
+      )}
+      {revision.status === 'draft' && (
+        <p>
+          This notice is a draft, so students cannot see it yet. Publish it on the <Link to="/changes">Changes page</Link>.
+        </p>
+      )}
+
+      <dl className="counts" aria-live="polite">
+        {(['stuck', 'todo', 'waiting', 'finished'] as const).map((state) => (
+          <div key={state} className={state}>
+            <dt>{stateNames[state]}</dt>
+            <dd>{count(state)}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <button type="button" className="refresh" disabled={busy} onClick={checkAgain}>
+        {busy ? 'Checking…' : 'Check again'}
+      </button>
+      {error && <p role="alert">{error}</p>}
+
+      {students.map((student) => (
+        <section className="change" key={student.id}>
+          <header>
+            <h3>{student.name}</h3>
+            <span className={`status ${student.state}`}>{stateNames[student.state]}</span>
+          </header>
+
+          {student.open_question && (
+            <p>
+              This student’s result depends on your answer. <Link to="/questions">Go to questions</Link>
+            </p>
+          )}
+          {student.tasks.length > 0 ? (
+            <ul className="jobs">
+              {student.tasks.map((task) => (
+                <li key={task.id}>
+                  <strong>{task.title}</strong>
+                  <span className={task.stuck ? 'late' : undefined}>
+                    {taskNames[task.status]}
+                    {task.time_left && `, ${task.time_left}`}
+                  </span>
+                  {task.due && task.status !== 'done' && <small>Deadline: {showValue('deadline', task.due)}</small>}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            !student.open_question && (
+              <p>
+                {student.state === 'waiting'
+                  ? 'Nothing to do, but there is news for this student once you approve it.'
+                  : 'This student has nothing to do for this notice.'}
+              </p>
+            )
+          )}
+        </section>
+      ))}
     </>
   )
 }
