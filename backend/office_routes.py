@@ -61,11 +61,12 @@ def approve(revision_id: str, body: Approval):
 def student_tasks(student_id: str):
     """Only what this student may see: to do and done, from published notices."""
     _find(store.load_students(), student_id, "student")
+    everything = store.load_all()
     return [
         task
-        for revision in sorted(store.load_all(), key=lambda revision: int(revision["id"].removeprefix("rev")))
+        for revision in sorted(everything, key=lambda revision: int(revision["id"].removeprefix("rev")))
         if revision["status"] == "published"
-        for task in revision["tasks"]
+        for task in upload.tasks_that_count(revision, everything)
         if task["student_id"] == student_id and task["status"] in ("todo", "done")
     ]
 

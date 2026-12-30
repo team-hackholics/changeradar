@@ -32,7 +32,8 @@ function OwnNotice({ revision, student, onSaved }: CardProps) {
 
   const { id, changes, questions, outcomes } = revision
   const outcome = outcomes[0] // Only the student who uploaded it gets one.
-  const affected = outcome !== undefined && outcome.outcome !== 'not_affected'
+  // Nothing to answer or confirm if this student is not affected, or the office has decided.
+  const affected = !revision.replaced && outcome !== undefined && outcome.outcome !== 'not_affected'
   const ready = changes.filter((change) => change.status === 'clear' && change.id !== editing?.change_id)
   const confirmed = changes.filter((change) => change.status === 'approved').length
 
@@ -69,9 +70,16 @@ function OwnNotice({ revision, student, onSaved }: CardProps) {
         <p className="scan-note">Read from a scan. Please check these lines against the PDF before you confirm.</p>
       )}
 
+      {revision.replaced && (
+        <p className="scan-note">
+          The office has now decided about this notice, so its answer counts instead of yours.{' '}
+          <Link to={`/student-tasks?student=${student.id}`}>See your tasks</Link>
+        </p>
+      )}
+
       {changes.length === 0 ? (
         <p>Nothing important changed between these two notices.</p>
-      ) : (
+      ) : revision.replaced ? null : (
         <div className="note">
           <h3>What this means for you</h3>
           <p>{outcome ? outcome.reason : 'We can show what changed, but tasks for this kind of notice are not ready yet.'}</p>

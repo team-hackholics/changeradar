@@ -143,3 +143,61 @@ def test_progress_of_the_office_does_not_count_a_students_own_notice():
     office = client.post("/api/revisions", files=files()).json()
     states = {s["id"]: s["state"] for s in client.get(f"/api/revisions/{office['id']}/progress").json()["students"]}
     assert states["asha"] == "waiting"
+
+
+def office_copy():
+    return client.post("/api/revisions", files=files()).json()
+
+
+def titles(student):
+    return [task["title"] for task in tasks(student)]
+
+
+def test_the_offices_answer_replaces_the_students_own():
+    """Srushti's case: Rohan answers no, and the office answers yes."""
+    own = upload_own("rohan")
+    answer(own, "q_min_cgpa", "no")
+    approve(own, *CLEAR, "c_min_cgpa")
+    assert titles("rohan") == ["Upload your semester 5 marksheet"]
+    office = office_copy()
+    answer(office, "q_min_cgpa", "yes")
+    approve(office, *CLEAR)
+    assert titles("rohan") == ["Upload your semester 5 marksheet"]  # The office has not decided about Rohan yet.
+    approve(office, "c_min_cgpa")
+    assert titles("rohan") == ["You are no longer eligible"]
+    assert client.get("/api/students/rohan/notices").json()[0]["replaced"] is True
+
+
+def test_a_student_keeps_their_own_tasks_until_the_office_approves():
+    own = upload_own("asha")
+    approve(own, *CLEAR)
+    office = office_copy()
+    assert len(tasks("asha")) == 1 and tasks("asha")[0]["id"].startswith(own["id"])
+    assert client.get("/api/students/asha/notices").json()[0]["replaced"] is False
+    approve(office, *CLEAR)
+    assert len(tasks("asha")) == 1 and tasks("asha")[0]["id"].startswith(office["id"])
+
+
+def test_one_students_copy_does_not_replace_another():
+    asha, meera = upload_own("asha"), upload_own("meera")
+    approve(asha, *CLEAR)
+    approve(meera, *CLEAR)
+    assert len(tasks("asha")) == len(tasks("meera")) == 1
+
+
+@pytest.mark.parametrize("first,second", [(["c_reporting_time"], CLEAR), (CLEAR, ["c_reporting_time"])])
+def test_the_office_can_approve_in_any_order(first, second):
+    """Srushti's case: a task never disappears before the office approved its own, and is never shown twice."""
+    own = upload_own("asha")
+    answer(own, "q_reporting_time", "10:00")
+    approve(own, *CLEAR, "c_reporting_time")
+    both = ["Report at 10:00 AM", "Upload your semester 5 marksheet"]
+    assert sorted(titles("asha")) == both
+    office = office_copy()
+    answer(office, "q_reporting_time", "10:00")
+    assert sorted(titles("asha")) == both
+    approve(office, *first)
+    assert sorted(titles("asha")) == both
+    approve(office, *second)
+    assert sorted(titles("asha")) == both
+    assert all(task["id"].startswith(office["id"]) for task in tasks("asha"))

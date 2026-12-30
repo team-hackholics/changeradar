@@ -174,6 +174,7 @@ The student confirms each change in place of the office. The revision works like
 - `owner` is that student, and only they get an outcome, questions and tasks.
 - It is never a draft, and it cannot get a third version.
 - It never touches the office's copy. If the office has already published the same two files, the upload fails with error 409.
+- `files` is the `file_key` of the office's copy of the same two files. Each task that the office has shown replaces the student's own version of it. When none of the student's office tasks is waiting any more, all of their own tasks are hidden, and `replaced` is `true` in the list of their notices. Until then they keep the rest of their own tasks.
 - Texts say "you confirmed" instead of "the office confirmed".
 - When login is ready, only the owner may open, answer and approve it.
 
