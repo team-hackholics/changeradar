@@ -154,6 +154,8 @@ export default function Questions() {
 
   const { id, changes, questions, outcomes } = revision
   const isDraft = revision.status === 'draft'
+  const isOld = revision.status === 'archived' // The sample was started again. The backend refuses every change.
+  const canApprove = revision.status === 'published'
   const open = questions.filter((question) => question.answer === null).length
   // While an answer is being changed, its change is not ready. Otherwise the old answer could be approved by mistake.
   const ready = changes.filter((change) => change.status === 'clear' && change.id !== editing?.change_id)
@@ -180,6 +182,12 @@ export default function Questions() {
         </p>
       )}
 
+      {isOld && (
+        <p className="scan-note">
+          The sample was started again, so this is an old copy. <Link to="/upload">Go to Upload</Link>
+        </p>
+      )}
+
       {isDraft && (
         <p className="note">
           This notice is a draft. You can answer the questions now. To approve, first publish it on the{' '}
@@ -187,7 +195,7 @@ export default function Questions() {
         </p>
       )}
 
-      {waiting.length > 0 && (
+      {!isOld && waiting.length > 0 && (
         <section className="note">
           <h3>Waiting for your answer</h3>
           <ul>
@@ -201,7 +209,7 @@ export default function Questions() {
         </section>
       )}
 
-      {!isDraft && ready.length > 1 && (
+      {canApprove && ready.length > 1 && (
         <div className="question">
           <button type="button" disabled={busy} onClick={() => approve('all', ready)}>
             Approve the {ready.length} ready changes
@@ -211,7 +219,7 @@ export default function Questions() {
         </div>
       )}
 
-      {changes.length > 0 && approved === changes.length && (
+      {!isOld && changes.length > 0 && approved === changes.length && (
         <p>
           Everything is approved. <Link to="/student-tasks">See the student tasks</Link>
         </p>
@@ -246,14 +254,14 @@ export default function Questions() {
                 key={question.id}
                 question={question}
                 change={change}
-                busy={busy}
+                busy={busy || isOld}
                 editing={editing?.id === question.id}
                 onEdit={(start) => setEditing(start ? question : null)}
                 onAnswer={(answer) => save(change.id, answerQuestion(id, question.id, answer))}
               />
             ))}
 
-          {!isDraft && ready.includes(change) && (
+          {canApprove && ready.includes(change) && (
             <div className="question">
               <button type="button" disabled={busy} onClick={() => approve(change.id, [change])}>
                 Approve<span className="hidden"> {showField(change.field)}</span>

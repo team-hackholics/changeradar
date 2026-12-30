@@ -244,3 +244,34 @@ def test_every_notice_ends_with_the_right_people_told(reply, monkeypatch):
         # Running the steps again changes nothing.
         before = json.dumps(revision)
         assert json.dumps(upload.run_office_steps(revision)) == before
+
+
+# A page that was still open can show a task that does not count any more.
+OLD_TASK = "This task does not count any more. Please refresh the page to see your tasks now."
+
+
+def finish(task_id):
+    reply = client.post(f"/api/tasks/{task_id}/done")
+    return reply.status_code, reply.json().get("detail")
+
+
+def test_a_task_from_before_the_sample_was_started_again(uploaded):
+    approve(*CLEAR)
+    assert client.post("/api/sample").status_code == 200
+    before = store.load("rev1")
+    assert before["status"] == "archived"
+    assert finish("rev1:asha:c_documents") == (409, OLD_TASK)
+    assert store.load("rev1") == before
+
+
+def test_a_students_own_task_after_the_office_has_decided(uploaded):
+    """The office's copy is still a draft, so Asha can upload the same notice and finish that task."""
+    store.save({**store.load("rev1"), "status": "draft"})
+    names = {"old_file": "notice_v1.pdf", "new_file": "notice_v2.pdf"}
+    files = {key: (name, (store.SAMPLES / name).read_bytes(), "application/pdf") for key, name in names.items()}
+    own = client.post("/api/students/asha/notices", files=files).json()["id"]
+    assert client.post(f"/api/revisions/{own}/approve", json={"change_ids": CLEAR}).status_code == 200
+    client.post("/api/revisions/rev1/publish")
+    approve(*CLEAR)
+    assert finish(f"{own}:asha:c_documents") == (409, OLD_TASK)
+    assert finish("rev1:asha:c_documents")[0] == 200  # The office's own copy still works.

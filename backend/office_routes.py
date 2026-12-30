@@ -80,6 +80,9 @@ def finish_task(task_id: str):
         except KeyError:
             raise HTTPException(404, "We could not find that task.")
         task = _find(revision["tasks"], task_id, "task")
+        # The page can still be open after the sample was started again, or after the office's copy replaced this one.
+        if revision["status"] == "archived" or task not in upload.tasks_that_count(revision, store.load_all()):
+            raise HTTPException(409, "This task does not count any more. Please refresh the page to see your tasks now.")
         try:
             tasks.mark_done(task)
         except questions.NotAllowed as error:
