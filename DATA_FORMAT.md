@@ -318,6 +318,14 @@ Both only show what is already saved. `home.py` decides nothing and saves nothin
 
 `watch.py` looks at a notice page every minute, or every 15 minutes if `NOTICE_PAGE` is set to a real one. It reads the first 10 PDFs on it that are on the same website. Two notices are versions of one notice if the type, the title and, for an exam, the subject match. The newest is compared with the version we already have, or with the one before it on the page. The result is always a draft. If two versions have the same date, it does not guess.
 
+On a real page:
+
+- It follows the website's `robots.txt`, and calls itself `ChangeRadar`.
+- Links in the menu, header and footer are skipped, unless the page has no others. So are files whose name or link says that they are something else, such as a fee structure, a syllabus or a merit list.
+- A file is downloaded again only if the website says that it changed, or cannot tell. The AI reads each version once.
+- A file with a list of students (10 or more roll numbers) is never sent to the AI. This check is in `reader.py`, so it also covers uploads.
+- If more than 3 files are not notices that we can use, `notes` has one line for all of them.
+
 The office's home page gets this as `watch`: `{"name", "url", "demo", "every_minutes", "checked_at", "files", "notes", "found": [{"id", "title", "file_name", "at"}]}`. `notes` say what the agent could not do by itself.
 
 - `POST /api/watch/check`: look now.
