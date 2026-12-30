@@ -15,6 +15,7 @@ A full example is in `samples/revision.json`. The four demo students are in `sam
 | `previous_revision_id` | The revision this one follows, or `null` for the first |
 | `file_key` | A fingerprint of the two files. Uploading the same two files again returns the saved revision, so answers and approvals are not lost |
 | `old_notice`, `new_notice` | `file_name` and `notice_date`. Every notice must have a date on it. A scan also has `scanned: true` |
+| `notice_type` | `placement`, `scholarship` or `exam`. If it is missing, it is `placement` |
 | `fields` | All five fields of the new notice, each with `value`, `page`, `quote` and `vague`, or `null` if it is not mentioned. Used when a third version arrives |
 | `unchanged` | The value of each field that is the same in both notices, for example `{"min_cgpa": 7.0}`. If neither notice mentions a field, it is `null`, or `[]` for documents |
 
@@ -49,12 +50,13 @@ The AI side hands over **a list of changes**. The rules side does everything aft
 
 Agree on this together at 8:00 AM on 31 December. Nothing here changes placement notices.
 
-The revision gets one new key, `notice_type`: `placement`, `scholarship` or `exam`. If it is missing, treat it as `placement`.
 
 | `notice_type` | Fields |
 |---|---|
 | `scholarship` | `deadline`, `documents`, `branches`, `min_cgpa` and `max_income` (number, rupees a year) |
 | `exam` | `subject` (text), `exam_time` (date and time), `hall` (text), `branches` and `reporting_time` |
+
+The upload code only runs a step for the notice types it lists. When `rules.py`, `questions.py` or `tasks.py` can handle more types, add a line such as `NOTICE_TYPES = {"placement", "scholarship", "exam"}` to that file. Without it, the step only gets placement notices. The outcomes stay empty instead of being wrong.
 
 Students need two new made-up keys: `subjects` (list of text) and `family_income` (number).
 
@@ -66,7 +68,8 @@ Students need two new made-up keys: `subjects` (list of text) and `family_income
 
 - If a new income or CGPA limit could remove a student who has already applied, ask the office, as with placement notices.
 - For exams, `new_task` means the student has something to know. Nobody applies for an exam.
-- `subject` identifies the exam. If it differs between the two notices, ask the office instead of comparing them.
+- `subject` identifies the exam. Compare it without looking at capital letters. If it differs between the two notices, its change is always vague and `needs_answer`, because these may be two different exams. The other changes are still listed, but no student gets anything until the office has answered.
+- One exam notice covers one subject, one time and one hall. If it has more, that field is vague.
 
 ## Change
 

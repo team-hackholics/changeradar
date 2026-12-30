@@ -10,6 +10,10 @@ const names: Record<string, string> = {
   branches: 'Branches',
   min_cgpa: 'Minimum CGPA',
   reporting_time: 'Reporting time',
+  max_income: 'Family income limit',
+  subject: 'Subject',
+  exam_time: 'Exam time',
+  hall: 'Hall',
 }
 
 const statuses: Record<Change['status'], string> = {
@@ -27,12 +31,13 @@ function showDate(date: string) {
 function showValue(field: string, value: Side['value']) {
   if (value === null) return 'Not clear'
   if (Array.isArray(value)) return value.join(', ')
-  if (field === 'deadline') {
+  if (field === 'deadline' || field === 'exam_time') {
     return new Date(value).toLocaleString('en-IN', { ...india, dateStyle: 'long', timeStyle: 'short' })
   }
   if (field === 'reporting_time') {
     return new Date(`2000-01-01T${value}:00+05:30`).toLocaleTimeString('en-IN', { ...india, timeStyle: 'short' })
   }
+  if (field === 'max_income') return `₹${Number(value).toLocaleString('en-IN')} a year`
   if (field === 'min_cgpa') return Number(value).toFixed(1)
   return String(value)
 }
@@ -107,6 +112,9 @@ export default function Changes() {
             <NoticeSide label="Before" field={change.field} side={change.old} />
             <NoticeSide label="Now" field={change.field} side={change.new} />
           </div>
+          {change.field === 'subject' && change.status === 'needs_answer' && (
+            <p>The subjects are different. Please check that both notices are about the same exam.</p>
+          )}
           {change.resolved_value !== null && (
             <p>
               <strong>The office confirmed: {showValue(change.field, change.resolved_value)}</strong>

@@ -24,7 +24,7 @@ def third_version(monkeypatch, **changed):
     read = copy.deepcopy(fields("new"))
     read.update(changed)
     lines = [f["quote"] for f in read.values() if f]
-    monkeypatch.setattr(ai, "ask_json", lambda *a, **k: {"notice_date": "2027-01-07", "title": "Campus placement drive", "fields": read})
+    monkeypatch.setattr(ai, "ask_json", lambda *a, **k: {"notice_type": "placement", "notice_date": "2027-01-07", "title": "Campus placement drive", "fields": read})
     return pdf("Campus placement drive", "2027-01-07", *lines)
 
 
