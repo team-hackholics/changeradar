@@ -237,6 +237,8 @@ Never change a `done` task.
 | Open a revision | `GET /api/revisions/{id}` | | Revision |
 | See who is stuck | `GET /api/revisions/{id}/progress` | | See "Progress" below |
 | Remind stuck students | `POST /api/revisions/{id}/reminders` | | `{"sent": [{"student": "Asha", "title": "..."}], "already": 0}` |
+| Office home page | `GET /api/home` | | See "Home pages" below |
+| A student's home page | `GET /api/students/{id}/home` | | See "Home pages" below |
 | List the students | `GET /api/students` | | `[{"id": "asha", "name": "Asha"}]` |
 | Answer a question | `POST /api/revisions/{id}/questions/{question_id}` | `{"answer": "10:00"}` | Revision |
 | Approve changes | `POST /api/revisions/{id}/approve` | `{"change_ids": ["c_deadline"]}` | Revision |
@@ -274,6 +276,13 @@ Each student has an `id`, `name`, `state`, `open_question` and `tasks` (only the
 | `nothing` | Nothing to do for this notice |
 
 Tasks from earlier versions count too, until they are done or cancelled. Each task also has `reminded_at`.
+
+## Home pages
+
+Both only show what is already saved. `home.py` decides nothing and saves nothing.
+
+- **Office:** `{"now", "demo", "notices": [...]}`, newest first. `needs` is the one thing to do next: `publish`, `answer`, `approve`, `remind` or `null`. `steps` are the agent's five steps (Compare, Decide, Ask, Act, Follow up). Each has a `state`: `done`, `now` (it is busy with it), `you` (it waits for the office) or `later`.
+- **Student:** `{"now", "demo", "student", "tasks", "notices"}`. A notice is only here once **every** change in it is approved, so a student never hears about a case that is still open. The family income is never sent.
 
 ## Activity log
 

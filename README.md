@@ -10,11 +10,11 @@ ChangeRadar compares the two PDFs, asks the office about anything unclear, and g
 
 ## Try it in 2 minutes
 
-1. **Upload:** click "Try our sample". It opens our two made-up notices as a draft, so you need no files. Someone else may have used the sample before you, and this starts it again.
+1. **Log in** as the placement office, with one click. Then open **Upload** and click "Try our sample". It opens our two made-up notices as a draft, so you need no files. Someone else may have used the sample before you, and this starts it again.
 2. **Changes:** see the 5 changes, each with its source line, and who they affect. Then click **Publish**.
 3. **Questions:** the notice does not say if the new CGPA rule applies to students who already applied, and "in the morning" is not a time. Answer both, then approve the changes.
-4. **Student tasks:** choose a student and see their tasks, with the reason and the source line.
-5. **Progress:** see who has finished, who has not, and who is stuck.
+4. **Home:** see each step the agent took, and what it needs from you next. **Progress** shows who has finished and who is stuck.
+5. **Log out, and log in as Asha:** see what changed for one student, what to do, and the source line. Rohan, Meera and Kabir each see something different.
 
 To try it with files, use `notice_v1.pdf` and `notice_v2.pdf` from [`samples/`](samples).
 
@@ -54,13 +54,15 @@ flowchart LR
 - Ask about unclear lines, and never guess them
 - Give each student their tasks, with the reason and the source line
 - Compare a third version too, and replace only the tasks it changed
+- Turn scholarship and exam notices into tasks too
+- Show the agent's five steps on the home page, with the one thing it needs from the office next
 - Show who is stuck, and remind them in the app with one click
 - Keep an activity log of who did what, and when
 - Let students upload a notice themselves, and confirm the changes in place of the office
 - Log in with one click as the office or a student, with made-up accounts. Each student sees only their own tasks
 - Switch to a second AI if the first one is busy
 
-**Not finished yet:** tasks for scholarship and exam notices (they are read and compared, but tasks work only for placement), real accounts with passwords, and email or WhatsApp messages.
+**Not finished yet:** real accounts with passwords, and email or WhatsApp messages.
 
 ## Test results
 
