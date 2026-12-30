@@ -1,5 +1,6 @@
 import { type FormEvent, useEffect, useState } from 'react'
 import { type Account, getAccounts, logIn } from '../api'
+import { Avatar, Icon, Tile } from '../icons'
 import './home.css'
 import './login.css'
 
@@ -44,19 +45,23 @@ export default function Login({ onLogin }: { onLogin: (account: Account) => void
           <img src="/favicon.svg" alt="" />
           ChangeRadar
         </p>
-        <h1>When a notice changes, every affected student knows what to do next.</h1>
+        <h1>
+          When a notice changes, every affected student knows <strong>what to do next.</strong>
+        </h1>
         <figure className="example">
           <figcaption>For example, from our sample notices:</figcaption>
           <div>
             <span>First notice</span>
-            <q>Applicants must submit a resume by 14 January, 5:00 PM.</q>
+            <q>Applicants must submit a resume by 14 January, 5:00&nbsp;PM.</q>
           </div>
+          <Icon name="arrow" />
           <div>
             <span>Revised notice</span>
             <q>
-              Applicants must submit a resume and <mark>semester 5 marksheet</mark> by <mark>10 January</mark>, 5:00 PM.
+              Applicants must submit a resume and <mark>semester 5 marksheet</mark> by <mark>10 January</mark>, 5:00&nbsp;PM.
             </q>
           </div>
+          <Icon name="arrow" />
           <div className="result">
             <span>What Asha sees</span>
             Upload your semester 5 marksheet by 10 January
@@ -79,13 +84,12 @@ export default function Login({ onLogin }: { onLogin: (account: Account) => void
                   .filter((account) => account.role === group.role)
                   .map((account) => (
                     <button type="button" key={account.id} disabled={busy} onClick={() => enter(account.id)}>
-                      <span className="avatar" aria-hidden="true">
-                        {account.name[0]}
-                      </span>
+                      {group.role === 'office' ? <Tile name="bank" /> : <Avatar name={account.name} />}
                       <span>
                         <span className="hidden">Log in as </span>
                         {account.name}
                       </span>
+                      <Icon name="chevron" />
                     </button>
                   ))}
               </div>
@@ -95,17 +99,26 @@ export default function Login({ onLogin }: { onLogin: (account: Account) => void
           <form className="own-login" onSubmit={submit}>
             <h2>Your own account</h2>
             <p>For students that the office added from a list.</p>
-            <label>
-              Student ID
-              <input name="id" required autoComplete="username" autoCapitalize="none" disabled={busy} />
-            </label>
-            <label>
-              Password
-              <input name="password" type="password" required autoComplete="current-password" disabled={busy} />
-            </label>
-            <button type="submit" disabled={busy}>
-              Log in
-            </button>
+            <div>
+              <label>
+                Student ID
+                <input name="id" placeholder="Enter student ID" required autoComplete="username" autoCapitalize="none" disabled={busy} />
+              </label>
+              <label>
+                Password
+                <input
+                  name="password"
+                  type="password"
+                  placeholder="Enter password"
+                  required
+                  autoComplete="current-password"
+                  disabled={busy}
+                />
+              </label>
+              <button type="submit" disabled={busy}>
+                Log in
+              </button>
+            </div>
           </form>
         )}
       </main>

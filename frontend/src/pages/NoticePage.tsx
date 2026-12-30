@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { checkNoticePage, noticePageLink, putOutRevisedNotice, type Watch } from '../api'
+import { Icon, Tile } from '../icons'
 import { showClock } from '../show'
 
 // The notice page that the agent looks at by itself. The office can also ask it to look now.
@@ -44,37 +45,52 @@ export default function NoticePage({
 
   return (
     <section className="change watch">
+      <Tile name="robot" />
       <div>
         <h2>The agent watches a notice page</h2>
-        <p>
-          It looks at{' '}
-          <a href={noticePageLink(watch)} target="_blank" rel="noreferrer">
-            {watch.name}
-          </a>{' '}
-          {often} while the app is awake.{' '}
-          {watch.checked_at
-            ? `Last checked at ${showClock(watch.checked_at)}, ${watch.files} ${watch.files === 1 ? 'notice' : 'notices'}.`
-            : 'The first check starts in a moment.'}
-        </p>
+        <ul className="facts">
+          <li>
+            <Icon name="building" />
+            <a href={noticePageLink(watch)} target="_blank" rel="noreferrer">
+              {watch.name}
+            </a>
+          </li>
+          <li>
+            <Icon name="refresh" />
+            Checks {often} while the app is awake
+          </li>
+          <li>
+            <Icon name="clock" />
+            {watch.checked_at
+              ? `Last checked at ${showClock(watch.checked_at)}, ${watch.files} ${watch.files === 1 ? 'notice' : 'notices'}`
+              : 'The first check starts in a moment'}
+          </li>
+        </ul>
       </div>
       <div className="actions">
-        <button type="button" className="refresh" disabled={busy !== null} onClick={() => run('check')}>
+        <button type="button" disabled={busy !== null} onClick={() => run('check')}>
+          <Icon name="refresh" />
           {busy === 'check' ? 'Checking…' : 'Check now'}
         </button>
         {watch.demo && (
           <button type="button" className="refresh" disabled={busy !== null} onClick={() => run('demo')}>
+            <Icon name="megaphone" />
             Demo: put out a revised notice
           </button>
         )}
       </div>
       <div className="watch-news" aria-live="polite">
         {latest && (
-          <p>
-            <strong>Found by itself at {showClock(latest.at)}:</strong> {latest.title} ({latest.file_name}).{' '}
-            <button type="button" className="link" onClick={() => onShow(latest.id)}>
+          <div className="found-it">
+            <Icon name="sparkles" />
+            <p>
+              <strong>Found by itself at {showClock(latest.at)}:</strong> {latest.title} ({latest.file_name})
+            </p>
+            <button type="button" className="refresh" onClick={() => onShow(latest.id)}>
               Show it
+              <Icon name="arrow" />
             </button>
-          </p>
+          </div>
         )}
         {message.text && message.after === (latest?.id ?? '') && <p>{message.text}</p>}
         {watch.notes.map((note) => (

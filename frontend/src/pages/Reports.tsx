@@ -12,6 +12,7 @@ import {
   t,
 } from '../api'
 import type { Text } from '../languages'
+import { CardHead, Note } from '../cards'
 import { showField, showValue } from '../show'
 import './notices.css'
 import './questions.css'
@@ -74,23 +75,24 @@ function CheckedAgain({ report }: { report: Report }) {
 function MyReport({ report }: { report: Report }) {
   return (
     <section className="change">
-      <header>
-        <h3>{report.notice}</h3>
+      <CardHead icon="chat" title={report.notice}>
         <span className={`status ${report.decision ? 'approved' : 'needs_answer'}`}>
           {t(report.decision ? 'Answered' : 'Sent to the office')}
         </span>
-      </header>
+      </CardHead>
       <p>
         {t('You reported:')} {t(kindNames[report.kind])}. “{report.text}”
       </p>
       <CheckedAgain report={report} />
       {report.decision && (
-        <p className="note">
-          <strong>
-            {t(report.decision === 'right' ? 'The office says that the result is right.' : 'The office says that you are right.')}
-          </strong>{' '}
-          {report.reply}
-        </p>
+        <Note icon="chat">
+          <p>
+            <strong>
+              {t(report.decision === 'right' ? 'The office says that the result is right.' : 'The office says that you are right.')}
+            </strong>{' '}
+            {report.reply}
+          </p>
+        </Note>
       )}
       <details>
         <summary>{t('See the proof')}</summary>
@@ -142,64 +144,64 @@ export function MyResults({ student, finished }: { student: Student; finished: n
           <MyReport key={report.at + report.revision_id} report={report} />
         ))}
       </div>
-      {mine.results
-        .filter((result) => !waits(result.id))
-        .map((result) => (
-          <section className="change" key={result.id}>
-            <header>
-              <h3>{result.title}</h3>
-            </header>
-            <p>{result.reason}</p>
-            {writing === result.id ? (
-              <form className="question" onSubmit={submit}>
-                <label>
-                  <span className="ask">{t('What is wrong?')}</span>
-                  <select name="kind" disabled={busy}>
-                    {Object.entries(kindNames).map(([kind, name]) => (
-                      <option key={kind} value={kind}>
-                        {t(name)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  <span className="ask">{t('Tell the office more')}</span>
-                  <textarea
-                    name="text"
-                    required
-                    maxLength={300}
-                    rows={3}
+      <div className="cards">
+        {mine.results
+          .filter((result) => !waits(result.id))
+          .map((result) => (
+            <section className="change" key={result.id}>
+              <CardHead icon="file" title={result.title} />
+              <p>{result.reason}</p>
+              {writing === result.id ? (
+                <form className="question" onSubmit={submit}>
+                  <label>
+                    <span className="ask">{t('What is wrong?')}</span>
+                    <select name="kind" disabled={busy}>
+                      {Object.entries(kindNames).map(([kind, name]) => (
+                        <option key={kind} value={kind}>
+                          {t(name)}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    <span className="ask">{t('Tell the office more')}</span>
+                    <textarea
+                      name="text"
+                      required
+                      maxLength={300}
+                      rows={3}
+                      disabled={busy}
+                      placeholder={t('For example: my CGPA is 7.6 since the last result')}
+                    />
+                  </label>
+                  {error && <p role="alert">{error}</p>}
+                  <div className="buttons">
+                    <button type="submit" disabled={busy}>
+                      {t(busy ? 'Checking…' : 'Check again and send')}
+                    </button>
+                    <button type="button" className="second" disabled={busy} onClick={() => setWriting('')}>
+                      {t('Cancel')}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div className="question">
+                  <button
+                    type="button"
+                    className="second"
                     disabled={busy}
-                    placeholder={t('For example: my CGPA is 7.6 since the last result')}
-                  />
-                </label>
-                {error && <p role="alert">{error}</p>}
-                <div className="buttons">
-                  <button type="submit" disabled={busy}>
-                    {t(busy ? 'Checking…' : 'Check again and send')}
-                  </button>
-                  <button type="button" className="second" disabled={busy} onClick={() => setWriting('')}>
-                    {t('Cancel')}
+                    onClick={() => {
+                      setError('')
+                      setWriting(result.id)
+                    }}
+                  >
+                    {t('Report a mistake')}<span className="hidden">: {result.title}</span>
                   </button>
                 </div>
-              </form>
-            ) : (
-              <div className="question">
-                <button
-                  type="button"
-                  className="second"
-                  disabled={busy}
-                  onClick={() => {
-                    setError('')
-                    setWriting(result.id)
-                  }}
-                >
-                  {t('Report a mistake')}<span className="hidden">: {result.title}</span>
-                </button>
-              </div>
-            )}
-          </section>
-        ))}
+              )}
+            </section>
+          ))}
+      </div>
     </div>
   )
 }
@@ -226,12 +228,9 @@ function WaitingReport({ report }: { report: Report }) {
 
   return (
     <section className="change">
-      <header>
-        <h3>
-          {report.student}: {report.notice}
-        </h3>
+      <CardHead icon="chat" title={`${report.student}: ${report.notice}`}>
         <span className={`status ${answered ? 'approved' : 'needs_answer'}`}>{answered ? 'Answered' : 'Needs an answer'}</span>
-      </header>
+      </CardHead>
       <p>
         {kindNames[report.kind]}. “{report.text}”
       </p>

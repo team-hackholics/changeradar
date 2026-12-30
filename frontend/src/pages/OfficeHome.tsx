@@ -11,6 +11,8 @@ import {
   startSample,
   type Step,
 } from '../api'
+import { CardHead } from '../cards'
+import { Icon, type IconName, Tile } from '../icons'
 import { showValue } from '../show'
 import News from './News'
 import NoticePage from './NoticePage'
@@ -128,7 +130,7 @@ export default function OfficeHome() {
       <div className="home">
         <section className="hero">
           <div>
-            <p>Welcome</p>
+            <p className="pill">Welcome</p>
             <h1>Upload a revised notice, and the agent does the rest with you</h1>
             <p>It finds what changed, asks you about anything unclear, and prepares a task for each affected student.</p>
             <div className="actions">
@@ -151,41 +153,45 @@ export default function OfficeHome() {
   const next = nextStep(notice)
   const current = notices.filter((item) => !item.replaced)
   const total = (key: 'changes' | 'questions' | 'stuck') => current.reduce((sum, item) => sum + item[key], 0)
+  const stuck = total('stuck')
+  const counts: { name: string; icon: IconName; value: number; stuck?: boolean }[] = [
+    { name: current.length === 1 ? 'Notice' : 'Notices', icon: 'file', value: current.length },
+    { name: 'Changes found', icon: 'swap', value: total('changes') },
+    { name: 'Questions for you', icon: 'question', value: total('questions') },
+    { name: 'Students stuck', icon: 'people', value: stuck, stuck: stuck > 0 },
+  ]
   const open = () => openRevision(notice.id) // So the next page shows this notice.
 
   return (
     <div className="home">
       <section className="hero">
         <div>
-          <p>{notice.title}</p>
+          <p className="pill">{notice.title}</p>
           <h1>{next.title}</h1>
           <Link className="button" to={next.to} onClick={open}>
             {next.button}
+            <Icon name="arrow" />
           </Link>
         </div>
         <dl className="counts">
-          <div>
-            <dt>{current.length === 1 ? 'Notice' : 'Notices'}</dt>
-            <dd>{current.length}</dd>
-          </div>
-          <div>
-            <dt>Changes found</dt>
-            <dd>{total('changes')}</dd>
-          </div>
-          <div>
-            <dt>Questions for you</dt>
-            <dd>{total('questions')}</dd>
-          </div>
-          <div className={total('stuck') ? 'stuck' : undefined}>
-            <dt>Students stuck</dt>
-            <dd>{total('stuck')}</dd>
-          </div>
+          {counts.map(({ name, icon, value, stuck }) => (
+            <div key={name} className={stuck ? 'stuck' : undefined}>
+              <dt>{name}</dt>
+              <dd>
+                <Icon name={icon} />
+                {value}
+              </dd>
+            </div>
+          ))}
         </dl>
       </section>
 
       {home.demo && (
         <p className="demo-date">
-          <strong>Demo date:</strong> {showValue('deadline', home.now)}. This is not today’s real date.
+          <Icon name="calendar" />
+          <span>
+            <strong>Demo date:</strong> {showValue('deadline', home.now)}. This is not today’s real date.
+          </span>
         </p>
       )}
 
@@ -193,8 +199,9 @@ export default function OfficeHome() {
 
       <div className="columns">
         <section className="change" aria-live="polite">
-          <h2>What the agent is doing</h2>
-          <p>{notice.title}</p>
+          <CardHead icon="steps" title="What the agent is doing">
+            <span className="pill">{notice.title}</span>
+          </CardHead>
           <ol className="steps">
             {notice.steps.map((step) => (
               <li key={step.name} className={step.state}>
@@ -211,7 +218,7 @@ export default function OfficeHome() {
 
         <div className="stack">
           <section className="change">
-            <h2>Your notices</h2>
+            <CardHead icon="news" title="Your notices" />
             <p>Choose one to see its steps.</p>
             <ul className="picks">
               {notices.map((item) => (
@@ -221,17 +228,23 @@ export default function OfficeHome() {
                     aria-pressed={item.id === notice.id}
                     onClick={() => show(item.id)}
                   >
-                    <span className="kind">{typeNames[item.notice_type]}</span>
-                    <strong>{item.title}</strong>
-                    <small>
-                      {item.file_name},{' '}
-                      {item.needs ? 'needs you' : item.replaced ? 'replaced by a newer version' : 'up to date'}
-                    </small>
+                    <Tile name="file" />
+                    <span>
+                      <strong>{item.title}</strong>
+                      <small>
+                        {typeNames[item.notice_type]}, {item.file_name},{' '}
+                        {item.needs ? 'needs you' : item.replaced ? 'replaced by a newer version' : 'up to date'}
+                      </small>
+                    </span>
+                    <Icon name="chevron" />
                   </button>
                 </li>
               ))}
             </ul>
-            <Link to="/upload">Upload another notice</Link>
+            <Link className="with-icon" to="/upload">
+              <Icon name="upload" />
+              Upload another notice
+            </Link>
           </section>
           <News news={home.news} since={since} onShow={show} />
         </div>

@@ -1,4 +1,5 @@
 // Turns the values we save into words people read. More than one page can use this.
+import type { IconName } from './icons'
 import { type Change, currentLanguage, type Outcome, type Side, t } from './api'
 import { locales, type Text } from './languages'
 
@@ -65,3 +66,18 @@ export function showValue(field: string, value: Side['value']): string {
   if (field === 'min_cgpa') return Number(value).toFixed(1)
   return String(value)
 }
+
+const fieldIcons: Record<string, IconName> = {
+  deadline: 'calendar',
+  documents: 'file',
+  branches: 'layers',
+  min_cgpa: 'award',
+  reporting_time: 'clock',
+  max_income: 'rupee',
+  subject: 'book',
+  exam_time: 'calendar',
+  hall: 'place',
+}
+
+/** The icon of one detail of a notice. Every other rule gets the same one. */
+export const fieldIcon = (field: string): IconName => fieldIcons[field] ?? 'rule'

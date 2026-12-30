@@ -1,40 +1,39 @@
-/* Used by the Progress page. The cards and status labels come from notices.css. */
+/* Used by the Progress page and both home pages. The cards and status labels come from notices.css. */
 .demo-date {
-  display: inline-block;
-  margin-top: 6px;
-  padding: 6px 14px;
-  border-radius: 99px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  padding: 7px 16px;
+  border-radius: 12px;
   background: var(--amber-soft);
   color: var(--amber-ink);
-  font-size: 0.9375rem;
 }
 
 .demo-date strong {
   color: inherit;
 }
 
-/* Four numbers in one row, as one card. */
+/* Four numbers in one row. */
 .counts {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  margin: 18px 0;
-  border: 1px solid var(--glass-line);
-  border-radius: 20px;
-  background: var(--glass);
-  box-shadow: var(--shadow);
-  backdrop-filter: var(--blur);
+  gap: 20px;
+  margin: 20px 0;
 }
 
 /* The number is shown above its name, but is read out after it. */
 .counts div {
+  position: relative;
   display: flex;
   flex-direction: column-reverse;
   justify-content: flex-end; /* Keeps the numbers level when a name takes two lines. */
-  padding: 18px 22px;
-}
-
-.counts div + div {
-  border-left: 1px solid rgb(20 35 63 / 10%);
+  min-height: 100px;
+  padding: 16px 20px 16px 98px;
+  border: 1px solid white;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: var(--shadow);
 }
 
 .counts dt {
@@ -45,41 +44,45 @@
   margin: 0;
   color: var(--navy);
   font-size: 2.25rem;
-  font-weight: 700;
+  font-weight: 750;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
   line-height: 1.15;
 }
 
-.counts .stuck dd {
+.counts .icon {
+  position: absolute;
+  top: calc(50% - 20px);
+  left: 26px;
+  width: 40px;
+  height: 40px;
+  color: var(--teal);
+}
+
+.counts div::before {
+  position: absolute;
+  top: 24%;
+  bottom: 24%;
+  left: 82px;
+  width: 1px;
+  background: var(--line);
+  content: '';
+}
+
+.counts .stuck :is(dd, .icon) {
   color: var(--red);
+}
+
+.counts .todo .icon {
+  color: var(--navy);
+}
+
+.counts .waiting .icon {
+  color: #a25f00;
 }
 
 .counts .finished dd {
   color: var(--teal);
-}
-
-.refresh {
-  background: rgb(255 255 255 / 75%);
-  box-shadow: 0 6px 14px -8px rgb(20 35 63 / 45%);
-  color: var(--teal);
-}
-
-.refresh:hover:not(:disabled) {
-  background: var(--teal-soft);
-  color: var(--teal-dark);
-}
-
-.refresh.main {
-  background: linear-gradient(#0c7d70, #0a675c);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 28%),
-    0 8px 18px -8px rgb(8 90 81 / 70%);
-  color: white;
-}
-
-.refresh.main:hover:not(:disabled) {
-  background: var(--teal-dark);
-  color: white;
 }
 
 .actions {
@@ -95,27 +98,45 @@
 }
 
 .status.todo {
-  background: var(--amber-soft);
-  color: var(--amber-ink);
+  background: #fbdc9b;
+  color: #613a00;
 }
 
-.status.waiting,
-.status.nothing {
-  background: #e8ecf2;
+.status:is(.waiting, .nothing) {
+  background: #e4e9ee;
   color: #3f4a5c;
+}
+
+/* One student. The text starts below the name, not below the circle. */
+.person {
+  padding-block: 18px;
+}
+
+.person header {
+  margin-bottom: 2px;
+}
+
+.person > :is(p, ul) {
+  margin-left: 56px;
 }
 
 .jobs {
   display: grid;
-  gap: 14px;
-  margin: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  gap: 12px;
+  margin: 10px 0 0;
   padding: 0;
   list-style: none;
 }
 
 .jobs li {
   display: grid;
+  align-content: start;
   gap: 2px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
 }
 
 .jobs small {
@@ -129,7 +150,7 @@
 }
 
 /* The log is a line in time, with a dot for each entry. */
-.activity {
+.change.activity {
   margin-top: 28px;
 }
 
@@ -141,14 +162,14 @@
 
 .activity li {
   position: relative;
-  padding: 0 0 20px 26px;
+  padding: 0 0 20px 28px;
   overflow-wrap: anywhere;
 }
 
 .activity li::before {
   position: absolute;
   top: 7px;
-  left: 0;
+  left: 4px;
   width: 10px;
   height: 10px;
   border-radius: 50%;
@@ -159,11 +180,11 @@
 
 .activity li:not(:last-child)::after {
   position: absolute;
-  top: 21px;
-  bottom: -3px;
-  left: 4px;
+  top: 22px;
+  bottom: -2px;
+  left: 8px;
   width: 2px;
-  background: rgb(20 35 63 / 14%);
+  background: #cfdbe3;
   content: '';
 }
 
@@ -173,20 +194,31 @@
   font-size: 0.875rem;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 1100px) {
   .counts {
     grid-template-columns: 1fr 1fr;
+    gap: 14px;
   }
+}
 
+@media (max-width: 760px) {
   .counts div {
-    padding: 14px 18px;
+    min-height: 0;
+    padding: 14px 14px 14px 58px;
   }
 
-  .counts div:nth-child(3) {
-    border-left: 0;
+  .counts div::before {
+    display: none;
   }
 
-  .counts div:nth-child(n + 3) {
-    border-top: 1px solid rgb(20 35 63 / 10%);
+  .counts .icon {
+    left: 16px;
+    width: 30px;
+    height: 30px;
+    top: calc(50% - 15px);
+  }
+
+  .person > :is(p, ul) {
+    margin-left: 0;
   }
 }

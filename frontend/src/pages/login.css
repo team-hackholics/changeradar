@@ -1,77 +1,174 @@
 /* The first screen: what the app does on the left, and who you are on the right. */
 .welcome {
   display: grid;
-  grid-template-columns: 1.1fr 1fr;
+  grid-template-columns: 1.05fr 1fr;
   min-height: 100vh;
 }
 
 :root:has(.welcome) {
-  --campus: calc(50% - 8rem); /* So the tower is not behind the buttons. */
+  --campus-picture: none; /* The left side already has a picture. */
 }
 
+/* Calmer than the other pages, so the accounts stand out. */
+:root:has(.welcome) body::before {
+  background:
+    radial-gradient(50rem 34rem at 100% 0, rgb(150 212 196 / 42%), transparent 72%),
+    radial-gradient(46rem 32rem at 100% 100%, rgb(240 226 196 / 34%), transparent 72%),
+    linear-gradient(#f4f8f8, #eef5f4);
+}
+
+/* The radar is in the top right corner. */
 .pitch {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: 36px;
-  margin: 14px 0 14px 14px;
-  padding: 48px clamp(28px, 6vw, 88px);
-  border: 1px solid rgb(255 255 255 / 16%);
-  border-radius: 28px;
+  gap: 24px;
+  padding: 40px clamp(28px, 5vw, 96px);
+  border-radius: 0 28px 28px 0;
   background:
-    url('../pictures/campus-night.svg') var(--campus-night, right -45rem bottom -5px / auto 405px) repeat-x,
-    radial-gradient(30rem 26rem at 100% 0, rgb(45 178 160 / 50%), transparent 70%),
-    radial-gradient(30rem 26rem at 0 100%, rgb(70 120 220 / 45%), transparent 70%),
-    var(--navy);
+    url('../pictures/radar.svg') var(--radar, right -238px top -228px) no-repeat,
+    radial-gradient(28rem 24rem at 100% 0, rgb(32 128 106 / 62%), transparent 72%),
+    radial-gradient(28rem 26rem at 0 100%, rgb(32 128 106 / 66%), transparent 72%),
+    #0c1e37;
   box-shadow: var(--shadow-dark);
 }
 
 .pitch .brand {
+  gap: 14px;
   padding: 0;
+  font-size: 1.75rem;
+}
+
+.pitch .brand img {
+  width: 48px;
+  height: 48px;
 }
 
 .pitch h1 {
   max-width: 15em;
   color: white;
-  font-size: clamp(1.75rem, 3.2vw, 2.75rem);
+  font-size: clamp(1.875rem, 3.1vw, 3.25rem);
+  letter-spacing: -0.025em;
   line-height: 1.12;
   text-wrap: balance;
 }
 
+.pitch h1 strong {
+  color: #a9d3c3;
+  font-weight: inherit;
+}
+
+.pitch .example {
+  gap: 10px;
+  max-width: 720px;
+}
+
+/* The cards come in one after the other: first notice, revised notice, what Asha sees. */
+@media (prefers-reduced-motion: no-preference) {
+  .pitch .example > :not(figcaption) {
+    animation: come-in 0.45s ease-out backwards;
+  }
+
+  .pitch .example > :nth-child(n + 3) {
+    animation-delay: 0.15s;
+  }
+
+  .pitch .example > :nth-child(n + 5) {
+    animation-delay: 0.3s;
+  }
+}
+
+@keyframes come-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.pitch .example q {
+  font-family: inherit;
+  font-size: 1rem; /* So the revised line fits on one row. */
+}
+
+.pitch .example div:first-of-type span {
+  background: #d9e8df;
+}
+
+.pitch .example div:nth-of-type(2) span {
+  background: #fdebd2;
+}
+
+/* What it is all for, so this card stands out the most. */
+.pitch .example .result {
+  padding: 14px 18px 18px;
+  border-color: rgb(150 214 194 / 60%);
+  background: linear-gradient(160deg, #17735f, #0d5a4b);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 20%),
+    0 18px 36px -16px rgb(0 0 0 / 75%);
+  font-size: 1.125rem;
+}
+
+.pitch .example .result span {
+  background: #d9efe4;
+}
+
+.pitch mark {
+  white-space: nowrap;
+}
+
 .welcome main {
   align-self: center;
-  max-width: 520px;
-  padding: 40px 32px;
+  max-width: 800px;
+  padding: 40px clamp(24px, 4vw, 72px);
+}
+
+.welcome main > h1 {
+  font-size: clamp(2rem, 2.8vw, 2.875rem);
+  letter-spacing: -0.025em;
+}
+
+.welcome main > h1 + p {
+  color: var(--muted);
+  font-size: 1.0625rem;
+  text-wrap: pretty;
 }
 
 .accounts {
-  margin-top: 28px;
+  margin-top: 24px;
 }
 
-.accounts h2 {
+.accounts h2,
+.accounts p {
   margin-bottom: 0;
-  font-size: 1.0625rem;
 }
 
 .accounts > div {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
-  margin-top: 10px;
+  gap: 14px;
+  margin-top: 12px;
 }
 
 .accounts button {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 11px 14px;
-  border-color: var(--glass-line);
+  justify-content: flex-start;
+  gap: 16px;
+  min-height: 70px;
+  padding: 12px 18px;
+  border: 1px solid #c5dbe0;
   border-radius: 16px;
-  background: var(--glass);
+  background: var(--card);
   box-shadow: var(--shadow);
   color: var(--navy);
+  font-size: 1.125rem;
+  font-weight: 700;
   text-align: left;
-  backdrop-filter: var(--blur);
+}
+
+.accounts button > .icon {
+  margin-left: auto;
+  color: var(--teal);
 }
 
 .accounts button:only-child {
@@ -80,13 +177,27 @@
 
 .accounts button:hover:not(:disabled) {
   border-color: var(--teal);
-  background: rgb(255 255 255 / 85%);
-  box-shadow: var(--shadow);
+  background: white;
+  box-shadow: var(--lift);
+  color: var(--navy);
 }
 
-.accounts .office .avatar {
-  background: var(--teal);
-  color: white;
+.accounts .office .tile {
+  width: 48px;
+  height: 48px;
+}
+
+.accounts .office .tile .icon {
+  width: 28px;
+  height: 28px;
+}
+
+.accounts button > .icon {
+  transition: transform 0.15s;
+}
+
+.accounts button:hover:not(:disabled) > .icon {
+  transform: translateX(4px);
 }
 
 .accounts .hidden {
@@ -98,10 +209,9 @@
 }
 
 .own-login {
-  display: grid;
-  justify-items: start;
-  gap: 10px;
   margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid #c5d6dc;
 }
 
 .own-login h2,
@@ -109,40 +219,83 @@
   margin: 0;
 }
 
+.own-login div {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: 14px;
+  margin-top: 12px;
+}
+
 .own-login label {
   display: grid;
   gap: 4px;
-  width: 100%;
-  max-width: 300px;
   font-weight: 600;
 }
 
+.own-login ::placeholder {
+  color: #5d6a7c;
+  font-weight: 400;
+}
+
 .own-login input {
-  min-height: 44px;
-  padding: 8px 12px;
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 14px;
   border: 1.5px solid #8593a8;
   border-radius: 12px;
-  background: rgb(255 255 255 / 85%);
+  background: white;
+  box-shadow: inset 0 2px 4px rgb(15 37 64 / 6%);
   color: var(--text);
   font: inherit;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 1000px) {
   .welcome {
     display: block;
     min-height: 0;
   }
 
   .pitch {
-    --campus-night: 50% calc(100% + 5px) / auto 190px;
-    gap: 20px;
-    margin: 10px 10px 0;
-    padding: 22px 18px 26px;
-    border-radius: 22px;
+    --radar: right -274px top -278px;
+    gap: 18px;
+    padding: 24px 18px 28px;
+    border-radius: 0 0 22px 22px;
+  }
+
+  .pitch .brand {
+    font-size: 1.375rem;
+  }
+
+  .pitch .brand img {
+    width: 36px;
+    height: 36px;
   }
 
   .welcome main {
-    max-width: 640px;
+    max-width: 800px;
     padding: 28px 18px 48px;
+  }
+}
+
+@media (max-width: 600px) {
+  .own-login div {
+    grid-template-columns: 1fr;
+  }
+
+  .own-login button {
+    justify-self: start;
+  }
+
+  .accounts button {
+    gap: 10px;
+    min-height: 60px;
+    padding: 9px 12px;
+    font-size: 1rem;
+  }
+
+  .accounts .student .avatar {
+    width: 34px;
+    height: 34px;
   }
 }

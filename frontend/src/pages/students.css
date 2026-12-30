@@ -1,11 +1,49 @@
-/* The student list. A wide table scrolls inside its own box on a phone. */
+/* The student list. */
+.student-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 12px;
+}
+
+.student-list label {
+  color: var(--navy);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.student-list > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+
+.student-list .file-box {
+  flex: 0 1 600px;
+  max-width: 100%;
+  padding: 10px 16px;
+}
+
+.student-list > p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.student-list ~ h2 {
+  margin-top: 28px;
+}
+
+/* A wide table scrolls inside its own box on a phone. */
 .students-table {
   max-width: 100%;
-  margin-top: 12px;
+  margin-top: 14px;
   overflow-x: auto;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: rgb(255 255 255 / 80%);
+  border: 1px solid white;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: var(--shadow);
 }
 
 .students-table table {
@@ -13,33 +51,48 @@
   border-collapse: collapse;
 }
 
-.students-table th,
-.students-table td {
-  padding: 10px 14px;
+.students-table :is(th, td) {
+  padding: 11px 26px;
   text-align: left;
   white-space: nowrap;
 }
 
+.students-table th {
+  background: rgb(214 228 234 / 45%);
+  color: var(--navy);
+  font-weight: 700;
+}
+
 .students-table tbody tr {
   border-top: 1px solid var(--line);
+  transition: background-color 0.15s;
 }
 
-/* Only screen readers read the name, so five "New password" buttons do not all sound the same. */
+.students-table tbody tr:hover {
+  background: #eef9f6;
+}
+
+.students-table .avatar {
+  width: 36px;
+  height: 36px;
+  font-size: 0.9375rem;
+}
+
+.students-table button {
+  position: relative; /* Keeps the hidden name inside its button, so it cannot widen the page. */
+  min-height: 38px;
+  padding: 6px 16px;
+  font-size: 0.9375rem;
+}
+
 .students-table .hidden {
   position: absolute;
-  overflow: hidden;
-  width: 1px;
-  height: 1px;
-  clip-path: inset(50%);
 }
 
-.students-table button {
-  min-height: 36px;
-  padding: 6px 12px;
-  font-size: 14px;
+.students-table code {
+  font-size: 1.0625rem;
 }
 
-/* Keeps the hidden name inside its button, so it cannot widen the page. */
-.students-table button {
-  position: relative;
+.note .students-table {
+  margin: 12px 0 14px;
 }

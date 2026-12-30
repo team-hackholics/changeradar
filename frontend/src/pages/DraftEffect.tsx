@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react'
+import { CardHead } from '../cards'
+import { Avatar, Icon } from '../icons'
 import { getStudents, type Outcome, publishRevision, type Revision, type Student } from '../api'
 
 const labels: Record<Outcome['outcome'], string> = {
@@ -34,11 +36,12 @@ export default function DraftEffect({ revision, onPublished }: Props) {
     }
   }
 
+  const nameOf = (id: string) => students.find((student) => student.id === id)?.name ?? id
   const affected = revision.outcomes.filter((item) => item.outcome !== 'not_affected').length
 
   return (
     <section className="draft">
-      <h3>Draft: students cannot see this yet</h3>
+      <CardHead icon="people" title="Draft: students cannot see this yet" />
       {revision.outcomes.length === 0 ? (
         <p>We cannot work out who this affects yet.</p>
       ) : (
@@ -53,13 +56,15 @@ export default function DraftEffect({ revision, onPublished }: Props) {
       <ul>
         {revision.outcomes.map((item) => (
           <li key={item.student_id}>
-            <strong>{students.find((student) => student.id === item.student_id)?.name ?? item.student_id}</strong>
+            <Avatar name={nameOf(item.student_id)} />
+            <strong>{nameOf(item.student_id)}</strong>
             <span className={`status ${item.outcome}`}>{labels[item.outcome]}</span>
             <p>{item.reason}</p>
           </li>
         ))}
       </ul>
       <button type="button" onClick={publish} disabled={busy}>
+        <Icon name="megaphone" />
         {busy ? 'Publishing…' : 'Publish'}
       </button>
       <p>Publishing does not approve anything. You still approve each change before students get tasks.</p>

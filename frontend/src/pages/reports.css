@@ -4,13 +4,7 @@
 }
 
 .question textarea {
-  width: 100%;
-  padding: 9px 12px;
-  border: 1.5px solid #8593a8;
-  border-radius: 10px;
-  background: white;
-  color: var(--text);
-  font: inherit;
+  max-width: none;
   resize: vertical;
 }
 

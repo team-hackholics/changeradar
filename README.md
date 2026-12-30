@@ -68,9 +68,10 @@ flowchart LR
 - Let students upload a notice themselves, and confirm the changes in place of the office
 - Show students their pages in Hindi or Marathi: tasks, reasons, dates and buttons. The line from the notice stays as it is. The translations are fixed texts, so no AI can change a number or lose a "not", and no student details go to the AI
 - Log in with one click as the office or a student, with made-up accounts. Each student sees only their own tasks
+- Add students from a CSV file, and give each of them a password to log in with their student ID
 - Switch to a second AI if the first one is busy
 
-**Not finished yet:** real accounts with passwords, and WhatsApp messages.
+**Not finished yet:** a password for the office, and WhatsApp messages.
 
 ## Test results
 

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { NewsItem } from '../api'
+import { CardHead } from '../cards'
 import { showValue } from '../show'
 
 const FEW = 4
@@ -14,7 +15,7 @@ export default function News({ news, since, onShow }: { news: NewsItem[]; since:
 
   return (
     <section className="change activity news">
-      <h2>{count ? 'While you were away' : 'What happened lately'}</h2>
+      <CardHead icon="clock" title={count ? 'While you were away' : 'What happened lately'} />
       <p>{count ? `${count} new since your last visit.` : 'What the agent and the students did.'}</p>
       <ol>
         {(all ? news : news.slice(0, FEW)).map((item, index) => (

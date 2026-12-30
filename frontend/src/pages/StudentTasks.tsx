@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { finishTask, getStudents, getTasks, type Student, t, type Task } from '../api'
 import { addToCalendar, hasDate } from '../calendar'
+import { CardHead } from '../cards'
+import { Icon, type IconName } from '../icons'
 import { showValue } from '../show'
 import { MyResults } from './Reports'
 import './notices.css'
@@ -9,13 +11,17 @@ import './questions.css'
 
 type CardProps = { task: Task; busy: boolean; error?: string; onDone?: () => void; onCalendar?: () => void }
 
+function taskIcon(task: Task): IconName {
+  if (task.status === 'done') return 'check'
+  return task.kind === 'info' ? 'info' : 'tasks'
+}
+
 function TaskCard({ task, busy, error, onDone, onCalendar }: CardProps) {
   return (
     <section className="change">
-      <header>
-        <h3>{task.title}</h3>
+      <CardHead icon={taskIcon(task)} title={task.title}>
         {task.status === 'done' && <span className="status approved">{t('Done')}</span>}
-      </header>
+      </CardHead>
       {task.due && (
         <p className="now">
           {t('Due:')} <strong>{showValue('deadline', task.due)}</strong>
@@ -42,11 +48,13 @@ function TaskCard({ task, busy, error, onDone, onCalendar }: CardProps) {
           <div className="buttons">
             {onDone && (
               <button type="button" disabled={busy} onClick={onDone}>
+                <Icon name="check" />
                 {t('Mark as done')}<span className="hidden"> {task.title}</span>
               </button>
             )}
             {onCalendar && (
               <button type="button" className="second" onClick={onCalendar}>
+                <Icon name="calendar" />
                 {t('Add to calendar')}<span className="hidden"> {task.title}</span>
               </button>
             )}
@@ -116,16 +124,18 @@ function TaskList({ student, isMe, onFinished }: { student: Student; isMe: boole
         .map((group) => (
           <div key={group.name}>
             <h2>{group.name}</h2>
-            {group.list.map((task) => (
-              <TaskCard
-                key={task.id}
-                task={task}
-                busy={busy}
-                error={problem.taskId === task.id ? problem.message : undefined}
-                onDone={group.canFinish ? () => markDone(task) : undefined}
-                onCalendar={isMe && task.status === 'todo' && hasDate(task) ? () => addToCalendar(task) : undefined}
-              />
-            ))}
+            <div className="cards">
+              {group.list.map((task) => (
+                <TaskCard
+                  key={task.id}
+                  task={task}
+                  busy={busy}
+                  error={problem.taskId === task.id ? problem.message : undefined}
+                  onDone={group.canFinish ? () => markDone(task) : undefined}
+                  onCalendar={isMe && task.status === 'todo' && hasDate(task) ? () => addToCalendar(task) : undefined}
+                />
+              ))}
+            </div>
           </div>
         ))}
     </div>
@@ -152,7 +162,7 @@ function ChooseStudent() {
   if (!chosen) return <p>{t('Loading…')}</p>
   return (
     <>
-      <div className="question">
+      <div className="question choose">
         <label>
           <span className="ask">Student</span>
           <select value={chosen.id} onChange={(event) => setParams({ student: event.target.value })}>

@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from 'react'
 import { type Answer, type AnswerBlock, askQuestion, finishTask, type Student, t } from '../api'
 import type { Text } from '../languages'
+import { Icon } from '../icons'
 import { outcomeNames, showField, showValue } from '../show'
 import './notices.css'
 import './questions.css'
@@ -185,6 +186,7 @@ export default function Ask({ student }: { student: Student }) {
               onChange={(event) => setText(event.target.value)}
             />
             <button type="submit" disabled={busy || !text.trim()}>
+              <Icon name="chat" />
               {t(busy ? 'Looking…' : 'Ask')}
             </button>
           </div>
