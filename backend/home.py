@@ -14,6 +14,7 @@ import watch
 from rules import join_words
 
 PROFILE = ["name", "branch", "cgpa", "applied", "submitted", "subjects", "scholarship"]  # Never the family income.
+MOST_NEWS = 20
 
 
 def office() -> dict:
@@ -22,7 +23,19 @@ def office() -> dict:
     now = progress.current_time()
     notices = [item for item in everything if not item.get("owner") and item["status"] != "archived"]
     shown = [_office_notice(item, everything, now) for item in _newest_first(notices)]
-    return {**_clock(now), "notices": shown, "watch": watch.status(everything)}
+    return {**_clock(now), "notices": shown, "news": _news(notices), "watch": watch.status(everything)}
+
+
+def _news(notices: list[dict]) -> list[dict]:
+    """What the agent and the students did, newest first. The office knows what it did itself."""
+    lines = [
+        {"id": item["id"], "title": item["title"], **entry}
+        for item in notices
+        for entry in item.get("log", [])
+        if entry["who"] != activity.office(item)
+    ]
+    lines.reverse()  # Two lines can have the same time, and the later one comes first.
+    return sorted(lines, key=lambda line: line["at"], reverse=True)[:MOST_NEWS]
 
 
 def student(student_id: str) -> dict:
