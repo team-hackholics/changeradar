@@ -36,7 +36,7 @@ def add_questions(revision: dict, students: list[dict]) -> dict:
 
     This runs again after every answer, so answers we already have are kept.
     """
-    remember_earlier(revision, students)
+    students = remember_earlier(revision, students)
     answers = {question["id"]: question["answer"] for question in revision.get("questions", [])}
     revision["questions"] = []
     for change in revision["changes"]:
@@ -44,7 +44,10 @@ def add_questions(revision: dict, students: list[dict]) -> dict:
         for question in questions:
             question["answer"] = answers.get(question["id"])
         revision["questions"] += questions
-        if change["status"] != "approved":
+        # An approved change stays approved. Only a new question opens it again: someone may
+        # apply after the approval, and then the office must say if the new rule removes them.
+        is_new = any(question["id"] not in answers for question in questions)
+        if change["status"] != "approved" or is_new:
             waiting = any(question["answer"] is None for question in questions)
             change["status"] = "needs_answer" if waiting else "clear"
     return revision

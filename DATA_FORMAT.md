@@ -18,6 +18,7 @@ A full example is in `samples/revision.json`. The four demo students are in `sam
 | `old_notice`, `new_notice` | `file_name` and `notice_date`. Every notice must have a date on it. A scan also has `scanned: true`. If both AIs failed and a saved reading of our sample notice was used, it has `saved_reading: true` |
 | `notice_type` | `placement`, `scholarship` or `exam`. If it is missing, it is `placement` |
 | `fields` | All five fields of the new notice, each with `value`, `page`, `quote` and `vague`, or `null` if it is not mentioned. Used when a third version arrives |
+| `earlier` | Only in a version that follows another one. What already happened there: which applicants each rule had stopped, and in `finished` the documents students have sent since by finishing a task. `rules.py` fills it in again every time |
 | `unchanged` | The value of each field that is the same in both notices, for example `{"min_cgpa": 7.0}`. If neither notice mentions a field, it is `null`, or `[]` for documents |
 
 ## Who fills in what
@@ -28,7 +29,7 @@ A full example is in `samples/revision.json`. The four demo students are in `sam
 | `changes` (all except `status`), `unchanged` | AI side | `compare.py` |
 | `changes[].status`, `questions` | Rules side | `questions.py` |
 | `outcomes` | Rules side | `rules.py` |
-| `tasks` | Rules side | `tasks.py` |
+| `tasks` | Rules side | `tasks.py`. `repair.py` updates the ones of earlier versions |
 
 The AI side hands over **a list of changes**. The rules side does everything after that.
 
@@ -194,6 +195,12 @@ Old tasks stay as they are until the office approves the new change. Then:
 
 Never change a `done` task.
 
+- "Approves the new change" means that the new task is visible. Until then the old one stays, so nobody loses a task early.
+- If a student is no longer eligible, all of that student's open tasks become `cancelled`. If they are back in later, "You are no longer eligible" is `cancelled` too.
+- Finishing a task counts as applying and sending every document of that version. `samples/students.json` never changes.
+- If a student applies after a new rule was approved, and that rule could remove them, the change goes back to `needs_answer`. The office has not decided about this student yet.
+- Marking a `cancelled` task as done fails with error 409. The message asks the student to refresh the page.
+
 ## Calls between the screens and the backend
 
 | Action | Call | Send | Get back |
@@ -260,6 +267,8 @@ Tasks from earlier versions count too, until they are done or cancelled. Each ta
 | 5a. Answer the CGPA question: `yes`, then approve | Rohan becomes `no_longer_eligible` and gets an `info` task that explains why |
 | 5b. Or answer it: `no`, then approve | Rohan becomes `new_task`, with the same marksheet task as Asha, plus the reporting time if it is approved. Between the answer and the approval, Rohan still sees nothing |
 | 6. Asha marks the marksheet as done | The office screen shows Asha finished and Meera still to do |
+| 7. Upload `notice_v3.pdf` as a newer version, as a draft | 2 changes (deadline 12 January, and a passport photo), 0 questions. Students still see their old tasks |
+| 8. Publish it and approve both changes | Asha's marksheet stays done, and Asha only gets "Upload your passport photo". Meera's old task is replaced. The reporting time and Rohan's result stay as they were |
 
 ## More students for testing
 
