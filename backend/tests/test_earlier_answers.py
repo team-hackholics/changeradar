@@ -2,6 +2,7 @@
 
 import pytest
 
+import questions
 import store
 from questions import add_questions, save_answer
 
@@ -63,3 +64,15 @@ def test_nothing_is_suggested_when_it_may_not_be_the_same(before, now):
 def test_a_date_is_never_suggested():
     answered("rev1", "2027-01-10T17:00:00+05:30", field="deadline", quote="by Friday")
     assert "earlier" not in asked(field="deadline", quote="by Friday")
+
+
+def test_an_answer_about_another_rule_is_not_remembered():
+    """Such an answer can list students, and the students may be different now."""
+    revision = notice("rev1", field="x_gap", quote="No gap years allowed", status="approved")
+    revision["questions"] = [{"id": "q_x_gap_value", "change_id": "c_x_gap", "answer_type": "text", "answer": "Rohan"}]
+    store.save(revision)
+    new = notice("rev9", field="x_gap", quote="No gap years allowed")
+    new["questions"] = [{"id": "q_x_gap_value", "change_id": "c_x_gap", "answer_type": "text", "answer": None}]
+    assert questions._office_answers("rev9") == {}
+    questions._show_earlier_answers(new)
+    assert "earlier" not in new["questions"][0]

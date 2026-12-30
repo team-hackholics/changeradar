@@ -116,9 +116,12 @@ def _office_answers(revision_id: str) -> dict:
 
 
 def _same_line(revision: dict, change: dict) -> tuple[str, str, str] | None:
-    """Two questions are about the same thing when the notice type, the field and the words all match."""
+    """Two questions are about the same thing when the notice type, the field and the words all match.
+
+    Only the fields in FIELDS. Another rule's answer can be a list of students, and that list may be different now.
+    """
     words = " ".join((change["new"]["quote"] or "").lower().split()).strip(" .,;:!")
-    return (notice_type(revision), change["field"], words) if words else None
+    return (notice_type(revision), change["field"], words) if words and change["field"] in FIELDS else None
 
 
 def _questions_for(revision: dict, change: dict, students: list[dict]) -> list[dict]:

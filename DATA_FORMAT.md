@@ -135,7 +135,7 @@ A `yes_no` answer does not change any value. `"yes"` means the new rule also app
 
 **AI wording.** After a notice is saved, `wording.py` asks the AI, in the background, to put the typed questions in plainer English. Only the question goes to the AI, with every value and quoted line swapped for a mark such as `{0}`, so the AI cannot change them. A rewrite that adds a number, drops a mark or changes a "not" is thrown away. The `yes_no` questions are never reworded, because they decide who can still apply.
 
-**Earlier answers.** For a typed question, the app shows what the office answered and approved for the same field, notice type and words. It is only a suggestion: the office clicks it, and still approves the change. Dates are never suggested, because "by Friday" is another day each time. Notices that a student uploaded neither give nor get suggestions.
+**Earlier answers.** For a typed question, the app shows what the office answered and approved for the same field, notice type and words. It is only a suggestion: the office clicks it, and still approves the change. Dates are never suggested, because "by Friday" is another day each time. Nor are answers about other rules, which can be lists of students. Notices that a student uploaded neither give nor get suggestions.
 
 One change can need two questions. If the CGPA line is vague, ask for the number first. If that number could remove a student who has applied, then ask the `yes_no` question.
 
