@@ -1,29 +1,29 @@
 /* Colours, text, buttons and the frame around every page. Each page's own parts are in pages/*.css. */
 :root {
-  --navy: #14233f;
+  --navy: #0f2540;
   --teal: #0b7468;
   --teal-dark: #085a51;
-  --teal-soft: #e1f1ee;
+  --teal-soft: #dcf1ec;
+  --teal-fill: linear-gradient(#0d8274, #0a665b);
   --amber: #d99a2b;
-  --amber-soft: #fdf1d8;
+  --amber-soft: #fdecc9;
   --amber-ink: #744600;
   --red: #b3261e;
   --red-soft: #fbe5e3;
   --text: #1f2a3d;
   --muted: #475267;
-  --line: #dbe1ea;
-  --soft: #f1f4f8;
-  --page: #eaf0f4;
+  --line: #d9e2ea;
+  --page: #e9f2f3;
   --notice: 'Source Serif 4 Variable', Georgia, serif; /* Only for lines copied from a notice. */
-  /* Glass: see-through white, a blur of what is behind it, a bright edge and a soft shadow. */
-  --glass: rgb(255 255 255 / 58%);
-  --glass-line: rgb(255 255 255 / 80%);
-  --glass-dark: linear-gradient(165deg, rgb(20 35 63 / 94%), rgb(17 58 82 / 86%));
-  --blur: blur(20px) saturate(1.5);
+  --card: linear-gradient(white, #f9fcfc);
+  --dark: linear-gradient(170deg, #0f2540, #14394f 62%, #17485a);
   --campus-picture: url('./pictures/campus-day.svg');
-  --campus: calc(50% + 138px); /* The middle of the page next to the menu. */
-  --shadow: inset 0 1px 0 white, 0 2px 4px rgb(20 35 63 / 6%), 0 18px 40px -14px rgb(20 35 63 / 26%);
-  --shadow-dark: inset 0 1px 0 rgb(255 255 255 / 22%), 0 24px 50px -16px rgb(20 35 63 / 60%);
+  --campus: calc(50% + 142px); /* The middle of the page next to the menu. */
+  /* Three heights: something to press, a card, and the dark parts that stand out most. */
+  --shadow-low: 0 1px 2px rgb(15 37 64 / 8%), 0 4px 12px -5px rgb(15 37 64 / 22%);
+  --shadow: inset 0 1px 0 white, 0 1px 3px rgb(15 37 64 / 7%), 0 14px 32px -14px rgb(15 37 64 / 28%);
+  --shadow-dark: inset 0 1px 0 rgb(255 255 255 / 16%), 0 20px 44px -16px rgb(15 37 64 / 60%);
+  --lift: 0 2px 4px rgb(15 37 64 / 8%), 0 18px 34px -14px rgb(15 37 64 / 42%);
 
   font-family: 'Figtree Variable', 'Segoe UI', system-ui, sans-serif;
   line-height: 1.5;
@@ -40,14 +40,14 @@ body {
   margin: 0;
 }
 
-/* Soft colours and a campus behind every page. Without them there is nothing to see through the glass.
-   The last 5px of the pictures are empty, because a repeated picture can show a thin line of its bottom at the top. */
+/* Soft colours and a campus behind every page. The last 5px of the pictures are empty, because a repeated picture can show a thin line of its bottom at the top. */
 body::before {
   position: fixed;
   z-index: -1;
   inset: 0;
   background:
-    var(--campus-picture) var(--campus) calc(100% + 5px) / auto min(46vh, 425px) repeat-x,
+    linear-gradient(rgb(233 242 243 / 25%), rgb(233 242 243 / 25%)),
+    var(--campus-picture) var(--campus) calc(100% + 5px) / auto min(40vh, 400px) repeat-x,
     radial-gradient(42rem 34rem at 92% 4%, rgb(45 178 160 / 34%), transparent 70%),
     radial-gradient(40rem 36rem at 38% 42%, rgb(104 146 226 / 20%), transparent 70%),
     radial-gradient(38rem 32rem at 96% 88%, rgb(242 184 92 / 30%), transparent 70%),
@@ -57,8 +57,8 @@ body::before {
 
 h1 {
   margin: 0 0 4px;
-  font-size: 2rem;
-  font-weight: 700;
+  font-size: 2.25rem;
+  font-weight: 750;
   letter-spacing: -0.02em;
   line-height: 1.2;
   color: var(--navy);
@@ -66,8 +66,8 @@ h1 {
 
 h2 {
   margin: 0 0 6px;
-  font-size: 1.25rem;
-  font-weight: 650;
+  font-size: 1.375rem;
+  font-weight: 700;
   letter-spacing: -0.01em;
   line-height: 1.3;
   color: var(--navy);
@@ -84,36 +84,73 @@ a:hover {
 }
 
 /* Every button looks like this. A page only changes what is different. */
-button {
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
   min-height: 44px;
   padding: 9px 20px;
   border: 1.5px solid var(--teal);
   border-radius: 12px;
-  background: linear-gradient(#0c7d70, #0a675c);
+  background: var(--teal-fill);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 28%),
+    inset 0 1px 0 rgb(255 255 255 / 26%),
     0 8px 18px -8px rgb(8 90 81 / 70%);
   color: white;
   font: inherit;
   font-weight: 600;
+  text-decoration: none;
   cursor: pointer;
   transition:
+    background-color 0.15s,
     border-color 0.15s,
     box-shadow 0.15s,
     transform 0.15s;
 }
 
-button:hover:not(:disabled) {
+:is(button, .button):hover:not(:disabled) {
   border-color: var(--teal-dark);
   background: var(--teal-dark);
   box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 28%),
-    0 12px 24px -8px rgb(8 90 81 / 75%);
-  transform: translateY(-1px);
+    inset 0 1px 0 rgb(255 255 255 / 26%),
+    0 14px 26px -8px rgb(8 90 81 / 75%);
+  color: white;
+  transform: translateY(-2px);
 }
 
-button:active:not(:disabled) {
+:is(button, .button):active:not(:disabled) {
   transform: none;
+}
+
+/* The less important buttons. */
+:is(.refresh, .second) {
+  border-color: rgb(11 116 104 / 45%);
+  background: linear-gradient(white, #f1faf8);
+  box-shadow: var(--shadow-low);
+  color: var(--teal-dark);
+}
+
+:is(.refresh, .second):hover:not(:disabled) {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+  box-shadow: var(--lift);
+  color: var(--teal-dark);
+}
+
+.danger {
+  border-color: rgb(179 38 30 / 60%);
+  background: linear-gradient(white, #fff5f4);
+  box-shadow: var(--shadow-low);
+  color: var(--red);
+}
+
+.danger:hover:not(:disabled) {
+  border-color: var(--red);
+  background: var(--red-soft);
+  box-shadow: var(--lift);
+  color: #8a1f17;
 }
 
 button:disabled {
@@ -127,27 +164,66 @@ button:disabled {
   outline-offset: 2px;
 }
 
+.icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+
+/* An icon on a soft square. */
+.tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #e4f6f2, #cdebe4);
+  box-shadow:
+    inset 0 1px 0 white,
+    0 3px 8px -4px rgb(8 90 81 / 45%);
+  color: var(--teal-dark);
+}
+
+.tile .icon {
+  width: 23px;
+  height: 23px;
+}
+
+.with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.pill {
+  display: inline-block;
+  padding: 3px 13px;
+  border-radius: 99px;
+  background: #c4ebe1;
+  color: #0a4a43;
+  font-weight: 600;
+}
+
 .layout {
   display: grid;
-  grid-template-columns: 262px minmax(0, 1fr);
+  grid-template-columns: 284px minmax(0, 1fr);
   min-height: 100vh;
 }
 
 .sidebar {
   position: sticky;
-  top: 14px;
+  top: 16px;
   display: flex;
   flex-direction: column;
   gap: 28px;
-  height: calc(100vh - 28px);
-  margin: 14px 0 14px 14px;
-  padding: 24px 14px 18px;
+  height: calc(100vh - 32px);
+  margin: 16px 0 16px 16px;
+  padding: 26px 16px 20px;
   overflow-y: auto;
-  border: 1px solid rgb(255 255 255 / 16%);
-  border-radius: 24px;
-  background: var(--glass-dark);
+  border-radius: 22px;
+  background: var(--dark);
   box-shadow: var(--shadow-dark);
-  backdrop-filter: var(--blur);
 }
 
 .brand {
@@ -156,47 +232,55 @@ button:disabled {
   gap: 10px;
   margin: 0;
   padding: 0 10px;
-  font-size: 1.25rem;
+  font-size: 1.375rem;
   font-weight: 700;
   letter-spacing: -0.01em;
   color: white;
 }
 
 .brand img {
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px rgb(45 178 160 / 22%);
 }
 
 .sidebar nav {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 
 .sidebar nav a {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  color: #c6d0e0;
+  gap: 14px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  color: #d3dde9;
   font-weight: 500;
   text-decoration: none;
+  transition:
+    background-color 0.15s,
+    transform 0.15s;
 }
 
-.sidebar nav svg {
-  flex: none;
-  width: 20px;
-  height: 20px;
+.sidebar nav .icon {
+  width: 22px;
+  height: 22px;
 }
 
 .sidebar nav a:hover {
-  background: rgb(255 255 255 / 8%);
+  background: rgb(255 255 255 / 9%);
   color: white;
 }
 
+.sidebar nav a:not(.active):hover {
+  transform: translateX(3px);
+}
+
 .sidebar nav a.active {
-  background: linear-gradient(#0c7d70, #0a675c);
+  background: var(--teal-fill);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 28%),
     0 8px 18px -8px rgb(0 0 0 / 60%);
@@ -260,8 +344,9 @@ button:disabled {
   margin-left: auto;
   padding: 5px 11px;
   border-color: rgb(255 255 255 / 35%);
-  background: rgb(255 255 255 / 8%);
+  background: rgb(255 255 255 / 10%);
   box-shadow: none;
+  color: white;
   font-size: 0.875rem;
 }
 
@@ -275,21 +360,22 @@ button:disabled {
   display: grid;
   flex: none;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
-  background: var(--teal-soft);
+  background: linear-gradient(145deg, #dff5f0, #c2e6de);
+  box-shadow: inset 0 1px 0 white;
   color: var(--teal-dark);
-  font-size: 1rem;
+  font-size: 1.0625rem;
   font-weight: 700;
 }
 
-/* The page sits in the middle of the space next to the menu. Every page has the same left and right edge. */
+/* The page fills the space next to the menu. Every page has the same left and right edge. */
 main {
   width: 100%;
-  max-width: 1240px;
+  max-width: 1900px; /* Only a very wide screen reaches this. */
   margin: 0 auto;
-  padding: 44px 40px 72px;
+  padding: 34px 34px 72px;
 }
 
 main p {
@@ -325,7 +411,7 @@ main p[role='alert'] {
     height: auto;
     margin: 10px 10px 0;
     padding: 12px 14px;
-    border-radius: 20px;
+    border-radius: 18px;
   }
 
   .brand {
@@ -343,7 +429,7 @@ main p[role='alert'] {
     padding: 8px 12px;
   }
 
-  .sidebar nav svg,
+  .sidebar nav .icon,
   .account .avatar {
     display: none;
   }
@@ -373,18 +459,15 @@ main p[role='alert'] {
 
 @media (prefers-reduced-motion: reduce) {
   * {
+    transform: none !important;
     transition: none !important;
-    animation: none !important;
   }
 }
 
 /* For people who switch off see-through effects on their computer or phone. */
 @media (prefers-reduced-transparency: reduce) {
   :root {
-    --glass: white;
-    --glass-line: var(--line);
-    --glass-dark: var(--navy);
-    --blur: none;
+    --card: white;
   }
 
   body::before {

@@ -1,6 +1,8 @@
 import { type FormEvent, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { currentRevisionId, getRevision, type Revision, startSample, uploadNotices } from '../api'
+import { PdfBox } from '../cards'
+import { Icon } from '../icons'
 import './notices.css'
 
 export default function Upload() {
@@ -71,24 +73,12 @@ export default function Upload() {
         {!(useEarlier && earlier) && (
           <label>
             Old notice (PDF)
-            <input
-              type="file"
-              accept="application/pdf,.pdf"
-              required
-              disabled={busy}
-              onChange={(event) => setOldFile(event.target.files?.[0] ?? null)}
-            />
+            <PdfBox disabled={busy} onChange={setOldFile} />
           </label>
         )}
         <label>
           Revised notice (PDF)
-          <input
-            type="file"
-            accept="application/pdf,.pdf"
-            required
-            disabled={busy}
-            onChange={(event) => setNewFile(event.target.files?.[0] ?? null)}
-          />
+          <PdfBox disabled={busy} onChange={setNewFile} />
         </label>
         <label className="check">
           <input
@@ -100,6 +90,7 @@ export default function Upload() {
           <span>Check who it affects first. Nothing is published yet.</span>
         </label>
         <button type="submit" disabled={busy || !old || !newFile}>
+          <Icon name="swap" />
           {busy ? 'Reading…' : 'Find the changes'}
         </button>
       </form>

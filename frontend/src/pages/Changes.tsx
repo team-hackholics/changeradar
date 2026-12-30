@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { currentRevisionId, getRevision, type Revision, type Side } from '../api'
-import { showField, showValue, statusNames } from '../show'
+import { CardHead } from '../cards'
+import { fieldIcon, showField, showValue, statusNames } from '../show'
 import DraftEffect from './DraftEffect'
 import './notices.css'
 
@@ -86,10 +87,9 @@ export default function Changes() {
       )}
       {revision.changes.map((change) => (
         <section className="change" key={change.id}>
-          <header>
-            <h3>{showField(change.field)}</h3>
+          <CardHead icon={fieldIcon(change.field)} title={showField(change.field)}>
             <span className={`status ${change.status}`}>{statusNames[change.status]}</span>
-          </header>
+          </CardHead>
           <div className="sides">
             <NoticeSide label="Before" field={change.field} side={change.old} />
             <NoticeSide label="Now" field={change.field} side={change.new} />

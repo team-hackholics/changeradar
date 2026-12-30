@@ -1,34 +1,252 @@
-/* Used by the Upload and Changes pages. The other pages also use the cards, labels and notes. */
+/* The cards, labels and notes that every page uses, and the Upload and Changes pages. */
 
-/* Upload */
-.sample,
-.upload {
-  padding: 24px;
-  border: 1px solid var(--glass-line);
-  border-radius: 20px;
-  background: var(--glass);
+/* One change, one student, one task or one part of a page */
+.change,
+.upload,
+.draft {
+  margin-top: 18px;
+  padding: 22px 26px 24px;
+  border: 1px solid white;
+  border-radius: 18px;
+  background: var(--card);
   box-shadow: var(--shadow);
-  backdrop-filter: var(--blur);
 }
 
+.change header,
+.draft header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 14px;
+}
+
+.card-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+:is(.change, .draft) h3 {
+  margin: 0;
+  color: var(--navy);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+}
+
+.change > p:last-child {
+  margin-bottom: 0;
+}
+
+.status {
+  flex: none;
+  padding: 5px 14px;
+  border-radius: 99px;
+  background: #cdf0e3;
+  color: #075047;
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.status:is(.needs_answer, .office_must_decide) {
+  background: #fbdc9b;
+  color: #613a00;
+}
+
+.status.approved {
+  background: var(--navy);
+  color: white;
+}
+
+.status.not_affected {
+  background: #e4e9ee;
+  color: #3f4a5c;
+}
+
+.status.no_longer_eligible {
+  background: #f8d3cf;
+  color: #8a1f17;
+}
+
+/* Before and Now next to each other, with a thin line between them. */
+.before-now {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 0 0 16px;
+  padding-left: 56px; /* Below the name, not below the icon. */
+}
+
+.before-now > div + div {
+  padding-left: 32px;
+  border-left: 1px solid var(--line);
+}
+
+.before-now dt {
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.before-now dd {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1.125rem;
+  overflow-wrap: anywhere;
+}
+
+.before-now strong {
+  color: var(--teal-dark);
+  font-weight: 700;
+}
+
+/* A line copied from the notice, in the notice's own style. */
+.side blockquote {
+  margin: 0;
+  padding: 11px 18px;
+  border: 1px solid var(--line);
+  border-left: 5px solid var(--teal);
+  border-radius: 10px;
+  background: white;
+  box-shadow: 0 2px 6px -3px rgb(15 37 64 / 20%);
+  color: var(--text);
+  font-family: var(--notice);
+  font-size: 1.0938rem;
+  overflow-wrap: anywhere;
+}
+
+.side cite {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-family: 'Figtree Variable', 'Segoe UI', system-ui, sans-serif;
+  font-size: 0.9063rem;
+  font-style: normal;
+}
+
+/* On the Changes page, both sides show their line. Now is the one that stands out. */
+.sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+
+.sides .side {
+  padding: 16px 20px 20px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgb(241 245 248 / 80%);
+}
+
+.sides .side:last-child {
+  border-color: #a9d9cf;
+  background: linear-gradient(#e6f6f2, #d8f0ea);
+}
+
+.sides .side:first-child blockquote {
+  border-left-color: #93a1b5;
+}
+
+.sides + p {
+  margin: 14px 0 0;
+}
+
+.sides h3 {
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 600;
+}
+
+.sides .side:last-child h3 {
+  color: var(--teal-dark);
+}
+
+.side .value {
+  margin: 2px 0 14px;
+  color: var(--muted);
+  font-size: 1.1875rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.sides .side:last-child .value {
+  color: var(--navy);
+  font-weight: 700;
+}
+
+/* Something the reader must know first. */
+.scan-note,
+.note {
+  margin: 16px 0;
+  padding: 14px 20px;
+  border: 1px solid #f6dca6;
+  border-radius: 14px;
+  background: linear-gradient(#fef2da, #fdebc8);
+  box-shadow: var(--shadow-low);
+  color: var(--amber-ink);
+}
+
+.note {
+  display: flex;
+  gap: 14px;
+}
+
+.note > .icon {
+  width: 26px;
+  height: 26px;
+  color: #a25f00;
+}
+
+.note > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.note h3 {
+  margin: 0 0 4px;
+  color: var(--navy);
+  font-size: 1.125rem;
+}
+
+.note :is(p, ul) {
+  margin: 0;
+  color: var(--text);
+}
+
+.note p + p,
+.note p + div {
+  margin-top: 8px;
+}
+
+.note ul {
+  padding-left: 20px;
+}
+
+/* Upload */
 .sample {
-  margin: 20px 0 36px;
-  border-color: rgb(255 255 255 / 16%);
+  margin: 20px 0 34px;
+  padding: 30px 32px;
+  border-radius: 20px;
   background:
-    linear-gradient(90deg, var(--navy) 46%, transparent 68%),
-    url('../pictures/campus-night.svg') right -13rem bottom -5px / auto 198px no-repeat,
-    var(--glass-dark);
+    linear-gradient(90deg, #0f2540 34%, transparent 66%),
+    url('../pictures/campus-night.svg') right -9rem bottom -5px / auto 230px no-repeat,
+    radial-gradient(30rem 16rem at 82% 0, rgb(45 178 160 / 45%), transparent 70%),
+    var(--navy);
   box-shadow: var(--shadow-dark);
 }
 
 .sample h2 {
   color: white;
+  font-size: 1.625rem;
 }
 
 .sample p {
-  max-width: 36em; /* Not over the picture. */
-  margin-bottom: 16px;
-  color: #c6d0e0;
+  max-width: 40em; /* Not over the picture. */
+  margin-bottom: 18px;
+  color: #dbe4ee;
+  font-size: 1.0625rem;
 }
 
 .sample button {
@@ -41,45 +259,69 @@
 .sample button:hover:not(:disabled) {
   border-color: var(--teal-soft);
   background: var(--teal-soft);
+  color: var(--navy);
 }
 
 .upload {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 20px;
-  margin: 16px 0;
+  gap: 20px 28px;
+  padding: 26px 28px 28px;
 }
 
 .upload label {
   display: grid;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr); /* A long file name cannot make the page wider. */
+  gap: 10px;
   color: var(--navy);
-  font-weight: 600;
+  font-size: 1.125rem;
+  font-weight: 700;
 }
 
-.upload input[type='file'] {
-  width: 100%;
-  padding: 14px;
-  border: 1.5px dashed #a3afc1;
+.file-box {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  border: 1.5px dashed #93a9b8;
   border-radius: 14px;
-  background: rgb(255 255 255 / 50%);
+  background: rgb(255 255 255 / 75%);
+  transition:
+    border-color 0.15s,
+    background-color 0.15s,
+    box-shadow 0.15s;
+}
+
+.file-box:has(input:hover:not(:disabled)) {
+  border-color: var(--teal);
+  background: #effaf7;
+  box-shadow: var(--shadow-low);
+}
+
+.file-box:has(input:valid) {
+  border-style: solid;
+  border-color: var(--teal);
+}
+
+.file-box input {
+  flex: 1;
+  min-width: 0;
   color: var(--muted);
   font: inherit;
+  font-size: 1rem;
   font-weight: 400;
   cursor: pointer;
 }
 
-.upload input[type='file']:hover:not(:disabled) {
-  border-color: var(--teal);
-  background: var(--teal-soft);
-}
-
-.upload input::file-selector-button {
-  margin-right: 12px;
-  padding: 7px 14px;
-  border: 1px solid #a3afc1;
-  border-radius: 8px;
-  background: white;
+.file-box input::file-selector-button {
+  min-height: 42px;
+  margin-right: 14px;
+  padding: 7px 18px;
+  border: 1px solid #93a1b5;
+  border-radius: 10px;
+  background: linear-gradient(white, #f3f6f8);
+  box-shadow: var(--shadow-low);
   color: var(--navy);
   font: inherit;
   font-weight: 600;
@@ -94,205 +336,61 @@
 .upload .check {
   grid-template-columns: auto 1fr;
   align-items: start;
-  gap: 10px;
   color: var(--text);
+  font-size: 1.0625rem;
   font-weight: 400;
 }
 
 .upload .check input {
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   margin: 2px 0 0;
   accent-color: var(--teal);
 }
 
 .upload button {
   justify-self: start;
-}
-
-/* Something the reader must know first. */
-.scan-note {
-  margin: 14px 0;
-  padding: 12px 16px;
-  border: 1px solid rgb(255 255 255 / 70%);
-  border-radius: 14px;
-  background: rgb(253 236 203 / 80%);
-  box-shadow: var(--shadow);
-  backdrop-filter: var(--blur);
-  color: var(--amber-ink);
-}
-
-/* One change, one student or one task */
-.change {
-  margin-top: 16px;
-  padding: 20px 22px 22px;
-  border: 1px solid var(--glass-line);
-  border-radius: 20px;
-  background: var(--glass);
-  box-shadow: var(--shadow);
-  backdrop-filter: var(--blur);
-}
-
-.change header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 14px;
-}
-
-.change h3 {
-  margin: 0;
-  color: var(--navy);
-  font-size: 1.125rem;
-  font-weight: 650;
-  line-height: 1.3;
-}
-
-.change > p:last-child {
-  margin-bottom: 0;
-}
-
-.status {
-  padding: 3px 11px;
-  border-radius: 99px;
-  background: var(--teal-soft);
-  color: var(--teal-dark);
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.status.needs_answer,
-.status.office_must_decide {
-  background: var(--amber-soft);
-  color: var(--amber-ink);
-}
-
-.status.approved {
-  background: var(--navy);
-  color: white;
-}
-
-.status.not_affected {
-  background: #e8ecf2;
-  color: #3f4a5c;
-}
-
-.status.no_longer_eligible {
-  background: var(--red-soft);
-  color: #8a1f17;
-}
-
-/* Before and Now touch each other, and Now is the one that stands out. */
-.sides {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  overflow: hidden;
-  border: 1px solid rgb(255 255 255 / 80%);
-  border-radius: 14px;
-  box-shadow: 0 6px 18px -10px rgb(20 35 63 / 35%);
-}
-
-.sides .side {
-  padding: 14px 18px 18px;
-  background: rgb(255 255 255 / 45%);
-}
-
-.sides .side:last-child {
-  background: rgb(205 236 230 / 72%);
-}
-
-.sides + p {
-  margin: 14px 0 0;
-}
-
-.side h3 {
-  color: var(--muted);
-  font-size: 0.875rem;
-  font-weight: 600;
-}
-
-.side:last-child h3 {
-  color: var(--teal-dark);
-}
-
-.side .value {
-  margin: 2px 0 12px;
-  color: var(--muted);
-  font-size: 1.125rem;
-  font-weight: 500;
-  line-height: 1.35;
-}
-
-.sides .side:last-child .value {
-  color: var(--navy);
-  font-weight: 700;
-}
-
-/* A line copied from the notice, in the notice's own style. */
-.side blockquote {
-  margin: 0;
-  padding-left: 12px;
-  border-left: 2px solid #a3afc1;
-  color: var(--text);
-  font-family: var(--notice);
-  font-size: 1.0313rem;
-  overflow-wrap: anywhere;
-}
-
-.sides .side:last-child blockquote {
-  border-color: var(--teal);
-}
-
-.side cite {
-  display: block;
-  margin-top: 2px;
-  color: var(--muted);
-  font-family: 'Figtree Variable', 'Segoe UI', system-ui, sans-serif;
-  font-size: 0.875rem;
-  font-style: normal;
+  min-height: 48px;
+  padding-inline: 26px;
 }
 
 /* The effect of a draft */
 .draft {
   margin: 20px 0 28px;
-  padding: 22px;
-  border: 1px solid rgb(255 255 255 / 80%);
-  border-radius: 20px;
-  background: rgb(255 243 218 / 66%);
-  box-shadow: var(--shadow);
-  backdrop-filter: var(--blur);
+  border-color: #f6dca6;
+  background: linear-gradient(#fff8e9, #fdf0d3);
 }
 
-.draft h3 {
-  margin: 0;
-  color: var(--navy);
-  font-size: 1.125rem;
-}
-
+/* As many students next to each other as fit. */
 .draft ul {
-  margin: 14px 0 18px;
-  padding: 0 18px;
-  border-radius: 14px;
-  background: rgb(255 255 255 / 70%);
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 345px), 1fr));
+  gap: 14px;
+  margin: 14px 0 20px;
+  padding: 0;
   list-style: none;
 }
 
 .draft li {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-template-columns: auto 1fr auto;
+  align-content: start;
   align-items: center;
-  gap: 2px 12px;
-  padding: 13px 0;
+  gap: 4px 12px;
+  padding: 14px 18px;
+  border: 1px solid white;
+  border-radius: 14px;
+  background: rgb(255 255 255 / 85%);
+  box-shadow: var(--shadow-low);
 }
 
-.draft li + li {
-  border-top: 1px solid var(--line);
+.draft li strong {
+  color: var(--navy);
+  font-size: 1.0625rem;
 }
 
 .draft li p {
-  grid-column: 1 / -1;
+  grid-column: 2 / -1;
   margin: 0;
 }
 
@@ -304,29 +402,56 @@
   margin-bottom: 0;
 }
 
-@media (max-width: 760px) {
-  .sample {
-    background: var(--glass-dark);
-  }
+/* Only screen readers read this, so five "Approve" buttons do not all sound the same. */
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
 
-  .upload {
-    grid-template-columns: minmax(0, 1fr);
+@media (max-width: 1100px) {
+  .sample {
+    background: var(--dark);
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 760px) {
+  .upload,
   .sides {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  .sample,
-  .upload,
   .change,
-  .draft {
+  .upload,
+  .draft,
+  .sample {
     padding: 18px;
   }
 
-  .draft ul {
-    padding: 0 14px;
+  .before-now {
+    padding-left: 0;
+  }
+
+  .before-now > div + div {
+    padding-left: 16px;
+  }
+
+  .draft li {
+    grid-template-columns: auto 1fr;
+  }
+
+  .draft li .status {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .file-box {
+    padding: 12px;
+  }
+
+  .file-box .tile {
+    display: none;
   }
 }

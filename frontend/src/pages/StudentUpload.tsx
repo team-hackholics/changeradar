@@ -12,7 +12,8 @@ import {
   uploadOwnNotices,
 } from '../api'
 import type { Text } from '../languages'
-import { showField, showValue } from '../show'
+import { BeforeNow, CardHead, Note, PdfBox } from '../cards'
+import { fieldIcon, showField, showValue } from '../show'
 import { AnswerBox } from './Questions'
 import './notices.css'
 import './questions.css'
@@ -81,7 +82,7 @@ function OwnNotice({ revision, onSaved }: CardProps) {
       {changes.length === 0 ? (
         <p>{t('Nothing important changed between these two notices.')}</p>
       ) : revision.replaced ? null : (
-        <div className="note">
+        <Note icon="info">
           <h3>{t('What this means for you')}</h3>
           <p>{outcome ? outcome.reason : t('We can show what changed, but tasks for this kind of notice are not ready yet.')}</p>
           {outcome?.outcome === 'office_must_decide' && <p>{t('Your result depends on your answers below.')}</p>}
@@ -101,7 +102,7 @@ function OwnNotice({ revision, onSaved }: CardProps) {
               )}
             </p>
           )}
-        </div>
+        </Note>
       )}
 
       {affected && ready.length > 1 && (
@@ -116,15 +117,14 @@ function OwnNotice({ revision, onSaved }: CardProps) {
 
       {changes.map((change) => (
         <section className="change" key={change.id}>
-          <header>
-            <h3>{showField(change.field)}</h3>
+          <CardHead icon={fieldIcon(change.field)} title={showField(change.field)}>
             {affected && <span className={`status ${change.status}`}>{t(statuses[change.status])}</span>}
-          </header>
-          <p>{t('Before: {value}', { value: showValue(change.field, change.old.value) })}</p>
-          <p className="now">
-            {t('Now:')} <strong>{showValue(change.field, change.resolved_value ?? change.new.value)}</strong>
-            {change.resolved_value !== null && ` ${t('(your answer)')}`}
-          </p>
+          </CardHead>
+          <BeforeNow
+            before={showValue(change.field, change.old.value)}
+            now={showValue(change.field, change.resolved_value ?? change.new.value)}
+            note={change.resolved_value !== null ? t('(your answer)') : undefined}
+          />
           <div className="side">
             {change.new.quote ? (
               <blockquote>
@@ -205,23 +205,11 @@ function OwnNotices({ student }: { student: Student }) {
       <form className="upload" onSubmit={submit}>
         <label>
           {t('Old notice (PDF)')}
-          <input
-            type="file"
-            accept="application/pdf,.pdf"
-            required
-            disabled={busy}
-            onChange={(event) => setOldFile(event.target.files?.[0] ?? null)}
-          />
+          <PdfBox disabled={busy} onChange={setOldFile} />
         </label>
         <label>
           {t('Revised notice (PDF)')}
-          <input
-            type="file"
-            accept="application/pdf,.pdf"
-            required
-            disabled={busy}
-            onChange={(event) => setNewFile(event.target.files?.[0] ?? null)}
-          />
+          <PdfBox disabled={busy} onChange={setNewFile} />
         </label>
         <button type="submit" disabled={busy || !oldFile || !newFile}>
           {t(busy ? 'Reading…' : 'Check my notice')}

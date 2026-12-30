@@ -12,7 +12,9 @@ import {
   type Student,
   t,
 } from '../api'
-import { showField, showValue, statusNames } from '../show'
+import { BeforeNow, CardHead, Note } from '../cards'
+import { Icon } from '../icons'
+import { fieldIcon, showField, showValue, statusNames } from '../show'
 import { WaitingReports } from './Reports'
 import './notices.css'
 import './questions.css'
@@ -217,14 +219,16 @@ export default function Questions() {
       )}
 
       {isDraft && (
-        <p className="note">
-          This notice is a draft. You can answer the questions now. To approve, first publish it on the{' '}
-          <Link to="/changes">Changes page</Link>.
-        </p>
+        <Note icon="info">
+          <p>
+            This notice is a draft. You can answer the questions now. To approve, first publish it on the{' '}
+            <Link to="/changes">Changes page</Link>.
+          </p>
+        </Note>
       )}
 
       {!isOld && waiting.length > 0 && (
-        <section className="note">
+        <Note icon="clock">
           <h3>Waiting for your answer</h3>
           <ul>
             {waiting.map((item) => (
@@ -234,12 +238,13 @@ export default function Questions() {
               </li>
             ))}
           </ul>
-        </section>
+        </Note>
       )}
 
       {canApprove && ready.length > 1 && (
         <div className="question">
           <button type="button" disabled={busy} onClick={() => approve('all', ready)}>
+            <Icon name="check" />
             Approve the {ready.length} ready changes
           </button>
           <p>Students can see a task once every change it depends on is approved. You cannot undo this.</p>
@@ -255,15 +260,14 @@ export default function Questions() {
 
       {changes.map((change) => (
         <section className="change" key={change.id}>
-          <header>
-            <h3>{showField(change.field)}</h3>
+          <CardHead icon={fieldIcon(change.field)} title={showField(change.field)}>
             <span className={`status ${change.status}`}>{statusNames[change.status]}</span>
-          </header>
-          <p>Before: {showValue(change.field, change.old.value)}</p>
-          <p className="now">
-            Now: <strong>{showValue(change.field, change.resolved_value ?? change.new.value)}</strong>
-            {change.resolved_value !== null && ' (your answer)'}
-          </p>
+          </CardHead>
+          <BeforeNow
+            before={showValue(change.field, change.old.value)}
+            now={showValue(change.field, change.resolved_value ?? change.new.value)}
+            note={change.resolved_value !== null ? '(your answer)' : undefined}
+          />
           <div className="side">
             {change.new.quote ? (
               <blockquote>
@@ -292,6 +296,7 @@ export default function Questions() {
           {canApprove && ready.includes(change) && (
             <div className="question">
               <button type="button" disabled={busy} onClick={() => approve(change.id, [change])}>
+                <Icon name="check" />
                 Approve<span className="hidden"> {showField(change.field)}</span>
               </button>
             </div>

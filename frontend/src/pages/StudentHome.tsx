@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { getStudentHome, type Student, type StudentHome as Home, t } from '../api'
+import { CardHead } from '../cards'
+import { Icon, type IconName } from '../icons'
 import { outcomeNames, showField, showValue } from '../show'
 import './notices.css'
 import './progress.css'
@@ -11,10 +13,9 @@ type Notice = Home['notices'][number]
 function NoticeCard({ notice }: { notice: Notice }) {
   return (
     <section className="change">
-      <header>
-        <h3>{notice.title}</h3>
+      <CardHead icon="file" title={notice.title}>
         {notice.outcome && <span className={`status ${notice.outcome}`}>{t(outcomeNames[notice.outcome])}</span>}
-      </header>
+      </CardHead>
       <p>{notice.reason}</p>
       {notice.own && <p>{t('You uploaded this notice yourself.')}</p>}
       <table>
@@ -64,12 +65,21 @@ export default function StudentHome({ student: me }: { student: Student }) {
   const todo = tasks.filter((task) => task.kind === 'action' && task.status === 'todo')
   const next = todo[0] // The backend sends the most urgent one first.
   const done = (submitted: string[]) => (submitted.length ? submitted.join(', ') : t('nothing yet'))
+  const applied = (yes: boolean, submitted: string[]) =>
+    yes ? t('Applied. Submitted: {list}', { list: done(submitted) }) : t('Not applied')
+  const details: { name: string; icon: IconName; value: string }[] = [
+    { name: t('Branch'), icon: 'layers', value: student.branch },
+    { name: t('CGPA'), icon: 'award', value: student.cgpa.toFixed(1) },
+    { name: t('Subjects'), icon: 'book', value: student.subjects.join(', ') },
+    { name: t('Placement drive'), icon: 'building', value: applied(student.applied, student.submitted) },
+    { name: t('Scholarship'), icon: 'rupee', value: applied(student.scholarship.applied, student.scholarship.submitted) },
+  ]
 
   return (
     <div className="home">
       <section className="hero">
         <div>
-          <p>{t('Hello, {name}', { name: me.name })}</p>
+          <p className="pill">{t('Hello, {name}', { name: me.name })}</p>
           <h1>
             {next
               ? t(todo.length === 1 ? 'You have {count} thing to do' : 'You have {count} things to do', { count: todo.length })
@@ -85,6 +95,7 @@ export default function StudentHome({ student: me }: { student: Student }) {
           {!next && <p>{t('When a notice changes something for you, it appears here with the line it came from.')}</p>}
           <Link className="button" to="/student-tasks">
             {t(next ? 'Open my tasks' : 'See my tasks')}
+            <Icon name="arrow" />
           </Link>
           <Link className="button second" to="/ask">
             {t('Ask a question')}
@@ -97,10 +108,12 @@ export default function StudentHome({ student: me }: { student: Student }) {
               <span>{t('Before')}</span>
               {next.before ? <q>{next.before}</q> : t('It did not mention this.')}
             </div>
+            <Icon name="arrow" />
             <div>
               <span>{t('Now')}</span>
               <q>{next.quote}</q>
             </div>
+            <Icon name="arrow" />
             <div className="result">
               <span>{t('What you do')}</span>
               {next.due ? t('{task} by {date}', { task: next.title, date: showValue('deadline', next.due) }) : next.title}
@@ -111,7 +124,10 @@ export default function StudentHome({ student: me }: { student: Student }) {
 
       {home.demo && (
         <p className="demo-date">
-          <strong>{t('Demo date:')}</strong> {showValue('deadline', home.now)}. {t('This is not today’s real date.')}
+          <Icon name="calendar" />
+          <span>
+            <strong>{t('Demo date:')}</strong> {showValue('deadline', home.now)}. {t('This is not today’s real date.')}
+          </span>
         </p>
       )}
 
@@ -134,30 +150,13 @@ export default function StudentHome({ student: me }: { student: Student }) {
           <h2>{t('Your details')}</h2>
           <section className="change">
             <dl className="details">
-              <div>
-                <dt>{t('Branch')}</dt>
-                <dd>{student.branch}</dd>
-              </div>
-              <div>
-                <dt>{t('CGPA')}</dt>
-                <dd>{student.cgpa.toFixed(1)}</dd>
-              </div>
-              <div>
-                <dt>{t('Subjects')}</dt>
-                <dd>{student.subjects.join(', ')}</dd>
-              </div>
-              <div>
-                <dt>{t('Placement drive')}</dt>
-                <dd>{student.applied ? t('Applied. Submitted: {list}', { list: done(student.submitted) }) : t('Not applied')}</dd>
-              </div>
-              <div>
-                <dt>{t('Scholarship')}</dt>
-                <dd>
-                  {student.scholarship.applied
-                    ? t('Applied. Submitted: {list}', { list: done(student.scholarship.submitted) })
-                    : t('Not applied')}
-                </dd>
-              </div>
+              {details.map(({ name, icon, value }) => (
+                <div key={name}>
+                  <Icon name={icon} />
+                  <dt>{name}</dt>
+                  <dd>{value}</dd>
+                </div>
+              ))}
             </dl>
             <p className="promise">{t('Fixed rules compare these details with each notice. We never send them to the AI.')}</p>
           </section>

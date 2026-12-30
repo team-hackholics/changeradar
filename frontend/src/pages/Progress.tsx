@@ -9,6 +9,8 @@ import {
   type Revision,
   type StudentProgress,
 } from '../api'
+import { CardHead, Note } from '../cards'
+import { Avatar, Icon, type IconName } from '../icons'
 import { showValue } from '../show'
 import './notices.css'
 import './progress.css'
@@ -19,6 +21,13 @@ const stateNames: Record<StudentProgress['state'], string> = {
   waiting: 'Waiting for you',
   finished: 'Finished',
   nothing: 'Nothing to do',
+}
+
+const stateIcons: Record<'stuck' | 'todo' | 'waiting' | 'finished', IconName> = {
+  stuck: 'alert',
+  todo: 'tasks',
+  waiting: 'clock',
+  finished: 'check',
 }
 
 const taskNames: Record<StudentProgress['tasks'][number]['status'], string> = {
@@ -100,7 +109,10 @@ export default function Progress() {
 
       {demo && (
         <p className="demo-date">
-          <strong>Demo date:</strong> {showValue('deadline', now)}. This is not today’s real date.
+          <Icon name="calendar" />
+          <span>
+            <strong>Demo date:</strong> {showValue('deadline', now)}. This is not today’s real date.
+          </span>
         </p>
       )}
       {revision.status === 'archived' && (
@@ -109,27 +121,34 @@ export default function Progress() {
         </p>
       )}
       {revision.status === 'draft' && (
-        <p>
-          This notice is a draft, so students cannot see it yet. Publish it on the <Link to="/changes">Changes page</Link>.
-        </p>
+        <Note icon="info">
+          <p>
+            This notice is a draft, so students cannot see it yet. Publish it on the <Link to="/changes">Changes page</Link>.
+          </p>
+        </Note>
       )}
 
       <dl className="counts" aria-live="polite">
         {(['stuck', 'todo', 'waiting', 'finished'] as const).map((state) => (
           <div key={state} className={state}>
             <dt>{stateNames[state]}</dt>
-            <dd>{count(state)}</dd>
+            <dd>
+              <Icon name={stateIcons[state]} />
+              {count(state)}
+            </dd>
           </div>
         ))}
       </dl>
 
       <div className="actions">
         {revision.status === 'published' && (
-          <button type="button" className="refresh main" disabled={busy} onClick={remind}>
+          <button type="button" disabled={busy} onClick={remind}>
+            <Icon name="megaphone" />
             Run reminders now
           </button>
         )}
         <button type="button" className="refresh" disabled={busy} onClick={checkAgain}>
+          <Icon name="refresh" />
           {busy ? 'Checking…' : 'Check again'}
         </button>
       </div>
@@ -137,9 +156,12 @@ export default function Progress() {
       {error && <p role="alert">{error}</p>}
 
       {students.map((student) => (
-        <section className="change" key={student.id}>
+        <section className="change person" key={student.id}>
           <header>
-            <h3>{student.name}</h3>
+            <div className="card-title">
+              <Avatar name={student.name} />
+              <h3>{student.name}</h3>
+            </div>
             <span className={`status ${student.state}`}>{stateNames[student.state]}</span>
           </header>
 
@@ -180,7 +202,7 @@ export default function Progress() {
 
       {revision.log && (
         <section className="change activity">
-          <h2>Activity</h2>
+          <CardHead icon="clock" title="Activity" />
           {demo && <p>These are the real times, not the demo date.</p>}
           <ol>
             {[...revision.log].reverse().map((entry, index) => (

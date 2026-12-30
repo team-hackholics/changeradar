@@ -7,6 +7,8 @@ import {
   type StudentLogin,
   uploadStudentList,
 } from '../api'
+import { Note } from '../cards'
+import { Avatar, Icon, Tile } from '../icons'
 import './notices.css'
 import './questions.css'
 import './students.css'
@@ -67,26 +69,32 @@ export default function Students() {
   return (
     <>
       <h1>Students</h1>
-      <p>
-        Add students from a CSV file. <strong>Use made-up students only:</strong> anyone can open this demo as the
-        office.
+      <p>Add students from a CSV file.</p>
+      <p className="demo-date">
+        <Icon name="alert" />
+        <span>
+          <strong>Use made-up students only:</strong> anyone can open this demo as the office.
+        </span>
       </p>
 
-      <form className="question" onSubmit={upload}>
-        <label>
-          <span className="ask">Student list (CSV)</span>
-          <input type="file" name="file" accept=".csv,text/csv" required disabled={busy} />
-        </label>
-        <div className="buttons">
+      <form className="change student-list" onSubmit={upload}>
+        <label htmlFor="list">Student list (CSV)</label>
+        <div>
+          <span className="file-box">
+            <Tile name="people" />
+            <input id="list" type="file" name="file" accept=".csv,text/csv" required disabled={busy} />
+          </span>
           <button type="submit" disabled={busy}>
+            <Icon name="upload" />
             {busy ? 'Working…' : 'Upload list'}
           </button>
         </div>
+        <a className="with-icon" href="/students-example.csv" download>
+          <Icon name="download" />
+          Download an example file
+        </a>
         <p>
-          <a href="/students-example.csv" download>
-            Download an example file
-          </a>
-          . Columns: id, name, branch, cgpa, applied, family_income, and if you have them submitted, subjects,
+          Columns: id, name, branch, cgpa, applied, family_income, and if you have them submitted, subjects,
           scholarship_applied, scholarship_submitted, email and phone. Use a semicolon between two items in one cell.
         </p>
       </form>
@@ -94,8 +102,8 @@ export default function Students() {
       {message.text && <p role={message.failed ? 'alert' : 'status'}>{message.text}</p>}
 
       {logins.length > 0 && (
-        <section className="note">
-          <h2>New passwords</h2>
+        <Note icon="key">
+          <h3>New passwords</h3>
           <p>Give each student theirs now. They are not shown again after you leave this page.</p>
           <div className="students-table">
             <table>
@@ -120,9 +128,10 @@ export default function Students() {
             </table>
           </div>
           <button type="button" className="second" onClick={() => download(logins)}>
+            <Icon name="download" />
             Download these logins
           </button>
-        </section>
+        </Note>
       )}
 
       {list && (
@@ -153,7 +162,12 @@ export default function Students() {
                 {list.students.map((student) => (
                   <tr key={student.id}>
                     <td>{student.id}</td>
-                    <td>{student.name}</td>
+                    <td>
+                      <span className="with-icon">
+                        <Avatar name={student.name} />
+                        {student.name}
+                      </span>
+                    </td>
                     <td>{student.branch}</td>
                     <td>{student.email || '–'}</td>
                     <td>{student.phone || '–'}</td>
@@ -168,6 +182,7 @@ export default function Students() {
                           })
                         }
                       >
+                        <Icon name="key" />
                         New password<span className="hidden"> for {student.name}</span>
                       </button>
                     </td>
@@ -184,6 +199,7 @@ export default function Students() {
                 <div className="buttons">
                   <button
                     type="button"
+                    className="danger"
                     disabled={busy}
                     onClick={() =>
                       change(async () => {
@@ -201,7 +217,8 @@ export default function Students() {
                 </div>
               </>
             ) : (
-              <button type="button" className="second" disabled={busy} onClick={() => setAsking(true)}>
+              <button type="button" className="danger" disabled={busy} onClick={() => setAsking(true)}>
+                <Icon name="trash" />
                 Remove uploaded students
               </button>
             )}
