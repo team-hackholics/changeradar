@@ -12,6 +12,7 @@ import reminders
 import store
 import upload
 import watch
+from extra_rules import for_students
 from rules import join_words
 
 PROFILE = ["name", "branch", "cgpa", "applied", "submitted", "subjects", "scholarship"]  # Never the family income.
@@ -181,7 +182,7 @@ def _ask(revision: dict) -> dict:
     waiting = _open_questions(revision)
     if waiting:
         fields = {change["id"]: change["field"] for change in revision["changes"]}
-        names = [activity.FIELDS.get(fields[question["change_id"]], fields[question["change_id"]]) for question in waiting]
+        names = [activity.field_name(fields[question["change_id"]]) for question in waiting]
         return _step("Ask", "you", f"Not sure about the {join_words(names)}. It asks you instead of guessing.")
     if revision["questions"]:
         answers = activity.count(revision["questions"], "answer")
@@ -261,8 +262,8 @@ def _student_notice(revision: dict, student_id: str) -> dict:
         "changes": [
             {
                 "field": change["field"],
-                "old": change["old"]["value"],
-                "new": change["new"]["value"] if change["resolved_value"] is None else change["resolved_value"],
+                "old": for_students(change["old"]["value"]),
+                "new": for_students(change["new"]["value"] if change["resolved_value"] is None else change["resolved_value"]),
             }
             for change in revision["changes"]
         ],

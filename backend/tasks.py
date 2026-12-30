@@ -3,6 +3,7 @@
 No AI is used here. A task stays hidden until the office approves every change it needs.
 """
 
+import extra_rules
 from questions import NotAllowed, show_value
 from rules import (
     NOTICE_TYPES,  # noqa: F401  (upload.py reads it: we can write tasks for the same types that rules.py knows)
@@ -143,6 +144,8 @@ def _documents_task(revision: dict, student: dict, outcome: str) -> dict | None:
         rule, value = LIMITS.get(field), new_value(revision, field)
         if field == "branches":
             sentences = [f"{student['branch']} students can now apply."]
+        elif extra_rules.is_extra(field):
+            sentences = [f"The rule “{extra_rules.quote(revision, field)}” does not stop you any more, so you can apply."]
         elif value is None:
             sentences = [f"There is no {rule} any more, so you can apply."]
         else:
@@ -150,6 +153,8 @@ def _documents_task(revision: dict, student: dict, outcome: str) -> dict | None:
         source = find_change(revision, field)
         if student["applied"]:  # Removed by an earlier version, and now back in.
             missing = [item for item in needed if item not in student["submitted"]]
+            if extra_rules.is_extra(field):
+                rule = f"rule “{extra_rules.quote(revision, field)}”"
             back = f"The {rule or 'list of branches'} has changed again, so your application counts."
             time = revision["unchanged"].get("reporting_time")
             if time:
@@ -286,6 +291,11 @@ def _not_eligible_task(revision: dict, student: dict) -> dict | None:
     for field in stopped_by:
         if field == "branches":
             sentences.append(f"{student['branch']} is not included in the revised notice.")
+        elif extra_rules.is_extra(field):
+            named = "not_met" in new_value(revision, field)
+            why = f"{who_decides(revision).capitalize()} confirmed that you do not meet this." if named else "By the college’s records, you do not meet this."
+            # A student can have two placement notices open, so say which one this is about.
+            sentences.append(f"The notice “{revision['title']}” says “{extra_rules.quote(revision, field)}”. {why}")
         elif field == "max_income":
             limit = show_value(field, new_value(revision, field))
             sentences.append(f"The family income limit is now {limit}, and yours is above it.")

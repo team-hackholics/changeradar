@@ -6,6 +6,7 @@ Times are always real, even when DEMO_NOW is set. Call `add` before you save the
 
 from datetime import datetime
 
+import extra_rules
 import store
 from progress import INDIA
 from questions import show_value
@@ -23,6 +24,10 @@ FIELDS = {
     "exam_time": "exam time",
     "hall": "hall",
 }
+
+
+def field_name(field: str) -> str:
+    return extra_rules.label(field) if extra_rules.is_extra(field) else FIELDS.get(field, field)
 
 
 def add(revision: dict, who: str, what: str) -> None:
@@ -59,7 +64,7 @@ def approved(revision: dict, before: set[str]) -> None:
     """`before` are the changes that were already approved, so nothing is written twice."""
     new = [change for change in revision["changes"] if change["status"] == "approved" and change["id"] not in before]
     if new:
-        add(revision, office(revision), "Approved: " + ", ".join(FIELDS.get(change["field"], change["field"]) for change in new))
+        add(revision, office(revision), "Approved: " + ", ".join(field_name(change["field"]) for change in new))
 
 
 def answered(revision: dict, question: dict) -> None:

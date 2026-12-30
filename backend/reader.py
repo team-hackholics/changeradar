@@ -1,4 +1,4 @@
-"""Reads a notice PDF and returns its five fields, each with its source line.
+"""Reads a notice PDF and returns its five fields and any other rules, each with its source line.
 
 The AI only reads. Code then checks every source line is really in the PDF,
 and checks every value has the right shape. Anything doubtful is marked vague.
@@ -11,6 +11,7 @@ from datetime import date, datetime, timedelta, timezone
 import pymupdf
 
 import ai
+import extra_rules
 import in_line
 import scan
 
@@ -51,7 +52,8 @@ Return exactly this shape:
 {"notice_type": "placement", "scholarship", "exam" or null,
  "notice_date": "YYYY-MM-DD" or null,
  "title": "...",
- "fields": {"<field>": {"value": ..., "page": 1, "quote": "...", "vague": false}, ...}}
+ "fields": {"<field>": {"value": ..., "page": 1, "quote": "...", "vague": false}, ...},
+ "other_rules": [{"fact": "..." or null, "value": ... or null, "quote": "..."}]}
 
 Return only the fields of that notice type:
 - placement: deadline, documents, branches, min_cgpa, reporting_time
@@ -76,6 +78,16 @@ Rules:
 - If the line is unclear (for example "in the morning" or "soon"), set "value": null and "vague": true.
 - Do the same if a date has no time, if an income is not for a year, or if there is more than one subject, exam time or hall.
 - If the notice says nothing about a field, set that field to null.
+
+other_rules are for placement and scholarship notices only. List every other condition that a student must meet to be allowed to apply:
+- Leave out what is already in a field above: branches, CGPA, income, documents, deadline and times.
+- Leave out wishes ("preferred"), advice, and anything that is not about who may apply. Most notices have none: then return [].
+- quote: the whole line or sentence, word for word.
+- fact and value, only if the condition is exactly one of these. Otherwise set both to null:
+  - "active_backlogs": the highest number allowed. "No active backlogs" is 0.
+  - "study_year": the only year allowed. "Final year" is 4.
+  - "class_10" or "class_12": the lowest percentage allowed, such as 60.
+- One line can hold two conditions. Then list it twice, with the same quote.
 
 The notice:
 """
@@ -225,12 +237,15 @@ def extract(notice: Notice, use_cache: bool = True) -> dict:
         notice_date = None
     notice_type = answer.get("notice_type") if answer.get("notice_type") in FIELDS else None
     title = _squash(str(answer.get("title") or ""))[:100]
+    fields = {field: check_field(field, found.get(field), notice, notice_date) for field in FIELDS.get(notice_type, [])}
+    if notice_type in ("placement", "scholarship"):  # Nobody applies for an exam.
+        fields |= extra_rules.from_answer(answer.get("other_rules"), notice, find_page)
     return {
         "notice_type": notice_type,
         "notice_date": notice_date and notice_date.isoformat(),
         # Like every other line, the title must really be in the PDF.
         "title": title if find_page(title, pages) else None,
-        "fields": {field: check_field(field, found.get(field), notice, notice_date) for field in FIELDS.get(notice_type, [])},
+        "fields": fields,
         "scanned": notice.scanned,
         "provider": answer.get("_provider"),
     }
