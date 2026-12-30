@@ -20,6 +20,7 @@ import ai  # noqa: E402
 import ask  # noqa: E402
 import auth  # noqa: E402
 import home as home_pages  # noqa: E402
+import messages  # noqa: E402
 import noticeboard  # noqa: E402
 import office_routes  # noqa: E402
 import preview  # noqa: E402
@@ -33,9 +34,10 @@ import watch  # noqa: E402
 
 @asynccontextmanager
 async def _start(_: FastAPI):
-    """The agent looks at the notice page and the deadlines in the background for as long as the app runs."""
+    """The agent watches the notice page and the deadlines, and sends emails, for as long as the app runs."""
     threading.Thread(target=watch.run_forever, daemon=True).start()
     threading.Thread(target=reminders.run_forever, daemon=True).start()
+    threading.Thread(target=messages.run_forever, daemon=True).start()
     yield
 
 
@@ -47,6 +49,16 @@ app = FastAPI(title="ChangeRadar", lifespan=_start, dependencies=[Depends(auth.c
 allowed = ["http://localhost:5173"]
 allowed += [url.strip().rstrip("/") for url in os.getenv("FRONTEND_URLS", "").split(",") if url.strip()]
 app.add_middleware(CORSMiddleware, allow_origins=allowed, allow_methods=["*"], allow_headers=["*"])
+
+
+@app.middleware("http")
+async def _tell_the_emails(request, call_next):
+    """After a click that may have saved something, look at once if a student must get an email."""
+    response = await call_next(request)
+    if request.method == "POST" and response.status_code < 400:
+        messages.wake()
+    return response
+
 
 app.include_router(auth.router)
 app.include_router(office_routes.router)

@@ -351,6 +351,18 @@ It is saved in `reports` in the revision, which is missing until the first repor
 - A report or an answer never changes an outcome or a task.
 - `yours` never has the family income, only "Within the limit" or "Above the limit".
 
+## Emails
+
+`messages.py` sends them with Brevo, in the background. They are off until `BREVO_API_KEY`, `EMAIL_FROM` and `STUDENT_EMAILS` are set.
+
+- A student gets one email about a notice once every change in it is approved, one for each reminder, and one when a task is no longer needed.
+- Only the addresses in `STUDENT_EMAILS` get one, never an address that somebody typed or uploaded in the app. Anyone can log in to the demo, so without this rule a stranger could send emails to anybody.
+- At most 60 emails in 24 hours.
+- An email has the title, deadline and source line of each task. It never has `detail` or `reason`, because the marks can be in there.
+- Notices that a student uploaded are left out, and so are notices with nothing new since yesterday.
+
+They are saved in `messages` in the revision, which is missing until the first one: `student_id`, `kind` (`new`, `reminder` or `off`), `tasks`, `at`, `tries` and `status`: `sending`, `sent`, `later` (tried again, 3 times at most) or `failed`. The address is never saved.
+
 ## What should happen in the demo
 
 | Step | Expected result |
