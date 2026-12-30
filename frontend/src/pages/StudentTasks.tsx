@@ -19,6 +19,12 @@ function TaskCard({ task, busy, error, onDone }: CardProps) {
           Due: <strong>{showValue('deadline', task.due)}</strong>
         </p>
       )}
+      {task.reminded_at && task.status === 'todo' && (
+        <p className="reminder">
+          <strong>Reminder from the office:</strong> you have not finished this yet.{' '}
+          <small>Sent {showValue('deadline', task.reminded_at)}</small>
+        </p>
+      )}
       <p>{task.detail}</p>
       {task.quote && (
         <div className="side">

@@ -17,6 +17,7 @@ import ai  # noqa: E402
 import office_routes  # noqa: E402
 import preview  # noqa: E402
 import progress  # noqa: E402
+import reminders  # noqa: E402
 import store  # noqa: E402
 import upload  # noqa: E402
 
@@ -63,6 +64,14 @@ def get_revision(revision_id: str):
 def get_progress(revision_id: str):
     try:
         return progress.progress(revision_id)
+    except KeyError:
+        raise HTTPException(404, "We could not find that notice.")
+
+
+@app.post("/api/revisions/{revision_id}/reminders")
+def run_reminders(revision_id: str):
+    try:
+        return reminders.run(revision_id)
     except KeyError:
         raise HTTPException(404, "We could not find that notice.")
 

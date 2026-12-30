@@ -44,6 +44,7 @@ export type Task = {
   due: string | null
   page: number | null
   quote: string
+  reminded_at?: string // When the office last sent a reminder.
 }
 
 export type Student = { id: string; name: string }
@@ -73,6 +74,7 @@ export type StudentProgress = Student & {
     due: string | null
     stuck: boolean
     time_left: string | null
+    reminded_at: string | null
   }[]
 }
 
@@ -110,6 +112,11 @@ export function getRevision(id: string): Promise<Revision> {
 
 export function getProgress(id: string): Promise<Progress> {
   return call(`/api/revisions/${encodeURIComponent(id)}/progress`)
+}
+
+// Reminds every stuck student in the app. `already` were reminded in the last 24 hours.
+export function runReminders(id: string): Promise<{ sent: { student: string; title: string }[]; already: number }> {
+  return call(`/api/revisions/${encodeURIComponent(id)}/reminders`, { method: 'POST' })
 }
 
 export function getStudents(): Promise<Student[]> {

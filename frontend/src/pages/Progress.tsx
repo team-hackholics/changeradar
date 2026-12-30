@@ -4,6 +4,7 @@ import {
   currentRevisionId,
   getProgress,
   getRevision,
+  runReminders,
   type Progress as ProgressData,
   type Revision,
   type StudentProgress,
@@ -32,6 +33,7 @@ export default function Progress() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(true)
   const [checks, setChecks] = useState(0)
+  const [reminded, setReminded] = useState('')
 
   // Runs when the page opens, and again after each click on "Check again".
   // Both calls start together, and the page is drawn once both have answered.
@@ -50,6 +52,22 @@ export default function Progress() {
   function checkAgain() {
     setBusy(true)
     setChecks(checks + 1)
+  }
+
+  async function remind() {
+    setBusy(true)
+    setReminded('')
+    try {
+      const { sent, already } = await runReminders(currentRevisionId())
+      const names = [...new Set(sent.map((item) => item.student))].join(', ')
+      if (names) setReminded(`Reminded ${names}. They see it on their tasks page.`)
+      else if (already) setReminded('Everyone who is stuck was already reminded in the last 24 hours.')
+      else setReminded('Nobody is stuck, so no reminder was needed.')
+      checkAgain()
+    } catch (problem) {
+      setError((problem as Error).message)
+      setBusy(false)
+    }
   }
 
   if (!revision || !progress) {
@@ -100,9 +118,17 @@ export default function Progress() {
         ))}
       </dl>
 
-      <button type="button" className="refresh" disabled={busy} onClick={checkAgain}>
-        {busy ? 'Checking…' : 'Check again'}
-      </button>
+      <div className="actions">
+        {revision.status === 'published' && (
+          <button type="button" className="refresh main" disabled={busy} onClick={remind}>
+            Run reminders now
+          </button>
+        )}
+        <button type="button" className="refresh" disabled={busy} onClick={checkAgain}>
+          {busy ? 'Checking…' : 'Check again'}
+        </button>
+      </div>
+      <p aria-live="polite">{reminded}</p>
       {error && <p role="alert">{error}</p>}
 
       {students.map((student) => (
@@ -127,6 +153,9 @@ export default function Progress() {
                     {task.time_left && `, ${task.time_left}`}
                   </span>
                   {task.due && task.status !== 'done' && <small>Deadline: {showValue('deadline', task.due)}</small>}
+                  {task.reminded_at && task.status === 'todo' && (
+                    <small>Reminded: {showValue('deadline', task.reminded_at)}</small>
+                  )}
                 </li>
               ))}
             </ul>
