@@ -44,6 +44,8 @@ def _describe(name: str, found: dict) -> dict:
     notice = {"file_name": name, "notice_date": found["notice_date"]}
     if found["scanned"]:
         notice["scanned"] = True  # The pages remind the office to check it against the PDF.
+    if found["provider"] == "backup":
+        notice["saved_reading"] = True  # The pages say that the AI did not read it this time.
     return notice
 
 

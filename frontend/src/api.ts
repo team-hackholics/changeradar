@@ -48,7 +48,7 @@ export type Task = {
 
 export type Student = { id: string; name: string }
 
-type Notice = { file_name: string; notice_date: string; scanned?: boolean }
+type Notice = { file_name: string; notice_date: string; scanned?: boolean; saved_reading?: boolean }
 
 export type Revision = {
   id: string
