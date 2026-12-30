@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 import ai
 import main
 import store
+import upload
 
 client = TestClient(main.app)
 V1, V2, V3 = ((store.SAMPLES / f"notice_v{number}.pdf").read_bytes() for number in (1, 2, 3))
@@ -109,6 +110,12 @@ def test_the_office_needs_more_documents_than_the_student_confirmed():
     assert work("asha") == [(MARKSHEET, "todo")]
 
 
+def test_an_exam_notice_has_no_documents():
+    """Found by Srushti: approving an exam that a student had uploaded too must not crash."""
+    exam = {"notice_type": "exam", "fields": {}, "changes": [], "unchanged": {}, "tasks": []}
+    assert upload._is_finished({"kind": "info", "title": "The exam is in Hall B"}, exam, exam) is False
+
+
 # 2. The office added the notice as a newer version, and a student uploads the same two notices.
 
 
@@ -157,8 +164,6 @@ def test_a_second_newer_version_is_refused_before_the_ai_is_asked(monkeypatch, d
 def test_two_uploads_at_the_same_moment(monkeypatch):
     first = office()
     approve(first)
-    import upload
-
     read = upload._read
 
     def slow(name, data):

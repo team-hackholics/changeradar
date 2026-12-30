@@ -184,10 +184,12 @@ def count_own_work(revision: dict) -> bool:
 
 def _is_finished(task: dict, revision: dict, own: dict) -> bool:
     """The office may have confirmed more documents than the student did. Then there is still work to do."""
+    if task["kind"] != "action":  # Only news, and an exam notice has no documents at all.
+        return False
     if not set(new_value(revision, "documents") or []) <= set(new_value(own, "documents") or []):
         return False
     return any(
-        done["kind"] == task["kind"] == "action" and done["status"] == "done" and done["title"] == task["title"]
+        done["kind"] == "action" and done["status"] == "done" and done["title"] == task["title"]
         for done in own["tasks"]
     )
 
