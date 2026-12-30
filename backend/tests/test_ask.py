@@ -10,6 +10,7 @@ import ask
 import main
 import store
 from test_home import approve, finish, mine, setup, upload  # noqa: F401  (setup is used by every test)
+from test_third_version import LATER, next_version
 
 client = TestClient(main.app)
 
@@ -103,6 +104,35 @@ def test_finishing_needs_the_students_click(ai_says):
     assert mine("asha")["tasks"][0]["status"] == "todo"
     assert client.post(f"/api/tasks/{block['id']}/done").status_code == 200
     assert question("I uploaded my marksheet")["blocks"] == [{"kind": "nothing", "notice": "Campus placement drive"}]
+
+
+def test_a_task_from_an_earlier_version_is_still_found(ai_says):
+    first = upload()
+    finish(first)
+    second = next_version(store.load(first["id"]), 2, reporting_time="11:00")
+    approve(second)  # The marksheet did not change, so its task stays in the first version.
+    ai_says(look("finish"))
+    reply = question("I uploaded my marksheet")
+    assert reply["lookups"][0]["notice"] == "Campus placement drive"
+    assert [(block["kind"], block.get("id")) for block in reply["blocks"]] == [("task", "rev1:asha:c_documents")]
+
+
+def test_a_newer_version_that_is_only_partly_approved(ai_says):
+    first = upload()
+    finish(first)
+    second = next_version(store.load(first["id"]), 2, deadline=LATER, reporting_time="11:00")
+    approve(second, "c_deadline")  # The student still sees the first version, but already has the newer task.
+    open_tasks = [task["id"] for task in mine("asha")["tasks"] if task["kind"] == "action" and task["status"] == "todo"]
+    assert open_tasks and all(task.startswith("rev2:") for task in open_tasks)
+    ai_says(look("tasks"))
+    assert [block.get("id") for block in question("What do I have to do?")["blocks"]] == open_tasks
+
+
+def test_tasks_of_another_notice_are_left_out(ai_says):
+    finish(upload())
+    finish(upload("scholarship"))
+    ai_says(look("tasks", "n1"))  # The newest one, so the scholarship.
+    assert {block["notice"] for block in question("What must I do for the scholarship?")["blocks"]} == {"Merit scholarship 2027"}
 
 
 @pytest.mark.parametrize(

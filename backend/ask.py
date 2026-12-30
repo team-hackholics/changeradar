@@ -174,9 +174,18 @@ def _tasks(page: dict, revision: dict | None, finish: bool) -> list[dict]:
     open_tasks = [
         task
         for task in page["tasks"]
-        if task["kind"] == "action" and task["status"] == "todo" and (not revision or task["id"].startswith(f"{revision['id']}:"))
+        if task["kind"] == "action" and task["status"] == "todo" and (not revision or _same_notice(task, revision))
     ]
     if not open_tasks:
         return [{"kind": "nothing", "notice": revision["title"] if revision else None}]
     keep = ("id", "title", "notice", "due", "time_left", "quote")
     return [{"kind": "task", "can_finish": finish, **{key: task[key] for key in keep}} for task in open_tasks]
+
+
+def _same_notice(task: dict, revision: dict) -> bool:
+    """The task can be from an earlier version that is still open, or from a newer one that is not fully approved yet."""
+    source = store.load(task["id"].split(":")[0])
+    return any(
+        first["id"] in {version["id"] for version in progress.published_versions(second)}
+        for first, second in ((source, revision), (revision, source))
+    )
