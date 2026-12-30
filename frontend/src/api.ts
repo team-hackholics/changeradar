@@ -4,15 +4,44 @@
 const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/+$/, '')
 
 // Only the parts we show so far. The full list is in DATA_FORMAT.md.
+export type Side = {
+  value: string | number | string[] | null
+  page: number | null
+  quote: string
+}
+
+export type Change = {
+  id: string
+  field: string
+  vague: boolean
+  resolved_value: Side['value']
+  status: 'clear' | 'needs_answer' | 'approved'
+  old: Side
+  new: Side
+}
+
+type Notice = { file_name: string; notice_date: string }
+
 export type Revision = {
   id: string
   title: string
+  old_notice: Notice
+  new_notice: Notice
+  changes: Change[]
 }
 
-export async function getRevision(id: string): Promise<Revision> {
+// The notice we are working on, so every page opens the same one. rev1 is the sample.
+const OPEN_KEY = 'changeradar.revision'
+
+export function currentRevisionId(): string {
+  return localStorage.getItem(OPEN_KEY) ?? 'rev1'
+}
+
+// Calls the backend, and turns every problem into a message we can show.
+async function call<T>(path: string, options?: RequestInit): Promise<T> {
   let response: Response
   try {
-    response = await fetch(`${API_URL}/api/revisions/${encodeURIComponent(id)}`)
+    response = await fetch(`${API_URL}${path}`, options)
   } catch {
     // fetch only fails like this when no answer came back at all.
     throw new Error('We could not reach the backend.')
@@ -24,4 +53,17 @@ export async function getRevision(id: string): Promise<Revision> {
     throw new Error(typeof body?.detail === 'string' ? body.detail : 'Something went wrong.')
   }
   return response.json()
+}
+
+export function getRevision(id: string): Promise<Revision> {
+  return call(`/api/revisions/${encodeURIComponent(id)}`)
+}
+
+export async function uploadNotices(oldFile: File, newFile: File): Promise<Revision> {
+  const form = new FormData()
+  form.append('old_file', oldFile)
+  form.append('new_file', newFile)
+  const revision = await call<Revision>('/api/revisions', { method: 'POST', body: form })
+  localStorage.setItem(OPEN_KEY, revision.id)
+  return revision
 }

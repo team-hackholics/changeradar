@@ -7,11 +7,6 @@ import store
 client = TestClient(main.app)
 
 
-@pytest.fixture(autouse=True)
-def separate_data(tmp_path, monkeypatch):
-    monkeypatch.setattr(store, "DATA", tmp_path / "data")
-
-
 def test_returns_the_sample_revision():
     answer = client.get("/api/revisions/rev1")
     assert answer.status_code == 200
