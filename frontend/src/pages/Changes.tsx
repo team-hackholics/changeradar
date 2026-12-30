@@ -1,45 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { type Change, currentRevisionId, getRevision, type Revision, type Side } from '../api'
+import { currentRevisionId, getRevision, type Revision, type Side } from '../api'
+import { showField, showValue, statusNames } from '../show'
 import DraftEffect from './DraftEffect'
 import './notices.css'
-
-const names: Record<string, string> = {
-  deadline: 'Deadline',
-  documents: 'Documents',
-  branches: 'Branches',
-  min_cgpa: 'Minimum CGPA',
-  reporting_time: 'Reporting time',
-  max_income: 'Family income limit',
-  subject: 'Subject',
-  exam_time: 'Exam time',
-  hall: 'Hall',
-}
-
-const statuses: Record<Change['status'], string> = {
-  clear: 'Ready to approve',
-  needs_answer: 'Needs an answer',
-  approved: 'Approved',
-}
 
 const india = { timeZone: 'Asia/Kolkata' } as const
 
 function showDate(date: string) {
   return new Date(`${date}T00:00:00+05:30`).toLocaleDateString('en-IN', { ...india, dateStyle: 'long' })
-}
-
-function showValue(field: string, value: Side['value']) {
-  if (value === null) return 'Not clear'
-  if (Array.isArray(value)) return value.join(', ')
-  if (field === 'deadline' || field === 'exam_time') {
-    return new Date(value).toLocaleString('en-IN', { ...india, dateStyle: 'long', timeStyle: 'short' })
-  }
-  if (field === 'reporting_time') {
-    return new Date(`2000-01-01T${value}:00+05:30`).toLocaleTimeString('en-IN', { ...india, timeStyle: 'short' })
-  }
-  if (field === 'max_income') return `₹${Number(value).toLocaleString('en-IN')} a year`
-  if (field === 'min_cgpa') return Number(value).toFixed(1)
-  return String(value)
 }
 
 function NoticeSide({ label, field, side }: { label: string; field: string; side: Side }) {
@@ -110,8 +79,8 @@ export default function Changes() {
       {revision.changes.map((change) => (
         <section className="change" key={change.id}>
           <header>
-            <h3>{names[change.field] ?? change.field}</h3>
-            <span className={`status ${change.status}`}>{statuses[change.status]}</span>
+            <h3>{showField(change.field)}</h3>
+            <span className={`status ${change.status}`}>{statusNames[change.status]}</span>
           </header>
           <div className="sides">
             <NoticeSide label="Before" field={change.field} side={change.old} />
