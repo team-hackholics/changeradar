@@ -18,6 +18,16 @@
   width: 100%;
 }
 
+.question .earlier {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 12px 14px;
+  border-left: 4px solid #0f766e;
+  border-radius: 10px;
+  background: rgb(15 118 110 / 8%);
+}
+
 .question .worded {
   color: #5b6780;
   font-size: 13px;

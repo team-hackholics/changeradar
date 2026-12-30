@@ -27,6 +27,7 @@ export type Question = {
   answer: string | number | null
   text: string
   fixed_text?: string // The question as the rules wrote it. `text` differs when the AI reworded it.
+  earlier?: { answer: string | number; from: string } // What the office answered for the same line before.
 }
 
 export type Outcome = {

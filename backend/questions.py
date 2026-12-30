@@ -42,6 +42,11 @@ FIELDS = {
 }
 
 
+# Answers worth showing again. Not yes or no, which decides who can apply, and not dates:
+# "by Friday" is another day each time.
+REMEMBERED = ("time", "number", "text")
+
+
 class BadAnswer(Exception):
     """The office can fix this by typing a different answer."""
 
@@ -71,6 +76,7 @@ def add_questions(revision: dict, students: list[dict]) -> dict:
         if change["status"] != "approved" or is_new:
             waiting = any(question["answer"] is None for question in questions)
             change["status"] = "needs_answer" if waiting else "clear"
+    _show_earlier_answers(revision)
     wording.later(revision)
     return revision
 
@@ -79,6 +85,40 @@ def _keep_wording(question: dict, before: dict | None) -> None:
     """The AI's words stay, as long as the fixed question under them is still the same."""
     if before and before.get("fixed_text") == question["text"]:
         question["fixed_text"], question["text"] = question["text"], before["text"]
+
+
+def _show_earlier_answers(revision: dict) -> None:
+    """For the same unclear line, add what the office answered last time. The office still has to choose it."""
+    if revision.get("owner"):
+        return  # A student uploaded this one, and the student answers its questions.
+    asked = [q for q in revision["questions"] if q["answer"] is None and q["answer_type"] in REMEMBERED]
+    if not asked:
+        return
+    earlier = _office_answers(revision["id"])
+    changes = {change["id"]: change for change in revision["changes"]}
+    for question in asked:
+        if found := earlier.get(_same_line(revision, changes[question["change_id"]])):
+            question["earlier"] = found
+
+
+def _office_answers(revision_id: str) -> dict:
+    """Every answer the office gave and then approved, by the unclear line. A newer answer wins."""
+    found = {}
+    others = [item for item in store.load_all() if item["id"] != revision_id and not item.get("owner")]
+    for other in sorted(others, key=lambda item: int(item["id"].removeprefix("rev"))):
+        approved = {change["id"]: change for change in other["changes"] if change["status"] == "approved"}
+        for question in other["questions"]:
+            change = approved.get(question["change_id"])
+            if change and question["answer"] is not None and question["answer_type"] in REMEMBERED:
+                if line := _same_line(other, change):
+                    found[line] = {"answer": question["answer"], "from": other["title"]}
+    return found
+
+
+def _same_line(revision: dict, change: dict) -> tuple[str, str, str] | None:
+    """Two questions are about the same thing when the notice type, the field and the words all match."""
+    words = " ".join((change["new"]["quote"] or "").lower().split()).strip(" .,;:!")
+    return (notice_type(revision), change["field"], words) if words else None
 
 
 def _questions_for(revision: dict, change: dict, students: list[dict]) -> list[dict]:
