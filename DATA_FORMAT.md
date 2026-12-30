@@ -132,7 +132,7 @@ Answering **all** of its questions makes it `clear`. Only the office can make it
 **Where the answer is saved:** always in the question's `answer`. For every type except `yes_no`, the code also converts it and saves it in the change's `resolved_value`.
 A `yes_no` answer does not change any value. `"yes"` means the new rule also applies to students who have already applied, or that it is the same exam.
 
-**AI wording.** After a notice is saved, `wording.py` asks the AI, in the background, to put the typed questions in plainer English. Only the question goes to the AI, with every value and quoted line swapped for a mark such as `{0}`, so the AI cannot change them. A rewrite that adds a number, drops a mark or changes a "not" is thrown away. The `yes_no` questions are never reworded, because they decide who can still apply.
+**AI wording.** After a notice is saved, `wording.py` asks the AI, in the background, to put the explanation in the typed questions in plainer English. The last sentence, the question itself, is never sent or reworded, because words like "in rupees a year" decide what the office types. Only the explanation goes to the AI, with every value and quoted line swapped for a mark such as `{0}`, so the AI cannot change them. A rewrite that adds a number, drops a mark or changes a "not" is thrown away. The `yes_no` questions are never reworded, because they decide who can still apply.
 
 One change can need two questions. If the CGPA line is vague, ask for the number first. If that number could remove a student who has applied, then ask the `yes_no` question.
 

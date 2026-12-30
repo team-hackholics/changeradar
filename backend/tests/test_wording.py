@@ -1,4 +1,4 @@
-"""The AI may only choose the words of a question. It never gets or changes a value."""
+"""The AI may only choose the words before a question. It never gets the question or changes a value."""
 
 import json
 
@@ -8,8 +8,9 @@ import ai
 import store
 import wording
 
-FIXED = "The first notice said 9:30 AM. The new one says “in the morning”. What time should students report?"
-GOOD = "Earlier the time was {0}, and now the notice only says {1}. At what time should students report?"
+ASKED = "What time should students report?"
+FIXED = f"The first notice said 9:30 AM. The new one says “in the morning”. {ASKED}"
+GOOD = "Earlier the time was {0}, and now the notice only says {1}."
 
 
 def revision():
@@ -40,22 +41,23 @@ def test_values_and_quotes_are_hidden_from_the_ai_and_put_back(asked):
     store.save(revision())
     wording.word("rev1")
     question, yes_no = store.load("rev1")["questions"]
-    assert question["text"] == GOOD.replace("{0}", "9:30 AM", 1).replace("{1}", "“in the morning”")
+    assert question["text"] == GOOD.replace("{0}", "9:30 AM", 1).replace("{1}", "“in the morning”") + " " + ASKED
     assert question["fixed_text"] == FIXED
     sent = asked["prompts"][0].split("Texts:")[1]
-    assert "9:30" not in sent and "morning”" not in sent
+    assert "9:30" not in sent and "morning”" not in sent and ASKED not in sent
     assert "Does it apply?" not in sent and yes_no["text"] == "Does it apply?"
 
 
 @pytest.mark.parametrize(
     "answer",
     [
-        "The notice says {1}, earlier {0}. What time?",  # The marks changed places.
-        "Earlier the time was {0}. What time should students report?",  # A line was dropped.
-        "Earlier it was {0}, now {1}. Should students report at 10:00?",  # A new number.
-        "Earlier it was not {0}, now {1}. What time?",  # A new "not".
-        "Earlier it was {0}, now {1}. Type the time.",  # Not a question.
-        "Earlier it was {0}, now {1}. See http://example.com for the time?",
+        "The notice says {1}, earlier {0}.",  # The marks changed places.
+        "Earlier the time was {0}.",  # A line was dropped.
+        "Earlier it was {0}, now {1}. Maybe 10:00.",  # A new number.
+        "Earlier it was not {0}, now {1}.",  # A new "not".
+        "Earlier it was {0}, now {1}. Is it the same?",  # A question of its own.
+        "Earlier it was {0}, now {1}",  # Not a sentence.
+        "Earlier it was {0}, now {1}. See http://example.com.",
         None,
     ],
 )
@@ -109,3 +111,15 @@ def test_the_new_words_stay_after_the_office_answers():
     question["fixed_text"], question["text"] = question["text"], "Easier words?"
     again = add_questions(saved, [])["questions"][0]
     assert again["text"] == "Easier words?" and again["fixed_text"] == question["fixed_text"]
+
+
+def test_the_question_keeps_the_words_that_say_what_to_type(asked):
+    ask = "What is the new limit, in rupees a year?"
+    saved = revision()
+    saved["questions"][0]["text"] = f"The first notice said Rs. 2,50,000 a year. The new one says “as before”. {ask}"
+    asked["answer"] = "Before, the limit was {0}. Now the notice only says {1}."
+    store.save(saved)
+    wording.word("rev1")
+    text = store.load("rev1")["questions"][0]["text"]
+    assert text == f"Before, the limit was Rs. 2,50,000 a year. Now the notice only says “as before”. {ask}"
+    assert "rupees" not in asked["prompts"][0].split("Texts:")[1]

@@ -1,7 +1,8 @@
-"""Asks the AI to put the office's questions in plainer English. The fixed question is the backup.
+"""Asks the AI to put the explanation in the office's questions in plainer English.
 
-Only the question is sent. It is made from the two notices, so nothing about any student is in it.
-The dates, values and quoted lines are hidden from the AI and put back afterwards, so it cannot change them.
+Only the part before the question is sent. The last sentence, the question itself, is never reworded, because
+words like "in rupees a year" decide what the office types. It is made from the two notices, so nothing about
+any student is in it. The dates, values and quoted lines are hidden from the AI and put back afterwards.
 The yes or no questions are never reworded, because they decide who can still apply.
 """
 
@@ -14,13 +15,13 @@ import threading
 import ai
 import store
 
-PROMPT = """You help a college office. Each text below asks them for one value that a notice does not give clearly.
+PROMPT = """You help a college office. Each text below explains why they must type a value that a notice does not give clearly.
 Rewrite each text in short, plain English that is easy to read.
 
 Rules:
 - Marks like {0} and {1} stand for values and quoted lines. Use each of them exactly once, in the same order, unchanged.
 - Do not add facts, numbers or examples. Do not guess the missing value.
-- End with the question to the office.
+- Do not ask a question. The question comes after your text.
 Return only JSON, like {"questions": {"q_deadline": "the new text"}}.
 
 Texts:
@@ -62,7 +63,8 @@ def word(revision_id: str) -> None:
             texts = {question["id"]: question["text"] for question in waiting(store.load(revision_id))}
         if not texts:
             return
-        hidden = {question_id: hide(text) for question_id, text in texts.items()}
+        parts = {question_id: split(text) for question_id, text in texts.items()}
+        hidden = {question_id: hide(explanation) for question_id, (explanation, _) in parts.items()}
         sent = {question_id: text for question_id, (text, _) in hidden.items()}
         answers = ai.ask_json(PROMPT + json.dumps(sent, ensure_ascii=False), needs="questions")["questions"]
         with store.lock:
@@ -71,10 +73,17 @@ def word(revision_id: str) -> None:
                 if question["text"] != texts.get(question["id"]):
                     continue
                 question["fixed_text"] = question["text"]
-                question["text"] = restore(answers.get(question["id"]), *hidden[question["id"]]) or question["text"]
+                if new := restore(answers.get(question["id"]), *hidden[question["id"]]):
+                    question["text"] = f"{new} {parts[question['id']][1]}"
             store.save(revision)
     except Exception as error:  # The office can always use the fixed question.
         log.warning("The questions keep their fixed wording: %s", type(error).__name__)
+
+
+def split(text: str) -> tuple[str, str]:
+    """The explanation, and the question that follows it."""
+    explanation, dot, asked = text.rpartition(". ")
+    return explanation + dot.strip(), asked
 
 
 def hide(text: str) -> tuple[str, list[str]]:
@@ -94,7 +103,8 @@ def restore(new, hidden: str, pieces: list[str]) -> str | None:
         MARK.findall(new) != marks
         or _digits(new) != _digits(hidden)  # No new numbers.
         or _negations(new) != _negations(hidden)  # "did not mention" must not become "did mention".
-        or not new.endswith("?")
+        or not new.endswith(".")
+        or "?" in new
         or len(new) > len(hidden) + 80
         or "http" in new.lower()
         or "“" in new
