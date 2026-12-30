@@ -15,6 +15,7 @@ from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 
 import ai  # noqa: E402
 import auth  # noqa: E402
+import home as home_pages  # noqa: E402
 import office_routes  # noqa: E402
 import preview  # noqa: E402
 import progress  # noqa: E402
@@ -84,6 +85,21 @@ def run_reminders(revision_id: str):
 def students():
     """Names for the pages. The marks and submitted documents stay in the backend."""
     return [{"id": student["id"], "name": student["name"]} for student in store.load_students()]
+
+
+@app.get("/api/home")
+def office_home():
+    """What the agent did with each notice, and what it needs from the office."""
+    return home_pages.office()
+
+
+@app.get("/api/students/{student_id}/home")
+def student_home(student_id: str):
+    """One student's own details, tasks and approved changes."""
+    try:
+        return home_pages.student(student_id)
+    except KeyError:
+        raise HTTPException(404, "We could not find that student.")
 
 
 @app.get("/api/students/{student_id}/notices")
