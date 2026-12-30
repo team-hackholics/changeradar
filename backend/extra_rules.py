@@ -207,6 +207,8 @@ def question(revision: dict, change: dict, students: list[dict]) -> tuple[str, s
     if _needs_names(change, students):
         if revision.get("owner"):
             return "yes_no", f"{now} Do you meet this?"
+        if any(is_known(student, rule) for student in students):
+            return "text", f"{now} Some students have no record for this. Which of those do not meet it? Write their names, or “none”."
         return "text", f"{now} We have no records for this. Which students do not meet it? Write their names, or “none”."
     if new["value"] is None:
         return "yes_no", f"{now} Does this rule still count?"
@@ -218,16 +220,14 @@ def read_answer(revision: dict, change: dict, students: list[dict], answer) -> t
     rule, reply = suggestion(change), " ".join(str(answer).split())
     names_needed = _needs_names(change, students)
     if names_needed and not revision.get("owner"):
-        known = {student["name"].lower(): student for student in students}
         typed = [] if reply.lower() == "none" else [item.strip() for item in reply.split(",") if item.strip()]
         if not typed and reply.lower() != "none":
             raise ValueError("Please write the names, or none.")
-        # A spelling mistake here would let a student apply who may not, so accept only names we know.
-        if unknown := [item for item in typed if item.lower() not in known]:
-            raise ValueError(f"We do not know “{unknown[0]}”. Please use: {', '.join(student['name'] for student in students)}.")
-        chosen = [student for student in students if student["name"].lower() in {item.lower() for item in typed}]
-        shown = ", ".join(student["name"] for student in chosen) or "none"
-        return _confirmed(rule, not_met=[student["id"] for student in chosen]), shown
+        chosen = [_find(item, students) for item in typed]
+        # Where we do have a record, it still counts, so the office does not have to look those students up.
+        by_record = [student["id"] for student in students if is_known(student, rule) and not meets(student, rule)]
+        not_met = list(dict.fromkeys(by_record + [student["id"] for student in chosen]))
+        return _confirmed(rule, not_met=not_met), ", ".join(dict.fromkeys(typed)) or "none"
 
     if reply.lower() not in ("yes", "no"):
         raise ValueError("Please answer yes or no.")
@@ -235,6 +235,19 @@ def read_answer(revision: dict, change: dict, students: list[dict], answer) -> t
     if names_needed:
         return _confirmed(rule, not_met=[] if yes else [revision["owner"]]), reply.lower()
     return _confirmed(rule) if yes else _confirmed(rule, off=True, text="Not a rule"), reply.lower()
+
+
+def _find(typed: str, students: list[dict]) -> dict:
+    """The student with this name or id. A wrong guess here would decide who can apply, so we never guess."""
+    text = " ".join(typed.lower().split())
+    found = [student for student in students if student["id"] == text] or [student for student in students if student["name"].lower() == text]
+    if len(found) > 1:
+        raise ValueError(f"More than one student is called “{typed}”. Please write the id: {', '.join(student['id'] for student in found)}.")
+    if not found:
+        names = [student["name"] for student in students]
+        more = f" and {len(names) - 10} more" if len(names) > 10 else ""
+        raise ValueError(f"We do not know “{typed}”. Please use: {', '.join(names[:10])}{more}.")
+    return found[0]
 
 
 def _confirmed(rule: dict, **more) -> dict:

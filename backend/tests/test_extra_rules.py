@@ -246,3 +246,37 @@ def test_a_student_without_this_detail_is_never_guessed(isha, monkeypatch):
     revision["changes"][0]["resolved_value"].pop("not_met", None)
     revision = upload.run_office_steps(revision)
     assert outcomes(revision) == {"isha": "office_must_decide"}
+
+
+# A longer list of students
+
+
+def named(reply, students, value=None):
+    """Who does not meet the rule, after this answer."""
+    rule = field(0) if value is None else {**field(0), "value": value}
+    change = compare.find_changes({}, {BACKLOGS: rule})[0]
+    revision = {"changes": [change]}
+    assert extra_rules.question(revision, change, students)[0] == "text"
+    return extra_rules.read_answer(revision, change, students, reply)[0]["not_met"]
+
+
+PASSPORT = {"fact": None, "value": None, "text": "The office checks this"}
+TWINS = [{"id": "rahul-1", "name": "Rahul"}, {"id": "rahul-2", "name": "Rahul"}, {"id": "tara", "name": "Tara"}]
+
+
+def test_two_students_with_the_same_name_are_never_mixed_up():
+    with pytest.raises(ValueError, match="Please write the id: rahul-1, rahul-2"):
+        named("Rahul", TWINS, PASSPORT)
+    assert named("rahul-2, Tara", TWINS, PASSPORT) == ["rahul-2", "tara"]
+
+
+def test_the_records_we_have_still_count():
+    students = [*store.load_students(), {"id": "tara", "name": "Tara"}]
+    assert named("none", students) == ["rohan"]
+    assert named("Tara", students) == ["rohan", "tara"]
+
+
+def test_a_long_list_is_not_repeated_in_full():
+    students = [{"id": f"s{number}", "name": f"Student {number}"} for number in range(200)]
+    with pytest.raises(ValueError, match="Student 9 and 190 more"):
+        named("Mira", students, PASSPORT)

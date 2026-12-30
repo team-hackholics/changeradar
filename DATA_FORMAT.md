@@ -69,7 +69,7 @@ A notice can have a rule about who may apply that is not one of the fields, such
 - A confirmed rule is not asked again in the next version, unless it changed or its line is gone.
 - `not_met` has the ids of students, so it must never reach another student. Use `extra_rules.for_students` for everything a student sees.
 
-Student records need `active_backlogs`, `study_year`, `class_10` and `class_12`. If one is missing, the office is asked. They are never sent to the AI.
+Student records need `active_backlogs`, `study_year`, `class_10` and `class_12`. If one is missing, the office is asked about the students without it, and the records we have still count. If two students have the same name, the office writes the id. They are never sent to the AI.
 
 Try it with `samples/internship_v1.pdf` and `internship_v2.pdf`. Rohan has applied and has one backlog. The app does not know who has a passport.
 
