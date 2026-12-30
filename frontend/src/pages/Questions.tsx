@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
-import { getRevision, type Revision } from '../api'
+import { currentRevisionId, getRevision, type Revision } from '../api'
 
 export default function Questions() {
   // What the page remembers. Changing one of these makes React draw the page again.
   const [revision, setRevision] = useState<Revision | null>(null)
   const [error, setError] = useState('')
 
-  // Runs once, when the page opens. For now it always asks for the sample notice, rev1.
+  // Runs once, when the page opens. It asks for the notice that was uploaded last.
   useEffect(() => {
-    getRevision('rev1')
+    getRevision(currentRevisionId())
       .then(setRevision)
       .catch((problem: Error) => setError(problem.message))
   }, [])

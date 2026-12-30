@@ -1,9 +1,106 @@
 """Srushti's calls: answer a question, approve changes, see tasks, mark as done.
 
-The list of calls is in DATA_FORMAT.md. Add them to `router`; main.py already loads it.
-Use `store.load(id)` and `store.save(revision)` to read and save.
+The list of calls is in DATA_FORMAT.md. main.py loads `router`.
+The decisions are in questions.py, rules.py and tasks.py. This file only loads and saves.
+Every change is made inside `with store.lock:`, so two clicks can't undo each other.
 """
 
-from fastapi import APIRouter
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel
+
+import questions
+import store
+import tasks
+import upload
 
 router = APIRouter(prefix="/api")
+
+
+class Answer(BaseModel):
+    answer: str | float
+
+
+class Approval(BaseModel):
+    change_ids: list[str]
+
+
+@router.post("/revisions/{revision_id}/questions/{question_id}")
+def answer_question(revision_id: str, question_id: str, body: Answer):
+    with store.lock:
+        revision = _load(revision_id)
+        question = _find(revision["questions"], question_id, "question")
+        try:
+            questions.save_answer(revision, question, body.answer)
+        except questions.BadAnswer as error:
+            raise HTTPException(400, str(error))
+        except questions.NotAllowed as error:
+            raise HTTPException(409, str(error))
+        return _work_out_again(revision)
+
+
+@router.post("/revisions/{revision_id}/approve")
+def approve(revision_id: str, body: Approval):
+    with store.lock:
+        revision = _load(revision_id)
+        if not body.change_ids:
+            raise HTTPException(400, "Please choose at least one change.")
+        for change_id in body.change_ids:
+            _find(revision["changes"], change_id, "change")
+        try:
+            tasks.approve_changes(revision, body.change_ids)
+        except questions.NotAllowed as error:
+            raise HTTPException(409, str(error))
+        return store.save(revision)
+
+
+@router.get("/students/{student_id}/tasks")
+def student_tasks(student_id: str):
+    """Only what this student may see: to do and done, from published notices."""
+    _find(store.load_students(), student_id, "student")
+    return [
+        task
+        for revision in sorted(store.load_all(), key=lambda revision: int(revision["id"].removeprefix("rev")))
+        if revision["status"] == "published"
+        for task in revision["tasks"]
+        if task["student_id"] == student_id and task["status"] in ("todo", "done")
+    ]
+
+
+@router.post("/tasks/{task_id}/done")
+def finish_task(task_id: str):
+    with store.lock:
+        revision_id = task_id.split(":")[0]  # rev1:asha:c_documents
+        try:
+            revision = store.load(revision_id)
+        except KeyError:
+            raise HTTPException(404, "We could not find that task.")
+        task = _find(revision["tasks"], task_id, "task")
+        try:
+            tasks.mark_done(task)
+        except questions.NotAllowed as error:
+            raise HTTPException(409, str(error))
+        store.save(revision)
+        return task
+
+
+def _load(revision_id: str) -> dict:
+    try:
+        return store.load(revision_id)
+    except KeyError:
+        raise HTTPException(404, "We could not find that notice.")
+
+
+def _find(items: list[dict], item_id: str, name: str) -> dict:
+    for item in items:
+        if item["id"] == item_id:
+            return item
+    raise HTTPException(404, f"We could not find that {name}.")
+
+
+def _work_out_again(revision: dict) -> dict:
+    """An answer can change the questions, outcomes and tasks, here and in every later version."""
+    store.save(upload.run_office_steps(revision))
+    for later in store.load_all():
+        if later["previous_revision_id"] == revision["id"]:
+            _work_out_again(later)
+    return revision
