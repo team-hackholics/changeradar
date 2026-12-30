@@ -1,8 +1,4 @@
 /* Used by both home pages. The example block is also on the Login page. */
-main:has(> .home) {
-  max-width: 1240px;
-}
-
 .hero {
   display: flex;
   align-items: center;

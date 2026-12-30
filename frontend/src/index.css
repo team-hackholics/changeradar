@@ -247,9 +247,10 @@ button:disabled {
 }
 
 /* The page sits in the middle of the space next to the menu, and is never too wide to read. */
+/* Every page has the same left and right edge. */
 main {
   width: 100%;
-  max-width: 980px;
+  max-width: 1240px;
   margin: 0 auto;
   padding: 44px 40px 72px;
 }
