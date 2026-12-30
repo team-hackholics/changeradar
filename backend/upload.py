@@ -58,7 +58,7 @@ def run_office_steps(revision: dict) -> dict:
             if error.name != module_name:
                 raise
             continue
-        if revision["notice_type"] not in getattr(module, "NOTICE_TYPES", {"placement"}):
+        if revision.get("notice_type", "placement") not in getattr(module, "NOTICE_TYPES", {"placement"}):
             continue
         revision = getattr(module, function_name)(revision, students)
     return revision

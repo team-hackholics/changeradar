@@ -5,6 +5,8 @@ from test_upload import client, fields, pdf
 
 import ai
 import reader
+import store
+import upload as upload_code
 
 EXAM = {
     "subject": ("Mathematics", "Subject: Mathematics"),
@@ -83,3 +85,11 @@ def test_clear_messages_for_mixed_and_unknown_types(monkeypatch):
     assert mixed.status_code == 400 and "Please check the files" in mixed.json()["detail"]
     unknown = upload(monkeypatch, (None, {}), exam())
     assert unknown.status_code == 400 and "could not tell" in unknown.json()["detail"]
+
+
+def test_a_saved_notice_without_a_type_is_a_placement_notice():
+    """Our sample has no type. Answering a question on it runs these steps again."""
+    revision = store.load("rev1")
+    assert "notice_type" not in revision
+    revision["outcomes"] = []
+    assert len(upload_code.run_office_steps(revision)["outcomes"]) == 4
