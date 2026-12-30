@@ -145,8 +145,10 @@ def test_an_error_is_translated_too():
 
 def test_a_question_that_the_ai_worded_uses_our_own_text():
     question = {"text": "Do tell: do you fit?", "fixed_text": "Do you meet this?"}
-    assert languages.translate_answer(question, "hi")["text"] == "क्या आप यह शर्त पूरी करते हैं?"
-    assert languages.translate_answer({**question, "fixed_text": "Unknown?"}, "hi")["text"] == question["text"]
+    # Without fixed_text the page does not say "Worded by AI".
+    assert languages.translate_answer(question, "hi") == {"text": "क्या आप यह शर्त पूरी करते हैं?"}
+    unknown = {**question, "fixed_text": "Unknown?"}
+    assert languages.translate_answer(unknown, "hi") == unknown
 
 
 @pytest.mark.parametrize(

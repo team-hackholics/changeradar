@@ -460,6 +460,8 @@ def translate_answer(data, language: str):
             result[key] = translate(own or value, language, PARTS[key], value)
         else:
             result[key] = translate_answer(value, language)
+    if data.get("fixed_text") and result.get("text") != data.get("text"):
+        del result["fixed_text"]  # This is our own text now, so the page must not say "Worded by AI".
     return result
 
 
