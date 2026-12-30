@@ -9,13 +9,15 @@ import {
   type ReportKind,
   reportMistake,
   type Student,
+  t,
 } from '../api'
+import type { Text } from '../languages'
 import { showField, showValue } from '../show'
 import './notices.css'
 import './questions.css'
 import './reports.css'
 
-const kindNames: Record<ReportKind, string> = {
+const kindNames: Record<ReportKind, Text> = {
   details: 'My details are wrong',
   notice: 'The notice was read wrong',
   other: 'Something else',
@@ -31,13 +33,13 @@ function Proof({ report, whose }: { report: Report; whose: string }) {
             <strong>{showField(check.field)}</strong>
             {check.fits !== null && (
               <span className={`status ${check.fits ? 'clear' : 'no_longer_eligible'}`}>
-                {check.fits ? 'Fits' : 'Does not fit'}
+                {t(check.fits ? 'Fits' : 'Does not fit')}
               </span>
             )}
           </header>
           <p>
-            Notice: <strong>{showValue(check.field, check.value)}</strong>
-            {check.confirmed && ' (confirmed by the office, because the line was unclear)'}
+            {t('Notice:')} <strong>{showValue(check.field, check.value)}</strong>
+            {check.confirmed && ` ${t('(confirmed by the office, because the line was unclear)')}`}
           </p>
           {check.yours !== null && (
             <p>
@@ -48,7 +50,7 @@ function Proof({ report, whose }: { report: Report; whose: string }) {
             <div className="side">
               <blockquote>
                 {check.quote}
-                {check.page !== null && <cite>From the notice, page {check.page}</cite>}
+                {check.page !== null && <cite>{t('From the notice, page {page}', { page: check.page })}</cite>}
               </blockquote>
             </div>
           )}
@@ -61,7 +63,7 @@ function Proof({ report, whose }: { report: Report; whose: string }) {
 function CheckedAgain({ report }: { report: Report }) {
   return (
     <p>
-      <strong>{report.same ? 'Checked again: the result is the same.' : 'Checked again: the result is different now.'}</strong>{' '}
+      <strong>{t(report.same ? 'Checked again: the result is the same.' : 'Checked again: the result is different now.')}</strong>{' '}
       {report.reason}
     </p>
   )
@@ -75,24 +77,24 @@ function MyReport({ report }: { report: Report }) {
       <header>
         <h3>{report.notice}</h3>
         <span className={`status ${report.decision ? 'approved' : 'needs_answer'}`}>
-          {report.decision ? 'Answered' : 'Sent to the office'}
+          {t(report.decision ? 'Answered' : 'Sent to the office')}
         </span>
       </header>
       <p>
-        You reported: {kindNames[report.kind]}. “{report.text}”
+        {t('You reported:')} {t(kindNames[report.kind])}. “{report.text}”
       </p>
       <CheckedAgain report={report} />
       {report.decision && (
         <p className="note">
           <strong>
-            {report.decision === 'right' ? 'The office says that the result is right.' : 'The office says that you are right.'}
+            {t(report.decision === 'right' ? 'The office says that the result is right.' : 'The office says that you are right.')}
           </strong>{' '}
           {report.reply}
         </p>
       )}
       <details>
-        <summary>See the proof</summary>
-        <Proof report={report} whose="Your details" />
+        <summary>{t('See the proof')}</summary>
+        <Proof report={report} whose={t('Your details')} />
       </details>
     </section>
   )
@@ -133,8 +135,8 @@ export function MyResults({ student, finished }: { student: Student; finished: n
 
   return (
     <div className="tasks">
-      <h2>Your results</h2>
-      <p>Does something look wrong? Tell the office. We first work out your result again, and send it with the proof.</p>
+      <h2>{t('Your results')}</h2>
+      <p>{t('Does something look wrong? Tell the office. We first work out your result again, and send it with the proof.')}</p>
       <div aria-live="polite">
         {mine.reports.map((report) => (
           <MyReport key={report.at + report.revision_id} report={report} />
@@ -151,33 +153,33 @@ export function MyResults({ student, finished }: { student: Student; finished: n
             {writing === result.id ? (
               <form className="question" onSubmit={submit}>
                 <label>
-                  <span className="ask">What is wrong?</span>
+                  <span className="ask">{t('What is wrong?')}</span>
                   <select name="kind" disabled={busy}>
                     {Object.entries(kindNames).map(([kind, name]) => (
                       <option key={kind} value={kind}>
-                        {name}
+                        {t(name)}
                       </option>
                     ))}
                   </select>
                 </label>
                 <label>
-                  <span className="ask">Tell the office more</span>
+                  <span className="ask">{t('Tell the office more')}</span>
                   <textarea
                     name="text"
                     required
                     maxLength={300}
                     rows={3}
                     disabled={busy}
-                    placeholder="For example: my CGPA is 7.6 since the last result"
+                    placeholder={t('For example: my CGPA is 7.6 since the last result')}
                   />
                 </label>
                 {error && <p role="alert">{error}</p>}
                 <div className="buttons">
                   <button type="submit" disabled={busy}>
-                    {busy ? 'Checking…' : 'Check again and send'}
+                    {t(busy ? 'Checking…' : 'Check again and send')}
                   </button>
                   <button type="button" className="second" disabled={busy} onClick={() => setWriting('')}>
-                    Cancel
+                    {t('Cancel')}
                   </button>
                 </div>
               </form>
@@ -192,7 +194,7 @@ export function MyResults({ student, finished }: { student: Student; finished: n
                     setWriting(result.id)
                   }}
                 >
-                  Report a mistake<span className="hidden"> in {result.title}</span>
+                  {t('Report a mistake')}<span className="hidden">: {result.title}</span>
                 </button>
               </div>
             )}

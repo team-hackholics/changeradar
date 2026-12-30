@@ -343,6 +343,15 @@ The AI gets the question and the titles of the approved notices, and chooses up 
 | `task` | Something still to do. `can_finish` is `true` when the student said it is done, and the page then shows the button |
 | `nothing` | There is nothing left to do |
 
+## Hindi and Marathi
+
+Everything is saved in English. A student's page sends the header `Accept-Language: hi` or `mr`, and the backend translates its own texts in the answer.
+
+- The translations are fixed texts, not made by an AI: `backend/languages.py` for tasks, reasons, questions and errors, and `frontend/src/languages.ts` for the pages.
+- `quote` is never translated. Names of documents, branches, subjects and notices stay as they are in the notice.
+- **When you change a sentence that students see, change it in `languages.py` too.** `tests/test_languages.py` fails if a sentence has no translation. On the live site it would stay in English, never half translated.
+- The office works in English. A browser that asks for Hindi by itself, for example with `hi-IN,hi;q=0.9`, gets English too.
+
 ## Activity log
 
 `log` in a revision is a list of `{"at": "...", "who": "Office", "what": "Approved: deadline"}`, oldest first. It is missing in the sample.

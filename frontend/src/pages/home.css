@@ -106,7 +106,7 @@
 
 .hero button + .button,
 .hero .button.second {
-  background: rgb(255 255 255 / 10%);
+  background: rgb(44 60 90 / 88%); /* Dark enough to read on top of the picture. */
   color: white;
 }
 

@@ -10,6 +10,7 @@ import {
   type Question,
   type Revision,
   type Student,
+  t,
 } from '../api'
 import { showField, showValue, statusNames } from '../show'
 import { WaitingReports } from './Reports'
@@ -37,11 +38,11 @@ export function AnswerBox({ question, change, busy, editing, onEdit, onAnswer }:
 
   // After approval, students may have seen the result, so the answer can no longer change.
   if (change.status === 'approved') {
-    const shown = type === 'yes_no' ? (answer === 'yes' ? 'Yes' : 'No') : showValue(change.field, answer)
+    const shown = type === 'yes_no' ? t(answer === 'yes' ? 'Yes' : 'No') : showValue(change.field, answer)
     return (
       <div className="question">
         <p className="ask">{question.text}</p>
-        <p>Your answer: {shown}</p>
+        <p>{t('Your answer: {value}', { value: shown })}</p>
       </div>
     )
   }
@@ -60,7 +61,7 @@ export function AnswerBox({ question, change, busy, editing, onEdit, onAnswer }:
               disabled={busy}
               onClick={() => onAnswer(reply)}
             >
-              {reply === 'yes' ? 'Yes' : 'No'}
+              {t(reply === 'yes' ? 'Yes' : 'No')}
             </button>
           ))}
         </div>
@@ -72,9 +73,9 @@ export function AnswerBox({ question, change, busy, editing, onEdit, onAnswer }:
     return (
       <div className="question">
         <p className="ask">{question.text}</p>
-        <p>Your answer: {showValue(change.field, answer)}</p>
+        <p>{t('Your answer: {value}', { value: showValue(change.field, answer) })}</p>
         <button type="button" className="second" disabled={busy} onClick={() => onEdit(true)}>
-          Change answer
+          {t('Change answer')}
         </button>
       </div>
     )
@@ -92,9 +93,9 @@ export function AnswerBox({ question, change, busy, editing, onEdit, onAnswer }:
     datetime: { type: 'datetime-local' },
     number:
       change.field === 'max_income'
-        ? { type: 'number', min: 1000, step: 1, placeholder: 'For example 250000' }
+        ? { type: 'number', min: 1000, step: 1, placeholder: t('For example 250000') }
         : { type: 'number', min: 0, max: 10, step: 0.01 },
-    text: { type: 'text', placeholder: isList ? 'Use commas between items' : '' },
+    text: { type: 'text', placeholder: isList ? t('Use commas between items') : '' },
   }
   // A saved date looks like 2027-01-10T17:00:00+05:30. The calendar box wants only the first 16 letters.
   const saved = type === 'datetime' ? String(answer ?? '').slice(0, 16) : (answer ?? '')
@@ -122,11 +123,11 @@ export function AnswerBox({ question, change, busy, editing, onEdit, onAnswer }:
       </label>
       <div className="buttons">
         <button type="submit" disabled={busy}>
-          Save answer
+          {t('Save answer')}
         </button>
         {editing && (
           <button type="button" className="second" disabled={busy} onClick={() => onEdit(false)}>
-            Cancel
+            {t('Cancel')}
           </button>
         )}
       </div>

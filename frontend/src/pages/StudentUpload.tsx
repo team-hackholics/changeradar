@@ -8,14 +8,16 @@ import {
   type Question,
   type Revision,
   type Student,
+  t,
   uploadOwnNotices,
 } from '../api'
+import type { Text } from '../languages'
 import { showField, showValue } from '../show'
 import { AnswerBox } from './Questions'
 import './notices.css'
 import './questions.css'
 
-const statuses: Record<Change['status'], string> = {
+const statuses: Record<Change['status'], Text> = {
   clear: 'Please check',
   needs_answer: 'Needs your answer',
   approved: 'Confirmed',
@@ -55,46 +57,46 @@ function OwnNotice({ revision, onSaved }: CardProps) {
     <section className="tasks">
       <h2>{revision.title}</h2>
       <p>
-        {revision.old_notice.file_name} compared with {revision.new_notice.file_name}
+        {t('{old} compared with {new}', { old: revision.old_notice.file_name, new: revision.new_notice.file_name })}
       </p>
       {revision.new_notice.notice_date < revision.old_notice.notice_date && (
         <p className="scan-note" role="alert">
-          The revised notice has an earlier date than the old one. Please check that you did not swap the two files.
+          {t('The revised notice has an earlier date than the old one. Please check that you did not swap the two files.')}
         </p>
       )}
       {(revision.old_notice.saved_reading || revision.new_notice.saved_reading) && (
-        <p className="scan-note">The AI was not available, so we used a saved reading of this sample notice.</p>
+        <p className="scan-note">{t('The AI was not available, so we used a saved reading of this sample notice.')}</p>
       )}
       {(revision.old_notice.scanned || revision.new_notice.scanned) && (
-        <p className="scan-note">Read from a scan. Please check these lines against the PDF before you confirm.</p>
+        <p className="scan-note">{t('Read from a scan. Please check these lines against the PDF before you confirm.')}</p>
       )}
 
       {revision.replaced && (
         <p className="scan-note">
-          The office has now decided about this notice, so its answer counts instead of yours.{' '}
-          <Link to="/student-tasks">See your tasks</Link>
+          {t('The office has now decided about this notice, so its answer counts instead of yours.')}{' '}
+          <Link to="/student-tasks">{t('See your tasks')}</Link>
         </p>
       )}
 
       {changes.length === 0 ? (
-        <p>Nothing important changed between these two notices.</p>
+        <p>{t('Nothing important changed between these two notices.')}</p>
       ) : revision.replaced ? null : (
         <div className="note">
-          <h3>What this means for you</h3>
-          <p>{outcome ? outcome.reason : 'We can show what changed, but tasks for this kind of notice are not ready yet.'}</p>
-          {outcome?.outcome === 'office_must_decide' && <p>Your result depends on your answers below.</p>}
+          <h3>{t('What this means for you')}</h3>
+          <p>{outcome ? outcome.reason : t('We can show what changed, but tasks for this kind of notice are not ready yet.')}</p>
+          {outcome?.outcome === 'office_must_decide' && <p>{t('Your result depends on your answers below.')}</p>}
           {affected && (
             <p aria-live="polite">
               {confirmed === changes.length ? (
                 <>
-                  You confirmed everything. <Link to="/student-tasks">See your tasks</Link>
+                  {t('You confirmed everything.')} <Link to="/student-tasks">{t('See your tasks')}</Link>
                 </>
               ) : (
                 <>
                   <strong>
-                    {confirmed} of {changes.length} {changes.length === 1 ? 'change' : 'changes'} confirmed.
+                    {t('{count} of {all} changes confirmed.', { count: confirmed, all: changes.length })}
                   </strong>{' '}
-                  Your tasks appear after you confirm the changes they depend on.
+                  {t('Your tasks appear after you confirm the changes they depend on.')}
                 </>
               )}
             </p>
@@ -105,9 +107,9 @@ function OwnNotice({ revision, onSaved }: CardProps) {
       {affected && ready.length > 1 && (
         <div className="question">
           <button type="button" disabled={busy} onClick={() => confirm('all', ready)}>
-            Confirm these {ready.length} changes
+            {t('Confirm these {count} changes', { count: ready.length })}
           </button>
-          <p>Compare them with your PDF first. You cannot undo this. If a line is wrong, do not confirm it.</p>
+          <p>{t('Compare them with your PDF first. You cannot undo this. If a line is wrong, do not confirm it.')}</p>
           {showProblem('all')}
         </div>
       )}
@@ -116,21 +118,21 @@ function OwnNotice({ revision, onSaved }: CardProps) {
         <section className="change" key={change.id}>
           <header>
             <h3>{showField(change.field)}</h3>
-            {affected && <span className={`status ${change.status}`}>{statuses[change.status]}</span>}
+            {affected && <span className={`status ${change.status}`}>{t(statuses[change.status])}</span>}
           </header>
-          <p>Before: {showValue(change.field, change.old.value)}</p>
+          <p>{t('Before: {value}', { value: showValue(change.field, change.old.value) })}</p>
           <p className="now">
-            Now: <strong>{showValue(change.field, change.resolved_value ?? change.new.value)}</strong>
-            {change.resolved_value !== null && ' (your answer)'}
+            {t('Now:')} <strong>{showValue(change.field, change.resolved_value ?? change.new.value)}</strong>
+            {change.resolved_value !== null && ` ${t('(your answer)')}`}
           </p>
           <div className="side">
             {change.new.quote ? (
               <blockquote>
                 {change.new.quote}
-                {change.new.page !== null && <cite>New notice, page {change.new.page}</cite>}
+                {change.new.page !== null && <cite>{t('New notice, page {page}', { page: change.new.page })}</cite>}
               </blockquote>
             ) : (
-              <p>The new notice does not mention this.</p>
+              <p>{t('The new notice does not mention this.')}</p>
             )}
           </div>
 
@@ -146,14 +148,14 @@ function OwnNotice({ revision, onSaved }: CardProps) {
                   onEdit={(start) => setEditing(start ? question : null)}
                   onAnswer={(answer) => save(change.id, answerQuestion(id, question.id, answer))}
                 />
-                {question.answer === null && <p>Not sure? Ask your college office first. Please do not guess.</p>}
+                {question.answer === null && <p>{t('Not sure? Ask your college office first. Please do not guess.')}</p>}
               </div>
             ))}
 
           {affected && ready.includes(change) && (
             <div className="question">
               <button type="button" disabled={busy} onClick={() => confirm(change.id, [change])}>
-                Confirm<span className="hidden"> {showField(change.field)}</span>
+                {t('Confirm')}<span className="hidden"> {showField(change.field)}</span>
               </button>
             </div>
           )}
@@ -202,7 +204,7 @@ function OwnNotices({ student }: { student: Student }) {
     <>
       <form className="upload" onSubmit={submit}>
         <label>
-          Old notice (PDF)
+          {t('Old notice (PDF)')}
           <input
             type="file"
             accept="application/pdf,.pdf"
@@ -212,7 +214,7 @@ function OwnNotices({ student }: { student: Student }) {
           />
         </label>
         <label>
-          Revised notice (PDF)
+          {t('Revised notice (PDF)')}
           <input
             type="file"
             accept="application/pdf,.pdf"
@@ -222,13 +224,13 @@ function OwnNotices({ student }: { student: Student }) {
           />
         </label>
         <button type="submit" disabled={busy || !oldFile || !newFile}>
-          {busy ? 'Reading…' : 'Check my notice'}
+          {t(busy ? 'Reading…' : 'Check my notice')}
         </button>
       </form>
       <div aria-live="polite">
         {busy && (
           <p>
-            Reading the notices. This can take a minute if the server was asleep. A scan takes about a minute for each page.
+            {t('Reading the notices. This can take a minute if the server was asleep. A scan takes about a minute for each page.')}
           </p>
         )}
       </div>
@@ -244,9 +246,9 @@ function OwnNotices({ student }: { student: Student }) {
 export default function StudentUpload({ student }: { student: Student }) {
   return (
     <>
-      <h1>My notices</h1>
-      <p>Got a revised notice that your office has not put here yet? Upload both versions and see what changes for you.</p>
-      <p>Other students cannot see what you upload here.</p>
+      <h1>{t('My notices')}</h1>
+      <p>{t('Got a revised notice that your office has not put here yet? Upload both versions and see what changes for you.')}</p>
+      <p>{t('Other students cannot see what you upload here.')}</p>
       <OwnNotices key={student.id} student={student} />
     </>
   )
