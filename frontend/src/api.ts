@@ -37,6 +37,7 @@ export type Outcome = {
 // What a student sees. The backend only sends tasks that this student may see.
 export type Task = {
   id: string
+  reminded_by?: 'office' | 'agent' // Who sent the last reminder. Missing in older ones, which came from the office.
   kind: 'action' | 'info' // Something to do, or something to know.
   status: 'todo' | 'done'
   title: string
@@ -79,6 +80,7 @@ export type StudentProgress = Student & {
     stuck: boolean
     time_left: string | null
     reminded_at: string | null
+    reminded_by: 'office' | 'agent' | null
   }[]
 }
 

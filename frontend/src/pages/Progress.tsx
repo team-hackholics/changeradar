@@ -159,7 +159,9 @@ export default function Progress() {
                   </span>
                   {task.due && task.status !== 'done' && <small>Deadline: {showValue('deadline', task.due)}</small>}
                   {task.reminded_at && task.status === 'todo' && (
-                    <small>Reminded: {showValue('deadline', task.reminded_at)}</small>
+                    <small>
+                      Reminded{task.reminded_by === 'agent' && ' by the agent'}: {showValue('deadline', task.reminded_at)}
+                    </small>
                   )}
                 </li>
               ))}

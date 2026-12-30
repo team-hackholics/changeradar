@@ -33,8 +33,9 @@ import watch  # noqa: E402
 
 @asynccontextmanager
 async def _start(_: FastAPI):
-    """The agent looks at the notice page in the background for as long as the app runs."""
+    """The agent looks at the notice page and the deadlines in the background for as long as the app runs."""
     threading.Thread(target=watch.run_forever, daemon=True).start()
+    threading.Thread(target=reminders.run_forever, daemon=True).start()
     yield
 
 

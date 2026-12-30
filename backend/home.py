@@ -8,6 +8,7 @@ from datetime import datetime
 
 import activity
 import progress
+import reminders
 import store
 import upload
 import watch
@@ -94,6 +95,10 @@ def _replaced(revision: dict, everything: list[dict]) -> bool:
 def _office_notice(revision: dict, everything: list[dict], now: datetime) -> dict:
     students = progress.progress(revision["id"])["students"] if revision["status"] == "published" else []
     unread = _not_reminded(revision, students, now)
+    agent_in = None  # Minutes until the agent sends the reminders itself.
+    if unread:
+        by_id = {item["id"]: item for item in everything}
+        agent_in = reminders.minutes_left(progress.published_versions(revision, by_id.__getitem__))
     replaced = _replaced(revision, everything)
     return {
         "id": revision["id"],
@@ -106,7 +111,7 @@ def _office_notice(revision: dict, everything: list[dict], now: datetime) -> dic
         "questions": len(_open_questions(revision)),
         "stuck": sum(item["state"] == "stuck" for item in students),
         "needs": None if replaced else _needs(revision, unread),
-        "steps": [_compare(revision), _decide(revision), _ask(revision), _act(revision), _follow_up(revision, students, unread)],
+        "steps": [_compare(revision), _decide(revision), _ask(revision), _act(revision), _follow_up(revision, students, unread, agent_in)],
     }
 
 
@@ -183,13 +188,18 @@ def _act(revision: dict) -> dict:
     return _step("Act", "done", f"Gave {activity.count(has, 'student')} their own tasks, with the source line.")
 
 
-def _follow_up(revision: dict, students: list[dict], unread: list[str]) -> dict:
+def _follow_up(revision: dict, students: list[dict], unread: list[str], agent_in: int | None) -> dict:
     stuck = [student["name"] for student in students if student["state"] == "stuck"]
     busy = [student["name"] for student in students if student["state"] == "todo"]
     if unread:
-        return _step("Follow up", "you", f"{join_words(unread)} must finish within 24 hours or are late. Send a reminder.")
+        offer = {None: "Send a reminder.", 0: "The agent reminds them in a moment."}.get(
+            agent_in, f"Send a reminder, or the agent does it in about {agent_in} {'minute' if agent_in == 1 else 'minutes'}."
+        )
+        return _step("Follow up", "you", f"{join_words(unread)} must finish within 24 hours or are late. {offer}")
     if stuck:
-        return _step("Follow up", "now", f"Reminded {join_words(stuck)}, and keeps watching the deadline.")
+        by_agent = any(task["stuck"] and task["reminded_by"] == "agent" for student in students for task in student["tasks"])
+        how = " without a click" if by_agent else ""
+        return _step("Follow up", "now", f"Reminded {join_words(stuck)}{how}, and keeps watching the deadline.")
     if busy:
         return _step("Follow up", "now", f"Watches the deadline of {join_words(busy)}.")
     if any(student["state"] == "finished" for student in students):
