@@ -25,7 +25,8 @@ def uploaded(monkeypatch):
     def answer(prompt, use_cache=True):
         side = "new" if "Report in the morning" in prompt.split("The notice:")[1] else "old"
         fields = {c["field"]: {**c[side], "vague": c[side]["value"] is None} for c in SAMPLE["changes"]}
-        return {"notice_date": SAMPLE[f"{side}_notice"]["notice_date"], "title": SAMPLE["title"], "fields": fields}
+        notice_date = SAMPLE[f"{side}_notice"]["notice_date"]
+        return {"notice_type": "placement", "notice_date": notice_date, "title": SAMPLE["title"], "fields": fields}
 
     monkeypatch.setattr(ai, "ask_json", answer)
     files = {
