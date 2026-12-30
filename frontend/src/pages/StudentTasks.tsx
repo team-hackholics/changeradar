@@ -1,8 +1,149 @@
+import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router'
+import { finishTask, getStudents, getTasks, type Student, type Task } from '../api'
+import { showValue } from '../show'
+import './notices.css'
+import './questions.css'
+
+type CardProps = { task: Task; busy: boolean; error?: string; onDone?: () => void }
+
+function TaskCard({ task, busy, error, onDone }: CardProps) {
+  return (
+    <section className="change">
+      <header>
+        <h3>{task.title}</h3>
+        {task.status === 'done' && <span className="status approved">Done</span>}
+      </header>
+      {task.due && (
+        <p className="now">
+          Due: <strong>{showValue('deadline', task.due)}</strong>
+        </p>
+      )}
+      <p>{task.detail}</p>
+      {task.quote && (
+        <div className="side">
+          <blockquote>
+            {task.quote}
+            {task.page !== null && <cite>From the notice, page {task.page}</cite>}
+          </blockquote>
+        </div>
+      )}
+      {onDone && (
+        <div className="question">
+          <button type="button" disabled={busy} onClick={onDone}>
+            Mark as done<span className="hidden"> {task.title}</span>
+          </button>
+        </div>
+      )}
+      {error && <p role="alert">{error}</p>}
+    </section>
+  )
+}
+
+// The tasks of one student. It starts again from nothing for each student (see `key` below),
+// so one student's tasks can never appear under another student's name.
+function TaskList({ student }: { student: Student }) {
+  const [tasks, setTasks] = useState<Task[] | null>(null)
+  const [loadError, setLoadError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState({ taskId: '', message: '' })
+
+  useEffect(() => {
+    getTasks(student.id)
+      .then(setTasks)
+      .catch((error: Error) => setLoadError(error.message))
+  }, [student.id])
+
+  async function markDone(task: Task) {
+    setBusy(true)
+    setProblem({ taskId: '', message: '' })
+    try {
+      const saved = await finishTask(task.id)
+      // Swap the old task for the saved one, and keep the rest.
+      setTasks((all) => all && all.map((item) => (item.id === saved.id ? saved : item)))
+    } catch (error) {
+      setProblem({ taskId: task.id, message: (error as Error).message })
+    }
+    setBusy(false)
+  }
+
+  if (loadError) return <p role="alert">{loadError}</p>
+  if (!tasks) return <p>Loading…</p>
+
+  const actions = tasks.filter((task) => task.kind === 'action')
+  // Something to know has no button, because there is nothing to finish.
+  const groups = [
+    { name: 'To do', list: actions.filter((task) => task.status === 'todo'), canFinish: true },
+    { name: 'Good to know', list: tasks.filter((task) => task.kind === 'info'), canFinish: false },
+    { name: 'Done', list: actions.filter((task) => task.status === 'done'), canFinish: false },
+  ]
+
+  return (
+    <div className="tasks">
+      <p aria-live="polite">
+        <strong>{groups[0].list.length} to do</strong>, {groups[2].list.length} done.
+      </p>
+      {tasks.length === 0 && (
+        <p>Nothing for {student.name} right now. A task appears here after the office approves a change that affects them.</p>
+      )}
+      {groups
+        .filter((group) => group.list.length > 0)
+        .map((group) => (
+          <div key={group.name}>
+            <h2>{group.name}</h2>
+            {group.list.map((task) => (
+              <TaskCard
+                key={task.id}
+                task={task}
+                busy={busy}
+                error={problem.taskId === task.id ? problem.message : undefined}
+                onDone={group.canFinish ? () => markDone(task) : undefined}
+              />
+            ))}
+          </div>
+        ))}
+    </div>
+  )
+}
+
 export default function StudentTasks() {
+  const [students, setStudents] = useState<Student[]>([])
+  const [error, setError] = useState('')
+  // The chosen student is kept in the address, like /student-tasks?student=asha,
+  // so refreshing the page or sharing the link opens the same student.
+  const [params, setParams] = useSearchParams()
+
+  useEffect(() => {
+    getStudents()
+      .then(setStudents)
+      .catch((problem: Error) => setError(problem.message))
+  }, [])
+
+  const chosen = students.find((student) => student.id === params.get('student')) ?? students[0]
+
   return (
     <>
       <h1>Student tasks</h1>
-      <p>See what each student needs to do.</p>
+      <p>There is no login yet, so choose a student to see what they see.</p>
+      {error && <p role="alert">{error}</p>}
+      {!error && !chosen && <p>Loading…</p>}
+      {chosen && (
+        <>
+          <div className="question">
+            <label>
+              <span className="ask">Student</span>
+              <select value={chosen.id} onChange={(event) => setParams({ student: event.target.value })}>
+                {students.map((student) => (
+                  <option key={student.id} value={student.id}>
+                    {student.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <TaskList key={chosen.id} student={chosen} />
+        </>
+      )}
     </>
   )
 }

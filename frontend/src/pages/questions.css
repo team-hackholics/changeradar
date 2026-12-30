@@ -1,4 +1,4 @@
-/* Used by the Questions page. The change cards and status labels come from notices.css. */
+/* Used by the Questions and Student tasks pages. The cards and status labels come from notices.css. */
 .question {
   display: grid;
   justify-items: start;
@@ -22,7 +22,8 @@
   font-weight: 600;
 }
 
-.question input {
+.question input,
+.question select {
   width: 100%;
   max-width: 320px;
   padding: 10px;
@@ -57,7 +58,8 @@
 }
 
 .question button:focus-visible,
-.question input:focus-visible {
+.question input:focus-visible,
+.question select:focus-visible {
   outline: 3px solid var(--navy);
   outline-offset: 2px;
 }
@@ -65,6 +67,14 @@
 .buttons {
   display: flex;
   gap: 10px;
+}
+
+.tasks {
+  margin-top: 16px;
+}
+
+.tasks h2 {
+  margin-top: 28px;
 }
 
 .now {

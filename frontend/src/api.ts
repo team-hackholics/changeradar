@@ -34,6 +34,18 @@ export type Outcome = {
   reason: string
 }
 
+// What a student sees. The backend only sends tasks that this student may see.
+export type Task = {
+  id: string
+  kind: 'action' | 'info' // Something to do, or something to know.
+  status: 'todo' | 'done'
+  title: string
+  detail: string
+  due: string | null
+  page: number | null
+  quote: string
+}
+
 export type Student = { id: string; name: string }
 
 type Notice = { file_name: string; notice_date: string }
@@ -99,6 +111,14 @@ export function answerQuestion(id: string, questionId: string, answer: string): 
 
 export function approveChanges(id: string, changeIds: string[]): Promise<Revision> {
   return send(`/api/revisions/${encodeURIComponent(id)}/approve`, { change_ids: changeIds })
+}
+
+export function getTasks(studentId: string): Promise<Task[]> {
+  return call(`/api/students/${encodeURIComponent(studentId)}/tasks`)
+}
+
+export function finishTask(taskId: string): Promise<Task> {
+  return call(`/api/tasks/${encodeURIComponent(taskId)}/done`, { method: 'POST' })
 }
 
 export function publishRevision(id: string): Promise<Revision> {
