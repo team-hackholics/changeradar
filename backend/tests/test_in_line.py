@@ -144,3 +144,45 @@ def test_other_sentences_do_not_disturb_a_good_line(field, found, quote, page):
 
 def test_every_place_with_the_same_words_is_checked():
     assert full_sentences("CGPA: 7", "CGPA: 7\nCGPA: 7.5") == ["CGPA: 7", "CGPA: 7.5"]
+
+
+BOTH = "Applicants must submit a resume and semester 5 marksheet by 10 January, 5:00 PM."
+
+
+@pytest.mark.parametrize(
+    "found,quote",
+    [
+        (["resume"], BOTH),  # The backup AI really did this on the live site.
+        (["resume"], "Applicants must submit a resume"),  # It is the same line on the page, cut short.
+        (["semester 5 marksheet"], BOTH),
+        (["resume"], "Submit a resume, ID card and photo."),
+        (["resume", "semester 5 marksheet"], "Submit a resume, semester 5 marksheet and semester 6 marksheet."),
+        (["resume"], "Submit a resume by 10 January, 5:00 PM, along with a bonafide letter."),
+        (["resume", "marksheet"], "Submit a resume. A marksheet is not needed."),
+    ],
+)
+def test_a_document_that_was_left_out_is_asked_about(found, quote):
+    page = BOTH if quote in BOTH else quote
+    got = reader.check_field("documents", {"value": found, "page": 1, "quote": quote, "vague": False}, reader.Notice([page]))
+    assert got["vague"] and got["value"] is None
+
+
+@pytest.mark.parametrize(
+    "found,quote",
+    [
+        (["resume", "semester 5 marksheet"], BOTH),
+        (["resume"], "Applicants must submit a resume by 14 January, 5:00 PM."),
+        (["income certificate"], "Submit an income certificate by 20/01/2027, 5 PM."),
+        (["resume", "id card"], "Documents required: Resume, ID Card"),
+        (["resumes", "2 photographs"], "Eligible candidates should bring their resume and 2 photographs on or before Jan 12th, 2027."),
+        (["address proof"], "Send your address proof to the placement cell before 5.30 p.m. on Monday, 4th January."),
+    ],
+)
+def test_all_documents_are_there(found, quote):
+    assert value("documents", found, quote) == found
+
+
+def test_a_marksheet_is_not_a_month():
+    assert dates_in(BOTH) == dates_in("10 January")
+    assert dates_in("5 March") and dates_in("5 Mar.") and dates_in("Sept 5") and dates_in("5th september 2027")
+    assert dates_in("10January") == dates_in("10 January")

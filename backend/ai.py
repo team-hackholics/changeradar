@@ -25,7 +25,7 @@ def _gemini(prompt: str) -> str:
     from google import genai
     from google.genai import types
 
-    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"], http_options=types.HttpOptions(timeout=30_000))
+    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"], http_options=types.HttpOptions(timeout=15_000))
     answer = client.models.generate_content(
         model=os.getenv("GEMINI_MODEL") or "gemini-3.1-flash-lite",
         contents=prompt,
