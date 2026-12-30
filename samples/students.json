@@ -1,0 +1,6 @@
+[
+  { "id": "asha", "name": "Asha", "branch": "Computer", "cgpa": 8.1, "applied": true, "submitted": ["resume"] },
+  { "id": "rohan", "name": "Rohan", "branch": "IT", "cgpa": 7.2, "applied": true, "submitted": ["resume"] },
+  { "id": "meera", "name": "Meera", "branch": "Electronics", "cgpa": 7.9, "applied": false, "submitted": [] },
+  { "id": "kabir", "name": "Kabir", "branch": "Mechanical", "cgpa": 8.4, "applied": false, "submitted": [] }
+]
