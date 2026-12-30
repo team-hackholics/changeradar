@@ -1,0 +1,193 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router'
+import {
+  currentRevisionId,
+  getOfficeHome,
+  type OfficeHome as Home,
+  type OfficeNotice,
+  openRevision,
+  startSample,
+  type Step,
+} from '../api'
+import { showValue } from '../show'
+import './notices.css'
+import './progress.css'
+import './home.css'
+
+const stateNames: Record<Step['state'], string> = { done: 'Done', now: 'Working', you: 'Needs you', later: 'Later' }
+const typeNames: Record<OfficeNotice['notice_type'], string> = {
+  placement: 'Placement',
+  scholarship: 'Scholarship',
+  exam: 'Exam',
+}
+
+const many = (number: number, name: string) => `${number} ${name}${number === 1 ? '' : 's'}`
+
+// What the office should do next, and the page where they can do it.
+function nextStep(notice: OfficeNotice) {
+  switch (notice.needs) {
+    case 'publish':
+      return { title: 'Check who this affects, then publish', to: '/changes', button: 'Check the changes' }
+    case 'answer':
+      return {
+        title: `The agent has ${many(notice.questions, 'question')} for you`,
+        to: '/questions',
+        button: notice.questions === 1 ? 'Answer it' : 'Answer them',
+      }
+    case 'approve':
+      return { title: 'The changes are ready for your approval', to: '/questions', button: 'Approve them' }
+    case 'remind':
+      return { title: `${many(notice.stuck, 'student')} may miss the deadline`, to: '/progress', button: 'Send a reminder' }
+    default:
+      return { title: 'Nothing needs you right now', to: '/progress', button: 'See the progress' }
+  }
+}
+
+export default function OfficeHome() {
+  const [home, setHome] = useState<Home | null>(null)
+  const [chosen, setChosen] = useState(currentRevisionId)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    getOfficeHome()
+      .then(setHome)
+      .catch((problem: Error) => setError(problem.message))
+  }, [])
+
+  async function trySample() {
+    setBusy(true)
+    setError('')
+    try {
+      await startSample()
+      navigate('/changes')
+    } catch (problem) {
+      setError((problem as Error).message)
+      setBusy(false)
+    }
+  }
+
+  if (!home) {
+    return (
+      <>
+        <h1>Home</h1>
+        {error ? <p role="alert">{error}</p> : <p>Loading… This can take a minute if the server was asleep.</p>}
+      </>
+    )
+  }
+
+  const { notices } = home
+  if (notices.length === 0) {
+    return (
+      <div className="home">
+        <section className="hero">
+          <div>
+            <p>Welcome</p>
+            <h1>Upload a revised notice, and the agent does the rest with you</h1>
+            <p>It finds what changed, asks you about anything unclear, and prepares a task for each affected student.</p>
+            <div className="actions">
+              <button type="button" disabled={busy} onClick={trySample}>
+                {busy ? 'Reading…' : 'Try our sample'}
+              </button>
+              <Link className="button" to="/upload">
+                Upload your own
+              </Link>
+            </div>
+            {error && <p role="alert">{error}</p>}
+          </div>
+        </section>
+      </div>
+    )
+  }
+
+  const notice = notices.find((item) => item.id === chosen) ?? notices[0]
+  const next = nextStep(notice)
+  const current = notices.filter((item) => !item.replaced)
+  const total = (key: 'changes' | 'questions' | 'stuck') => current.reduce((sum, item) => sum + item[key], 0)
+  const open = () => openRevision(notice.id) // So the next page shows this notice.
+
+  return (
+    <div className="home">
+      <section className="hero">
+        <div>
+          <p>{notice.title}</p>
+          <h1>{next.title}</h1>
+          <Link className="button" to={next.to} onClick={open}>
+            {next.button}
+          </Link>
+        </div>
+        <dl className="counts">
+          <div>
+            <dt>{current.length === 1 ? 'Notice' : 'Notices'}</dt>
+            <dd>{current.length}</dd>
+          </div>
+          <div>
+            <dt>Changes found</dt>
+            <dd>{total('changes')}</dd>
+          </div>
+          <div>
+            <dt>Questions for you</dt>
+            <dd>{total('questions')}</dd>
+          </div>
+          <div className={total('stuck') ? 'stuck' : undefined}>
+            <dt>Students stuck</dt>
+            <dd>{total('stuck')}</dd>
+          </div>
+        </dl>
+      </section>
+
+      {home.demo && (
+        <p className="demo-date">
+          <strong>Demo date:</strong> {showValue('deadline', home.now)}. This is not today’s real date.
+        </p>
+      )}
+
+      <div className="columns">
+        <section className="change" aria-live="polite">
+          <h2>What the agent is doing</h2>
+          <p>{notice.title}</p>
+          <ol className="steps">
+            {notice.steps.map((step) => (
+              <li key={step.name} className={step.state}>
+                <header>
+                  <h3>{step.name}</h3>
+                  <span className="status">{stateNames[step.state]}</span>
+                </header>
+                <p>{step.text}</p>
+              </li>
+            ))}
+          </ol>
+          <p className="promise">The AI only reads the notices. Fixed rules decide who is affected, and you approve every change.</p>
+        </section>
+
+        <section className="change">
+          <h2>Your notices</h2>
+          <p>Choose one to see its steps.</p>
+          <ul className="picks">
+            {notices.map((item) => (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  aria-pressed={item.id === notice.id}
+                  onClick={() => {
+                    setChosen(item.id)
+                    openRevision(item.id)
+                  }}
+                >
+                  <span className="kind">{typeNames[item.notice_type]}</span>
+                  <strong>{item.title}</strong>
+                  <small>
+                    {item.file_name},{' '}
+                    {item.replaced ? 'replaced by a newer version' : item.needs ? 'needs you' : 'up to date'}
+                  </small>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <Link to="/upload">Upload another notice</Link>
+        </section>
+      </div>
+    </div>
+  )
+}

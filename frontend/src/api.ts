@@ -82,14 +82,73 @@ export type StudentProgress = Student & {
   }[]
 }
 
+type Clock = { now: string; demo: boolean }
+
+// One of the agent's five steps. `you` means that it waits for the office.
+export type Step = { name: string; state: 'done' | 'now' | 'you' | 'later'; text: string }
+
+export type OfficeNotice = {
+  id: string
+  title: string
+  notice_type: 'placement' | 'scholarship' | 'exam'
+  file_name: string
+  status: 'draft' | 'published'
+  replaced: boolean // A newer version counts now.
+  changes: number
+  questions: number
+  stuck: number
+  needs: 'publish' | 'answer' | 'approve' | 'remind' | null
+  steps: Step[]
+}
+
+export type OfficeHome = Clock & { notices: OfficeNotice[] }
+
+export type StudentHome = Clock & {
+  student: {
+    name: string
+    branch: string
+    cgpa: number
+    applied: boolean
+    submitted: string[]
+    subjects: string[]
+    scholarship: { applied: boolean; submitted: string[] }
+  }
+  tasks: {
+    id: string
+    title: string
+    kind: Task['kind']
+    status: Task['status']
+    notice: string
+    quote: string
+    before: string // The line in the first notice. Empty if it did not mention this.
+    time_left: string | null
+    stuck: boolean
+    due: string | null
+  }[]
+  notices: {
+    id: string
+    title: string
+    notice_type: OfficeNotice['notice_type']
+    own: boolean
+    outcome: Outcome['outcome'] | null
+    reason: string
+    changes: { field: string; old: Side['value']; new: Side['value'] }[]
+  }[]
+}
+
 // `demo` is true when the backend uses a made-up date.
-export type Progress = { now: string; demo: boolean; students: StudentProgress[] }
+export type Progress = Clock & { students: StudentProgress[] }
 
 // The notice we are working on, so every page opens the same one. rev1 is the sample.
 const OPEN_KEY = 'changeradar.revision'
 
 export function currentRevisionId(): string {
   return localStorage.getItem(OPEN_KEY) ?? 'rev1'
+}
+
+// The other office pages then open this notice.
+export function openRevision(id: string): void {
+  localStorage.setItem(OPEN_KEY, id)
 }
 
 // Who is logged in on this browser. The token proves it to the backend, which checks it for every call.
@@ -149,6 +208,14 @@ async function call<T>(path: string, options?: RequestInit): Promise<T> {
 
 export function getRevision(id: string): Promise<Revision> {
   return call(`/api/revisions/${encodeURIComponent(id)}`)
+}
+
+export function getOfficeHome(): Promise<OfficeHome> {
+  return call('/api/home')
+}
+
+export function getStudentHome(studentId: string): Promise<StudentHome> {
+  return call(`/api/students/${encodeURIComponent(studentId)}/home`)
 }
 
 export function getProgress(id: string): Promise<Progress> {

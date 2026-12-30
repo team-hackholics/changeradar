@@ -3,8 +3,10 @@ import { Navigate, NavLink, Route, Routes } from 'react-router'
 import { type Account, currentAccount, LOGGED_OUT, logOut } from './api'
 import Changes from './pages/Changes'
 import Login from './pages/Login'
+import OfficeHome from './pages/OfficeHome'
 import Progress from './pages/Progress'
 import Questions from './pages/Questions'
+import StudentHome from './pages/StudentHome'
 import StudentTasks from './pages/StudentTasks'
 import StudentUpload from './pages/StudentUpload'
 import Upload from './pages/Upload'
@@ -12,6 +14,7 @@ import Upload from './pages/Upload'
 // One line for each page. The menu and the page links are both made from this list,
 // so a new page only has to be added here. The first page of each list is the home page.
 const officePages = [
+  { path: '/home', label: 'Home', element: <OfficeHome /> },
   { path: '/upload', label: 'Upload', element: <Upload /> },
   { path: '/changes', label: 'Changes', element: <Changes /> },
   { path: '/questions', label: 'Questions', element: <Questions /> },
@@ -20,12 +23,14 @@ const officePages = [
 ]
 
 const studentPages = (student: Account) => [
+  { path: '/home', label: 'Home', element: <StudentHome student={student} /> },
   { path: '/student-tasks', label: 'My tasks', element: <StudentTasks me={student} /> },
   { path: '/my-notices', label: 'My notices', element: <StudentUpload student={student} /> },
 ]
 
 // The picture next to each name in the menu, drawn on a square of 24 by 24.
 const icons: Record<string, string> = {
+  '/home': 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
   '/upload': 'M12 16V4m0 0L7 9m5-5 5 5M4 16v4h16v-4',
   '/changes': 'M4 8h14m0 0-4-4m4 4-4 4M20 16H6m0 0 4-4m-4 4 4 4',
   '/questions': 'M9 9a3 3 0 1 1 4 2.8c-.7.3-1 .8-1 1.7M12 17h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',
