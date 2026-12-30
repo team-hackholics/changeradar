@@ -53,12 +53,13 @@ flowchart LR
 - Show the office who is affected before anything is published
 - Ask about unclear lines, and never guess them
 - Give each student their tasks, with the reason and the source line
+- Compare a third version too, and replace only the tasks it changed
 - Show who is stuck, and remind them in the app with one click
 - Keep an activity log of who did what, and when
 - Let students upload a notice themselves, and confirm the changes in place of the office
 - Switch to a second AI if the first one is busy
 
-**Not finished yet:** tasks for scholarship and exam notices (they are read and compared, but tasks work only for placement), replacing old tasks when a third version arrives, login, and email or WhatsApp messages.
+**Not finished yet:** tasks for scholarship and exam notices (they are read and compared, but tasks work only for placement), login, and email or WhatsApp messages.
 
 ## Test results
 
