@@ -16,6 +16,7 @@ from rules import (
     possible_results,
     was_removed,
     was_unclear,
+    who_decides,
 )
 
 
@@ -172,7 +173,7 @@ def _reporting_task(revision: dict, student: dict) -> dict | None:
         return None
     time = show_value("reporting_time", new_value(revision, "reporting_time"))
     if was_unclear(change):
-        sentence = "The notice did not give a clear time, so the office confirmed this one."
+        sentence = f"The notice did not give a clear time, so {who_decides(revision)} confirmed this one."
     elif change["old"]["value"]:
         sentence = f"The time was {show_value('reporting_time', change['old']['value'])} before."
     else:
@@ -193,6 +194,6 @@ def _not_eligible_task(revision: dict, student: dict) -> dict | None:
             minimum = show_value(field, new_value(revision, field))
             sentences.append(f"The minimum CGPA is now {minimum}, and yours is {show_value(field, student['cgpa'])}.")
     if student["applied"]:
-        sentences.append("The office confirmed that this also applies to students who have already applied.")
+        sentences.append(f"{who_decides(revision).capitalize()} confirmed that this also applies to students who have already applied.")
     changes = [find_change(revision, field) for field in stopped_by]
     return _task(revision, student, changes[0], changes, "info", "You are no longer eligible", sentences)

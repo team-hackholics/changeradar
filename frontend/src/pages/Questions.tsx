@@ -24,8 +24,9 @@ type AnswerProps = {
   onAnswer: (answer: string) => void
 }
 
+// Also used when students upload their own notice.
 // One question. The kind of answer we need decides what the office sees: two buttons or a box.
-function AnswerBox({ question, change, busy, editing, onEdit, onAnswer }: AnswerProps) {
+export function AnswerBox({ question, change, busy, editing, onEdit, onAnswer }: AnswerProps) {
   const { answer, answer_type: type } = question
 
   // After approval, students may have seen the result, so the answer can no longer change.

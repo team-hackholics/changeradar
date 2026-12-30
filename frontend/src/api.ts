@@ -142,6 +142,18 @@ export function finishTask(taskId: string): Promise<Task> {
   return call(`/api/tasks/${encodeURIComponent(taskId)}/done`, { method: 'POST' })
 }
 
+// The notices a student uploaded for themselves, newest first.
+export function getOwnNotices(studentId: string): Promise<Revision[]> {
+  return call(`/api/students/${encodeURIComponent(studentId)}/notices`)
+}
+
+export function uploadOwnNotices(studentId: string, oldFile: File, newFile: File): Promise<Revision> {
+  const form = new FormData()
+  form.append('old_file', oldFile)
+  form.append('new_file', newFile)
+  return call(`/api/students/${encodeURIComponent(studentId)}/notices`, { method: 'POST', body: form })
+}
+
 export function publishRevision(id: string): Promise<Revision> {
   return call(`/api/revisions/${encodeURIComponent(id)}/publish`, { method: 'POST' })
 }
