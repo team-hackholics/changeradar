@@ -23,8 +23,8 @@ function TaskCard({ task, busy, error, onDone, onCalendar }: CardProps) {
       )}
       {task.reminded_at && task.status === 'todo' && (
         <p className="reminder">
-          <strong>Reminder from the office:</strong> you have not finished this yet.{' '}
-          <small>Sent {showValue('deadline', task.reminded_at)}</small>
+          <strong>{task.reminded_by === 'agent' ? 'Automatic reminder:' : 'Reminder from the office:'}</strong> you have
+          not finished this yet. <small>Sent {showValue('deadline', task.reminded_at)}</small>
         </p>
       )}
       <p>{task.detail}</p>
