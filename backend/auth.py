@@ -25,6 +25,7 @@ EVERYONE = {("GET", "/"), ("GET", "/api/health"), ("GET", "/api/accounts"), ("PO
 # Only the student in the address.
 OWN = {
     ("GET", "/api/students/{student_id}/home"),
+    ("POST", "/api/students/{student_id}/ask"),
     ("GET", "/api/students/{student_id}/notices"),
     ("POST", "/api/students/{student_id}/notices"),
 }

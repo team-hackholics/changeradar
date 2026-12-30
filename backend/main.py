@@ -12,8 +12,10 @@ load_dotenv(Path(__file__).resolve().parent / ".env")
 
 from fastapi import Depends, FastAPI, Form, HTTPException, UploadFile  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
+from pydantic import BaseModel  # noqa: E402
 
 import ai  # noqa: E402
+import ask  # noqa: E402
 import auth  # noqa: E402
 import home as home_pages  # noqa: E402
 import office_routes  # noqa: E402
@@ -100,6 +102,21 @@ def student_home(student_id: str):
         return home_pages.student(student_id)
     except KeyError:
         raise HTTPException(404, "We could not find that student.")
+
+
+class Question(BaseModel):
+    question: str
+
+
+@app.post("/api/students/{student_id}/ask")
+def ask_question(student_id: str, body: Question):
+    """Look up the answer to a student's question in their own approved notices."""
+    try:
+        return ask.answer(student_id, body.question)
+    except KeyError:
+        raise HTTPException(404, "We could not find that student.")
+    except ask.BadQuestion as error:
+        raise HTTPException(400, str(error))
 
 
 @app.get("/api/students/{student_id}/notices")

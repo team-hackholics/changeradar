@@ -58,6 +58,7 @@ flowchart LR
 - Show the agent's five steps on the home page, with the one thing it needs from the office next
 - Show who is stuck, and remind them in the app with one click
 - Keep an activity log of who did what, and when
+- Answer a student's question, such as "Can I still apply?", with the source line. The AI chooses what to look up, and code looks it up, so the AI never sees the student's details
 - Let students upload a notice themselves, and confirm the changes in place of the office
 - Log in with one click as the office or a student, with made-up accounts. Each student sees only their own tasks
 - Switch to a second AI if the first one is busy

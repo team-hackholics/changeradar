@@ -1,5 +1,5 @@
 // Turns the values we save into words people read. More than one page can use this.
-import type { Change, Side } from './api'
+import type { Change, Outcome, Side } from './api'
 
 const names: Record<string, string> = {
   deadline: 'Deadline',
@@ -17,6 +17,14 @@ export const statusNames: Record<Change['status'], string> = {
   clear: 'Ready to approve',
   needs_answer: 'Needs an answer',
   approved: 'Approved',
+}
+
+export const outcomeNames: Record<Outcome['outcome'], string> = {
+  new_task: 'Changed for you',
+  newly_eligible: 'You can now apply',
+  no_longer_eligible: 'You can no longer apply',
+  not_affected: 'Nothing changes for you',
+  office_must_decide: 'The office is checking',
 }
 
 export function showField(field: string): string {

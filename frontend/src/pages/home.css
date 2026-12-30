@@ -1,8 +1,4 @@
 /* Used by both home pages. The example block is also on the Login page. */
-main:has(> .home) {
-  max-width: 1240px;
-}
-
 .hero {
   display: flex;
   align-items: center;
@@ -105,9 +101,14 @@ main:has(> .home) {
   background: var(--teal-soft);
 }
 
-.hero button + .button {
+.hero button + .button,
+.hero .button.second {
   background: rgb(255 255 255 / 10%);
   color: white;
+}
+
+.hero .button.second {
+  margin-left: 10px;
 }
 
 .hero :focus-visible {
