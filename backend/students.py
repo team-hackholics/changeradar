@@ -212,6 +212,11 @@ def new_password(student_id: str) -> dict:
     return {"id": student_id, "name": name, "password": password}
 
 
+def stamp(account_id: str) -> str:
+    """Changes with every new password, so older logins stop working. Empty for the office and the demo students."""
+    return _saved().get("logins", {}).get(account_id, {}).get("salt", "")
+
+
 def check_password(student_id: str, password: str) -> dict | None:
     """The uploaded student with this id and password, or None."""
     student_id, password = student_id.strip().lower(), password.strip().lower()  # Phones like a capital first letter.

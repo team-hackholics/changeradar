@@ -396,4 +396,5 @@ The office can add students from a CSV file (`students.py`). The demo students s
 - They log in with their id and password: `POST /api/login` with `{"account", "password"}`. The demo accounts still open with one click, and `GET /api/accounts` lists only those.
 - Five wrong passwords lock that id for 15 minutes (`429`).
 - `POST /api/student-list/{id}/password` makes a new password (office only).
+- A new password or a removal ends that student's old login straight away. Uploading the same list again does not.
 - This keeps uploaded students apart from each other. It does not keep their data from the office account, which anyone can open in this demo, so use made-up students only.

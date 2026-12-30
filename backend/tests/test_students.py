@@ -1,5 +1,6 @@
 """The office's student list: reading the file, saving it, and what uploaded students then get."""
 
+import base64
 import copy
 import json
 
@@ -202,3 +203,29 @@ def test_a_removed_student_is_logged_out(real_login):
     students.remove_all()
     assert client.get("/api/students/cs101/home", headers=isha).status_code == 401
     assert log_in("cs101", password).status_code == 401
+
+
+def test_a_new_password_or_a_new_list_ends_the_old_login(real_login):
+    def opens(token):
+        return client.get("/api/students/cs101/home", headers=token).status_code
+
+    first = students.add(students.read_list(EXAMPLE))["logins"][0]["password"]
+    before = as_who("cs101", first)
+    students.add(students.read_list(EXAMPLE))  # The same list again keeps the password and the login.
+    assert opens(before) == 200
+
+    second = students.new_password("cs101")["password"]
+    assert opens(before) == 401
+    after = as_who("cs101", second)
+    assert opens(after) == 200
+
+    students.remove_all()
+    students.add(students.read_list(EXAMPLE))  # The same id, maybe for another person.
+    assert opens(after) == 401
+
+
+def test_a_demo_login_made_before_stamps_still_works(real_login):
+    content = json.dumps(["asha", 2**40]).encode()
+    data = base64.urlsafe_b64encode(content).decode()
+    token = {"Authorization": f"Bearer {data}.{auth._sign(data)}"}
+    assert client.get("/api/students/asha/home", headers=token).status_code == 200

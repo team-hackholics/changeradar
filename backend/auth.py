@@ -90,8 +90,6 @@ def check(request: Request) -> None:
     if call in EVERYONE:
         return
     who = read_token(request.headers.get("Authorization", "").removeprefix("Bearer "))
-    if who and who != OFFICE and who not in {student["id"] for student in store.load_students()}:
-        who = None  # The office removed this student.
     if not who:
         raise HTTPException(401, "Please log in first.")
     if call in OWN or call in OWN_OR_OFFICE:
@@ -114,20 +112,24 @@ def _owner(revision_id: str) -> str:
 
 
 # The token says who is logged in and until when. Its signature proves that we made it.
+# For an uploaded student it also has a stamp of the password, so it ends with a new password or a removal.
 
 
 def make_token(account_id: str) -> str:
-    data = base64.urlsafe_b64encode(json.dumps([account_id, int(time.time()) + VALID_FOR]).encode()).decode()
+    content = [account_id, int(time.time()) + VALID_FOR, students.stamp(account_id)]
+    data = base64.urlsafe_b64encode(json.dumps(content).encode()).decode()
     return f"{data}.{_sign(data)}"
 
 
 def read_token(token: str) -> str | None:
-    """The account id, or None if the token is missing, changed or too old."""
+    """The account id, or None if the token is missing, changed, too old or from before a new password."""
     data, _, signature = token.partition(".")
     if not hmac.compare_digest(_sign(data).encode(), signature.encode()):
         return None
-    account_id, until = json.loads(base64.urlsafe_b64decode(data))
-    return account_id if time.time() < until else None
+    account_id, until, *stamp = json.loads(base64.urlsafe_b64decode(data))  # Older tokens have no stamp.
+    if time.time() >= until or (stamp[0] if stamp else "") != students.stamp(account_id):
+        return None
+    return account_id
 
 
 def _sign(data: str) -> str:
