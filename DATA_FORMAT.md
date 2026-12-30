@@ -50,30 +50,49 @@ The AI side hands over **a list of changes**. The rules side does everything aft
 - To check a quote, ignore extra spaces and line breaks in both the quote and the PDF text, because PDF lines often wrap.
 - Write documents in lower case, and branches exactly as in `students.json`, so they can be compared.
 
-## Scholarship and exam notices (Phase 6, first draft)
+## Scholarship and exam notices
 
-Agree on this together at 8:00 AM on 31 December. Nothing here changes placement notices.
-
+Nothing here changes placement notices. Each step only runs for the types in its own `NOTICE_TYPES`. For any other type the outcomes stay empty instead of being wrong.
 
 | `notice_type` | Fields |
 |---|---|
 | `scholarship` | `deadline`, `documents`, `branches`, `min_cgpa` and `max_income` (number, rupees a year) |
 | `exam` | `subject` (text), `exam_time` (date and time), `hall` (text), `branches` and `reporting_time` |
 
-The upload code only runs a step for the notice types it lists. When `rules.py`, `questions.py` or `tasks.py` can handle more types, add a line such as `NOTICE_TYPES = {"placement", "scholarship", "exam"}` to that file. Without it, the step only gets placement notices. The outcomes stay empty instead of being wrong.
+Made-up student details that only these notices use:
 
-Students need two new made-up keys: `subjects` (list of text) and `family_income` (number).
+| Key | Meaning |
+|---|---|
+| `family_income` | Number, rupees a year. It is private: no page, reason or task ever shows it |
+| `subjects` | List of text |
+| `scholarship` | `{"applied": true, "submitted": ["income certificate"]}`. The usual `applied` and `submitted` are only about the placement drive |
 
-| `notice_type` | Who is affected | What they get |
+**Scholarships** follow the same rules, questions and tasks as placement notices, with one more rule: `family_income` must not be above `max_income`. Exactly at the limit is allowed. If the office types the limit, it must be the full amount for a year, so `2.5` is refused.
+
+**Exams:** nobody applies for an exam. A student has it if they take the subject **and** their branch is listed.
+
+| Student | `outcome` | `info` tasks |
 |---|---|---|
-| `scholarship` | Same rules as placement, plus `family_income` must not be above `max_income` | Same outcomes as placement |
-| `exam` | Students whose branch is listed and who take that subject | `new_task` with an `info` task, for example "Your exam is now in Hall B" |
-| `exam` | Everyone else | `not_affected` |
+| Has the exam in both notices, and something changed | `new_task` | One for each changed fact, for example "Your exam is now in Hall B" |
+| Has it only in the new notice | `new_task` | "You now have the Mathematics exam", and one for every fact, also the unchanged ones |
+| Had it only in the old notice | `new_task` | "You no longer have the Mathematics exam" |
+| An open question about the subject or branches could change this | `office_must_decide` | None yet |
+| Anyone else | `not_affected` | None |
 
-- If a new income or CGPA limit could remove a student who has already applied, ask the office, as with placement notices.
-- For exams, `new_task` means the student has something to know. Nobody applies for an exam.
-- `subject` identifies the exam. Compare it without looking at capital letters. If it differs between the two notices, its change is always vague and `needs_answer`, because these may be two different exams. The other changes are still listed, but no student gets anything until the office has answered.
+- For exams, `new_task` means the student has something to know.
+- Each fact is its own task, so it keeps its own source line. The task ids end with `c_exam_time`, `c_hall`, `c_reporting_time`, `c_branches` or `c_subject`. A third version replaces only the facts it changed.
+- `subject` identifies the exam. Compare it without looking at capital letters. If it differs, its change is always vague and `needs_answer`, and the office is asked if both notices are about the same exam (`q_subject`). If not, nobody is affected.
+- If the new subject is unclear, the office types it first (`q_subject_value`). Only subjects that a student takes, or the one in the old notice, are accepted. A spelling mistake would mean that nobody hears about the exam.
 - One exam notice covers one subject, one time and one hall. If it has more, that field is vague.
+
+Try them with `samples/scholarship_v1.pdf` and `scholarship_v2.pdf`, or `samples/exam_v1.pdf` and `exam_v2.pdf`:
+
+| Student | Scholarship | Exam |
+|---|---|---|
+| Asha | Upload the semester 5 marksheet, 5 days earlier | Hall B, 1:30 PM, and the time after the office confirms it |
+| Rohan | Waits: applied, but above the new income limit | Not affected: does not take Mathematics |
+| Meera | No longer eligible: above the new limit | Now has the exam: Electronics is included |
+| Kabir | Can now apply: Mechanical is included | Not affected: Mechanical is not included |
 
 ## Change
 
@@ -102,14 +121,14 @@ Answering **all** of its questions makes it `clear`. Only the office can make it
 
 | `answer_type` | Used for | Example answer |
 |---|---|---|
-| `yes_no` | Does the new rule apply to students who have already applied? | `"yes"` or `"no"` |
+| `yes_no` | Does the new rule apply to students who have already applied? For an exam: are both notices about the same exam? | `"yes"` or `"no"` |
 | `time` | A vague reporting time | `"10:00"` |
 | `datetime` | A vague deadline or exam time | `"2027-01-10T17:00:00+05:30"` |
 | `number` | A vague CGPA or income limit | `7.5` |
 | `text` | Vague documents, branches, hall or subject. Use commas between items | `"resume, semester 5 marksheet"` |
 
 **Where the answer is saved:** always in the question's `answer`. For every type except `yes_no`, the code also converts it and saves it in the change's `resolved_value`.
-A `yes_no` answer does not change any value. `"yes"` means the new rule also applies to students who have already applied.
+A `yes_no` answer does not change any value. `"yes"` means the new rule also applies to students who have already applied, or that it is the same exam.
 
 One change can need two questions. If the CGPA line is vague, ask for the number first. If that number could remove a student who has applied, then ask the `yes_no` question.
 

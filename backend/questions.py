@@ -8,8 +8,22 @@ No AI is used here. We ask in two cases:
 import re
 from datetime import datetime, timedelta, timezone
 
+import store
 from reader import BRANCHES
-from rules import ELIGIBILITY, is_unclear, join_words, new_value, passes, remember_earlier, was_removed, was_unclear
+from rules import (
+    NOTICE_TYPES,  # noqa: F401  (upload.py reads it: we can ask about the same types that rules.py knows)
+    RULE_NAMES,
+    eligibility,
+    is_unclear,
+    join_words,
+    new_value,
+    notice_type,
+    passes,
+    remember_earlier,
+    show_rupees,
+    was_removed,
+    was_unclear,
+)
 
 INDIA = timezone(timedelta(hours=5, minutes=30))
 
@@ -20,6 +34,10 @@ FIELDS = {
     "branches": ("branches", "text", "Which branches can apply?"),
     "min_cgpa": ("minimum CGPA", "number", "What is the new minimum CGPA?"),
     "reporting_time": ("reporting time", "time", "What time should students report?"),
+    "max_income": ("family income limit", "number", "What is the new limit, in rupees a year?"),
+    "subject": ("subject", "text", "Which subject is the exam about?"),
+    "exam_time": ("exam time", "datetime", "When does the exam start?"),
+    "hall": ("hall", "text", "Where is the exam?"),
 }
 
 
@@ -55,24 +73,40 @@ def add_questions(revision: dict, students: list[dict]) -> dict:
 
 def _questions_for(revision: dict, change: dict, students: list[dict]) -> list[dict]:
     field = change["field"]
+    if field == "subject":
+        return _subject_questions(revision, change)
     questions = []
+    is_rule = field in eligibility(revision)
 
     if was_unclear(change):
-        # The CGPA and branches can need two questions, so this one gets a longer id.
-        question_id = f"q_{field}_value" if field in ELIGIBILITY else f"q_{field}"
-        questions.append(_question(question_id, change, FIELDS[field][1], _value_text(change)))
+        # A rule can need two questions, so this one gets a longer id.
+        question_id = f"q_{field}_value" if is_rule else f"q_{field}"
+        questions.append(_question(question_id, change, FIELDS[field][1], _value_text(revision, change)))
 
     # We can only ask this once the new rule is known.
-    if field in ELIGIBILITY and not is_unclear(change):
+    if is_rule and not is_unclear(change):
         value = new_value(revision, field)
         # Someone an earlier version removed is still out, so there is nothing to ask about them.
+        # Nobody applies for an exam, so this is never asked there.
         if any(
             student["applied"] and not passes(student, field, value) and not was_removed(revision, student, field)
             for student in students
         ):
-            rule = "CGPA rule" if field == "min_cgpa" else "list of branches"
-            text = f"Does the new {rule} apply to students who have already applied?"
+            text = f"Does the new {RULE_NAMES[field]} apply to students who have already applied?"
             questions.append(_question(f"q_{field}", change, "yes_no", text))
+    return questions
+
+
+def _subject_questions(revision: dict, change: dict) -> list[dict]:
+    """Another subject can mean another exam. Then nothing in the two notices may be compared."""
+    questions = []
+    if change["new"]["value"] is None:
+        questions.append(_question("q_subject_value", change, "text", _value_text(revision, change)))
+    old, new = change["old"]["value"], new_value(revision, "subject")
+    if new and new.lower() != (old or "").lower():
+        before = f"is about {old}" if old else "does not give a clear subject"
+        text = f"The first notice {before}, and the new one is about {new}. Are both notices about the same exam?"
+        questions.append(_question("q_subject", change, "yes_no", text))
     return questions
 
 
@@ -80,8 +114,10 @@ def _question(question_id: str, change: dict, answer_type: str, text: str) -> di
     return {"id": question_id, "change_id": change["id"], "answer_type": answer_type, "answer": None, "text": text}
 
 
-def _value_text(change: dict) -> str:
+def _value_text(revision: dict, change: dict) -> str:
     name, _, ask = FIELDS[change["field"]]
+    if change["field"] == "branches" and notice_type(revision) == "exam":
+        ask = "Which branches have this exam?"  # Nobody applies for an exam.
     old, new = change["old"], change["new"]
 
     if old["value"]:
@@ -106,12 +142,14 @@ def show_value(field: str, value) -> str:
     """A value the way people write it, for example "9:30 AM" or "14 January, 5:00 PM"."""
     if field == "reporting_time":
         return _show_time(datetime.strptime(value, "%H:%M"))
-    if field == "deadline":
+    if field in ("deadline", "exam_time"):
         moment = datetime.fromisoformat(value)
         return f"{moment.day} {moment:%B}, {_show_time(moment)}"
     if field == "min_cgpa":
         return str(float(value))
-    return join_words(value)
+    if field == "max_income":
+        return f"{show_rupees(value)} a year"
+    return value if isinstance(value, str) else join_words(value)
 
 
 def _show_time(moment: datetime) -> str:
@@ -134,7 +172,10 @@ def save_answer(revision: dict, question: dict, answer) -> None:
         question["answer"] = reply
         return
 
-    value = _read_value(change["field"], question["answer_type"], answer)
+    if change["field"] == "subject":
+        value = _read_subject(change, answer)
+    else:
+        value = _read_value(change["field"], question["answer_type"], answer)
     if value != change["resolved_value"]:
         # A different value is a different rule, so an earlier yes or no does not count any more.
         for other in revision["questions"]:
@@ -142,6 +183,17 @@ def save_answer(revision: dict, question: dict, answer) -> None:
                 other["answer"] = None
     change["resolved_value"] = value
     question["answer"] = ", ".join(value) if isinstance(value, list) else value
+
+
+def _read_subject(change: dict, answer) -> str:
+    """A spelling mistake here would mean that nobody hears about the exam, so accept only subjects we know."""
+    known = {subject.lower(): subject for student in store.load_students() for subject in student["subjects"]}
+    if old := change["old"]["value"]:
+        known[old.lower()] = old
+    text = " ".join(str(answer).split())
+    if text.lower() not in known:
+        raise BadAnswer(f"We do not know the subject “{text}”. Please use: {', '.join(sorted(known.values()))}.")
+    return known[text.lower()]
 
 
 def _read_value(field: str, answer_type: str, answer):
@@ -164,6 +216,21 @@ def _read_value(field: str, answer_type: str, answer):
             raise BadAnswer("Please give a date and a time, for example 2027-01-10T17:00.")
         moment = moment.replace(tzinfo=INDIA) if moment.tzinfo is None else moment.astimezone(INDIA)
         return moment.isoformat(timespec="seconds")
+
+    if field == "hall":
+        if not text:
+            raise BadAnswer("Please write where the exam is, for example Hall B.")
+        return " ".join(text.split())
+
+    if field == "max_income":
+        try:
+            number = float(text.replace(",", ""))
+        except ValueError:
+            number = 0
+        # "2.5" would mean lakh, and 25000 could be for a month, so ask for the full amount.
+        if not 1000 <= number < 1e9:
+            raise BadAnswer("Please give the limit in rupees a year, for example 250000.")
+        return round(number)
 
     if answer_type == "number":
         try:

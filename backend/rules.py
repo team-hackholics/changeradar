@@ -9,8 +9,24 @@ from itertools import product
 
 import store
 
-# The two fields that decide who may apply.
-ELIGIBILITY = ("branches", "min_cgpa")
+# upload.py only sends us these. Other types keep empty outcomes, because nothing is better than a wrong one.
+NOTICE_TYPES = {"placement", "scholarship", "exam"}
+
+# The fields that decide who may apply, for each type of notice. For an exam: who has it.
+ELIGIBILITY = {
+    "placement": ("branches", "min_cgpa"),
+    "scholarship": ("branches", "min_cgpa", "max_income"),
+    "exam": ("subject", "branches"),
+}
+RULE_NAMES = {"branches": "list of branches", "min_cgpa": "CGPA rule", "max_income": "income limit"}
+
+
+def notice_type(revision: dict) -> str:
+    return revision.get("notice_type", "placement")
+
+
+def eligibility(revision: dict) -> tuple[str, ...]:
+    return ELIGIBILITY[notice_type(revision)]
 
 
 def add_outcomes(revision: dict, students: list[dict]) -> dict:
@@ -28,11 +44,11 @@ def remember_earlier(revision: dict, students: list[dict]) -> list[dict]:
     2. What students have sent since, for example {"finished": {"asha": ["resume", "semester 5 marksheet"]}}.
     """
     if not revision.get("previous_revision_id"):
-        return students
+        return as_they_are_now(revision, students)
     previous = store.load(revision["previous_revision_id"])
-    revision["earlier"] = {field: {} for field in ELIGIBILITY} | {"finished": _finished(previous)}
+    revision["earlier"] = {field: {} for field in eligibility(revision)} | {"finished": _finished(previous)}
     students = as_they_are_now(revision, students)
-    for field in ELIGIBILITY:
+    for field in eligibility(revision):
         for student in students:
             results = possible_results(previous, student, field)
             if student["applied"] and results != {True}:
@@ -55,7 +71,15 @@ def _finished(previous: dict) -> dict[str, list[str]]:
 
 
 def as_they_are_now(revision: dict, students: list[dict]) -> list[dict]:
-    """The student records, plus what students finished in earlier versions. It changes no saved record."""
+    """The student records for this kind of notice, plus what students finished in earlier versions.
+
+    Applying for the placement drive is not applying for a scholarship, so each has its own record.
+    Nobody applies for an exam.
+    """
+    if notice_type(revision) == "exam":
+        return [{**student, "applied": False, "submitted": []} for student in students]
+    if notice_type(revision) == "scholarship":
+        students = [{**student, **student["scholarship"]} for student in students]
     finished = revision.get("earlier", {}).get("finished", {})
     return [
         {**student, "applied": True, "submitted": student["submitted"] + finished[student["id"]]}
@@ -76,14 +100,17 @@ def was_removed(revision: dict, student: dict, field: str) -> bool:
 
 
 def _decide(revision: dict, student: dict) -> dict:
-    could_apply = all(passes(student, field, old_value(revision, field)) for field in ELIGIBILITY)
+    if notice_type(revision) == "exam":
+        return _decide_exam(revision, student)
+    fields = eligibility(revision)
+    could_apply = all(passes(student, field, old_value(revision, field)) for field in fields)
     news = _news(revision, student)
 
     # While a question is open, a rule can go either way. Work out the outcome for every
     # possible answer. If they are not all the same, this student has to wait for the office.
-    answers = [possible_results(revision, student, field) for field in ELIGIBILITY]
+    answers = [possible_results(revision, student, field) for field in fields]
     if student["applied"]:
-        could_apply = not any(was_removed(revision, student, field) for field in ELIGIBILITY)
+        could_apply = not any(was_removed(revision, student, field) for field in fields)
     outcomes = {_outcome(student, could_apply, all(passed), news) for passed in product(*answers)}
     outcome = outcomes.pop() if len(outcomes) == 1 else "office_must_decide"
 
@@ -134,7 +161,130 @@ def possible_results(revision: dict, student: dict, field: str) -> set[bool]:
 def passes(student: dict, field: str, value) -> bool:
     if value is None:  # The notice sets no limit.
         return True
+    if field == "subject":
+        return value.lower() in [subject.lower() for subject in student["subjects"]]
+    if field == "max_income":
+        return student["family_income"] <= value
     return student["branch"] in value if field == "branches" else student["cgpa"] >= value
+
+
+# Exams. A student has the exam if they take the subject and their branch is listed.
+
+
+def _decide_exam(revision: dict, student: dict) -> dict:
+    state = exam_state(revision, student)
+    news = _exam_news(revision) if state == "has" else []
+    if state == "unknown":
+        outcome = "office_must_decide"
+    elif state in ("joined", "left") or news:
+        outcome = "new_task"  # For an exam this means something to know.
+    else:
+        outcome = "not_affected"
+    return {"student_id": student["id"], "outcome": outcome, "reason": _exam_reason(revision, student, state, news)}
+
+
+def exam_state(revision: dict, student: dict) -> str:
+    """What happened to this student between the two notices.
+
+    "has": in both. "joined" or "left": only in the new or the old one. "never": in neither.
+    "unknown": the office must answer first.
+    """
+    same = same_exam(revision)
+    if same is False:
+        return "never"
+    had = all(passes(student, field, value_before(revision, field)) for field in eligibility(revision))
+    answers = [_exam_results(revision, student, field) for field in eligibility(revision)]
+    has = {all(passed) for passed in product(*answers)}
+    if has == {False} and not had:
+        return "never"  # No answer can change this.
+    if same is None or len(has) == 2:
+        return "unknown"
+    if has == {True}:
+        return "has" if had else "joined"
+    return "left"
+
+
+def same_exam(revision: dict) -> bool | None:
+    """Two subjects can mean two different exams. Only the office knows, so None means that we must ask."""
+    change = find_change(revision, "subject")
+    if change is None:
+        return True
+    old, new = change["old"]["value"], new_value(revision, "subject")
+    if new is None:
+        return None
+    if old and old.lower() == new.lower():
+        return True  # The new line was unclear, and the office said that the subject is the same.
+    return {"yes": True, "no": False}.get(_yes_no_answer(revision, "subject"))
+
+
+def value_before(revision: dict, field: str):
+    """The old value. An old notice with an unclear subject was still about one subject, not about all of them."""
+    value = old_value(revision, field)
+    return new_value(revision, field) if value is None and field == "subject" else value
+
+
+def _exam_results(revision: dict, student: dict, field: str) -> set[bool]:
+    change = find_change(revision, field)
+    # A subject is always marked as vague when it changed, but its value can still be known.
+    unclear = change and (new_value(revision, field) is None if field == "subject" else is_unclear(change))
+    return {True, False} if unclear else {passes(student, field, new_value(revision, field))}
+
+
+def _exam_news(revision: dict) -> list[str]:
+    """What changed for everyone who has this exam, one sentence for each kind of news."""
+    names = {"subject": "subject", "exam_time": "exam time", "hall": "hall", "reporting_time": "reporting time"}
+    changed, confirmed, unclear = [], [], []
+    for field, name in names.items():
+        change = find_change(revision, field)
+        if change is None:
+            continue
+        if field == "subject":
+            if new_value(revision, field).lower() != (change["old"]["value"] or "").lower():
+                changed.append(name)
+        elif is_unclear(change):
+            unclear.append(name)
+        else:
+            (confirmed if was_unclear(change) else changed).append(name)
+    news = []
+    for group, one, many in ((changed, "has", "have"), (confirmed, "was", "were"), (unclear, "is", "are")):
+        end = {"has": "changed", "was": f"confirmed by {who_decides(revision)}", "is": "not clear yet"}[one]
+        if group:
+            news.append(f"the {join_words(group)} {one if len(group) == 1 else many} {end}")
+    return news
+
+
+def _exam_reason(revision: dict, student: dict, state: str, news: list[str]) -> str:
+    subject = new_value(revision, "subject")
+    takes = f"Takes {subject}" if subject else "Has this exam"
+
+    if same_exam(revision) is False:
+        who = who_decides(revision).capitalize()
+        return f"{who} said that these notices are about two different exams, so nothing changes for this student."
+    if state == "unknown":
+        sentences = []
+        if same_exam(revision) is None:
+            sentences.append(
+                f"{who_decides(revision).capitalize()} must first say if both notices are about the same exam."
+                if subject
+                else "The subject of this exam is not clear yet."
+            )
+        branches = find_change(revision, "branches")
+        if branches and is_unclear(branches):
+            sentences.append("The new list of branches is not clear yet.")
+        return " ".join(sentences)
+    if state == "joined":
+        if not passes(student, "subject", value_before(revision, "subject")):
+            return f"The exam is now about {subject}, which this student takes."
+        return f"{takes}, and {student['branch']} is now included."
+    if state == "has":
+        if not news:
+            return f"{takes}, and nothing changes for this student."
+        return " ".join([f"{takes}, and {news[0]}."] + [f"{text[0].upper()}{text[1:]}." for text in news[1:]])
+
+    problems = [text for field in eligibility(revision) if (text := _problem(revision, student, field))]
+    if state == "left":
+        return f"Had this exam, but {', and '.join(problems)}."
+    return f"{problems[0][0].upper()}{problems[0][1:]}." if problems else "Did not have this exam before, and does not have it now."
 
 
 # Reading the revision
@@ -239,18 +389,27 @@ def _problem(revision: dict, student: dict, field: str) -> str | None:
     """Why this student does not meet the new rule, or None if they do or it is still unclear."""
     change = find_change(revision, field)
     value = new_value(revision, field)
+    if field == "subject":  # Its change is always marked as vague, so look at this one first.
+        return None if passes(student, field, value) else f"does not take {value}"
     if (change and is_unclear(change)) or passes(student, field, value):
         return None
     if field == "min_cgpa":
         return f"CGPA {float(student['cgpa'])} is below the {'new ' if change else ''}minimum of {float(value)}"
+    if field == "max_income":  # Income is private, so do not repeat the student's own number.
+        return f"family income is above the {'new ' if change else ''}limit of {show_rupees(value)} a year"
     if passes(student, field, old_value(revision, field)):
         return f"{student['branch']} is no longer included"
     return f"{student['branch']} is not included in either version"
 
 
 def _reason(revision: dict, student: dict, outcome: str, news: list[str]) -> str:
+    text = _reason_text(revision, student, outcome, news)
+    return text[0].upper() + text[1:]
+
+
+def _reason_text(revision: dict, student: dict, outcome: str, news: list[str]) -> str:
     # Only the rules that really stop this student, so not one the office said does not apply.
-    stopped_by = [field for field in ELIGIBILITY if possible_results(revision, student, field) == {False}]
+    stopped_by = [field for field in eligibility(revision) if possible_results(revision, student, field) == {False}]
     problems = [_problem(revision, student, field) for field in stopped_by]
 
     if outcome == "office_must_decide":
@@ -268,6 +427,10 @@ def _reason(revision: dict, student: dict, outcome: str, news: list[str]) -> str
         now_included = passes(student, "branches", new_value(revision, "branches"))
         if now_included and not passes(student, "branches", old_value(revision, "branches")):
             parts.append(f"{student['branch']} is now included")
+        if "max_income" in eligibility(revision):
+            limit = new_value(revision, "max_income")
+            if passes(student, "max_income", limit) and not passes(student, "max_income", old_value(revision, "max_income")):
+                parts.append("there is no income limit now" if limit is None else f"family income is within the new limit of {show_rupees(limit)} a year")
         minimum = new_value(revision, "min_cgpa")
         if minimum is not None and passes(student, "min_cgpa", minimum):
             new = "new " if find_change(revision, "min_cgpa") else ""
@@ -276,7 +439,7 @@ def _reason(revision: dict, student: dict, outcome: str, news: list[str]) -> str
 
     if outcome == "new_task":
         reason = f"{'Already applied' if student['applied'] else 'Can still apply'}, but {join_words(news)}."
-        if student["applied"] and any(find_change(revision, field) and _problem(revision, student, field) for field in ELIGIBILITY):
+        if student["applied"] and any(find_change(revision, field) and _problem(revision, student, field) for field in eligibility(revision)):
             reason += f" {who_decides(revision).capitalize()} said the new rule does not apply to students who have already applied."
         return reason
 
@@ -290,15 +453,14 @@ def _reason(revision: dict, student: dict, outcome: str, news: list[str]) -> str
 
 def _waiting_reason(revision: dict, student: dict) -> str:
     sentences = []
-    for field in ELIGIBILITY:
+    for field in eligibility(revision):
         if len(possible_results(revision, student, field)) == 1:
             continue
         change = find_change(revision, field)
         if change is None or _yes_no_answer(revision, field) == "no":
-            rule = "CGPA rule" if field == "min_cgpa" else "list of branches"
-            sentences.append(f"The question about the {rule} in the earlier version is still open.")
+            sentences.append(f"The question about the {RULE_NAMES[field]} in the earlier version is still open.")
         elif is_unclear(change):
-            name = "minimum CGPA" if field == "min_cgpa" else "list of branches"
+            name = "minimum CGPA" if field == "min_cgpa" else RULE_NAMES[field]
             sentences.append(f"The new {name} is not clear yet.")
         elif field == "min_cgpa":
             minimum = float(new_value(revision, field))
@@ -313,6 +475,15 @@ def _waiting_reason(revision: dict, student: dict) -> str:
 def who_decides(revision: dict) -> str:
     """A student who uploads a notice confirms it in place of the office."""
     return "you" if revision.get("owner") else "the office"
+
+
+def show_rupees(amount: float) -> str:
+    """The Indian way: 250000 becomes "₹2,50,000"."""
+    digits = str(round(amount))
+    start, last = digits[:-3], digits[-3:]
+    while len(start) > 2:
+        start, last = start[:-2], f"{start[-2:]},{last}"
+    return f"₹{start},{last}" if start else f"₹{last}"
 
 
 def join_words(parts: list[str]) -> str:

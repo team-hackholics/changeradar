@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 import ai
 import main
+import reader
 import store
 
 client = TestClient(main.app)
@@ -19,9 +20,10 @@ CLEAR = ["c_deadline", "c_documents", "c_branches"]
 def saved_readings(monkeypatch):
     answers = json.loads(ai.BACKUP.read_text(encoding="utf-8"))
 
+    old, new = (answers[ai.question_key(reader.make_prompt(reader.read_pdf(data)))] for data in (V1, V2))
+
     def answer(prompt):
-        side = "Report in the morning" in prompt.split("The notice:")[1]
-        return json.dumps(list(answers.values())[side])
+        return json.dumps(new if "Report in the morning" in prompt.split("The notice:")[1] else old)
 
     monkeypatch.setattr(ai, "PROVIDERS", [("gemini", answer)])
 

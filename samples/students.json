@@ -1,6 +1,18 @@
 [
-  { "id": "asha", "name": "Asha", "branch": "Computer", "cgpa": 8.1, "applied": true, "submitted": ["resume"] },
-  { "id": "rohan", "name": "Rohan", "branch": "IT", "cgpa": 7.2, "applied": true, "submitted": ["resume"] },
-  { "id": "meera", "name": "Meera", "branch": "Electronics", "cgpa": 7.9, "applied": false, "submitted": [] },
-  { "id": "kabir", "name": "Kabir", "branch": "Mechanical", "cgpa": 8.4, "applied": false, "submitted": [] }
+  {
+    "id": "asha", "name": "Asha", "branch": "Computer", "cgpa": 8.1, "applied": true, "submitted": ["resume"],
+    "family_income": 180000, "subjects": ["Mathematics", "Operating Systems"], "scholarship": {"applied": true, "submitted": ["income certificate"]}
+  },
+  {
+    "id": "rohan", "name": "Rohan", "branch": "IT", "cgpa": 7.2, "applied": true, "submitted": ["resume"],
+    "family_income": 280000, "subjects": ["Statistics", "Operating Systems"], "scholarship": {"applied": true, "submitted": ["income certificate"]}
+  },
+  {
+    "id": "meera", "name": "Meera", "branch": "Electronics", "cgpa": 7.9, "applied": false, "submitted": [],
+    "family_income": 260000, "subjects": ["Mathematics", "Digital Circuits"], "scholarship": {"applied": false, "submitted": []}
+  },
+  {
+    "id": "kabir", "name": "Kabir", "branch": "Mechanical", "cgpa": 8.4, "applied": false, "submitted": [],
+    "family_income": 200000, "subjects": ["Mathematics", "Thermodynamics"], "scholarship": {"applied": false, "submitted": []}
+  }
 ]

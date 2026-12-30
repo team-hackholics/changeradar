@@ -7,7 +7,7 @@ keep them, replace them with a new one, or cancel them. A finished task is never
 
 import store
 from progress import published_versions
-from rules import as_they_are_now, find_change, join_words, new_value
+from rules import as_they_are_now, exam_state, find_change, join_words, new_value, notice_type
 
 OPEN = ("todo", "waiting_approval")
 
@@ -64,7 +64,8 @@ def _replaces(revision: dict, new: dict, old: dict) -> bool:
     """Is this new task the newer form of the old one?"""
     if _topic(old) == "eligibility":
         # "You are no longer eligible" goes as soon as any new task shows that they are back in.
-        return _outcome(revision, new["student_id"]) == "newly_eligible"
+        # "You now have the Mathematics exam" goes when the exam is about another subject.
+        return _came_or_left(revision, new["student_id"]) == "came" or new["id"].endswith(":c_subject")
     return _topic(new) == _topic(old)
 
 
@@ -82,13 +83,19 @@ def _topic(task: dict) -> str:
     """What a task is about. A student needs at most one open task about each."""
     if task["kind"] == "action":
         return "work"  # Apply, or upload what is missing.
-    return "time" if task["id"].endswith(":c_reporting_time") else "eligibility"
+    change_id = task["id"].split(":")[-1]
+    return change_id if change_id in ("c_reporting_time", "c_exam_time", "c_hall") else "eligibility"
 
 
 def _is_removal(revision: dict, task: dict) -> bool:
     """This new task tells the student that they are no longer eligible."""
-    return _topic(task) == "eligibility" and _outcome(revision, task["student_id"]) == "no_longer_eligible"
+    return _topic(task) == "eligibility" and _came_or_left(revision, task["student_id"]) == "left"
 
 
-def _outcome(revision: dict, student_id: str) -> str:
-    return next(item["outcome"] for item in revision["outcomes"] if item["student_id"] == student_id)
+def _came_or_left(revision: dict, student_id: str) -> str | None:
+    """Did this version let the student in, or put them out? None if neither."""
+    if notice_type(revision) == "exam":
+        student = next(item for item in store.load_students() if item["id"] == student_id)
+        return {"joined": "came", "left": "left"}.get(exam_state(revision, student))
+    outcome = next(item["outcome"] for item in revision["outcomes"] if item["student_id"] == student_id)
+    return {"newly_eligible": "came", "no_longer_eligible": "left"}.get(outcome)
