@@ -4,14 +4,15 @@
   align-items: center;
   justify-content: space-between;
   gap: 32px 48px;
-  min-height: 290px;
+  min-height: 280px;
   margin-bottom: 20px;
   padding: 30px 32px 30px 40px;
   border-radius: 22px;
   /* The shade on the left keeps the words easy to read. */
   background:
-    linear-gradient(90deg, rgb(15 37 64 / 94%) 24%, transparent 58%),
-    url('../pictures/campus-night.svg') calc(50% + 7.5rem) calc(100% + 5px) / auto var(--campus-night, 350px) repeat-x,
+    linear-gradient(90deg, rgb(15 37 64 / 92%) 22%, transparent 52%),
+    url('../pictures/campus-night.svg') calc(50% + var(--campus-x, -3rem)) calc(100% + 5px) / auto var(--campus-night, 320px)
+      repeat-x,
     radial-gradient(34rem 24rem at 100% 0, rgb(45 178 160 / 48%), transparent 70%),
     radial-gradient(30rem 22rem at 0 100%, rgb(45 178 160 / 32%), transparent 70%),
     var(--navy);
@@ -19,7 +20,16 @@
 }
 
 .hero > div {
-  flex: 1 1 420px;
+  flex: 1 1 360px;
+}
+
+/* Nothing stands on the right of this one, so the building goes there, clear of the words. */
+.hero.student {
+  --campus-x: 13rem;
+}
+
+.hero.student p {
+  max-width: 27em;
 }
 
 .hero h1 {
@@ -31,7 +41,7 @@
   text-wrap: balance;
 }
 
-.hero p:not([role='alert'], .pill, .demo-date) {
+.hero p:not([role='alert'], .pill) {
   max-width: 34em;
   color: #dbe4ee;
   font-size: 1.0625rem;
@@ -47,16 +57,9 @@
   font-weight: 600;
 }
 
-.hero .demo-date {
-  display: flex;
-  width: fit-content;
-  margin: 22px 0 0;
-  color: var(--amber-ink);
-}
-
 /* The four numbers, on dark glass in front of the picture. */
 .hero .counts {
-  flex: 0 1 500px;
+  flex: 0 1 400px;
   grid-template-columns: 1fr 1fr;
   gap: 14px;
   margin: 0;
@@ -104,10 +107,6 @@
   border-color: rgb(255 255 255 / 55%);
   background: rgb(28 52 82 / 92%);
   color: white;
-}
-
-.hero .button.second {
-  margin-left: 12px;
 }
 
 .hero :is(button + .button, .button.second):hover {
@@ -500,10 +499,6 @@
   color: white;
 }
 
-.hero .example {
-  flex: 0 1 540px;
-}
-
 .example figcaption {
   justify-self: start;
   margin-bottom: 4px;
@@ -572,6 +567,54 @@
   font-weight: 600;
 }
 
+/* The next task on the student's home page: the three parts next to each other, on a white card. */
+.example.in-row {
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 12px 14px;
+  max-width: none;
+  margin-bottom: 20px;
+  padding: 20px 26px 26px;
+  border-radius: 18px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  color: var(--teal-dark);
+}
+
+.in-row figcaption {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--navy);
+  font-size: 1.125rem;
+  font-weight: 700;
+}
+
+.in-row > .icon {
+  transform: none;
+}
+
+.in-row > div {
+  align-self: stretch;
+  border-color: #d3dee7;
+  box-shadow: var(--shadow-low);
+}
+
+/* On a wide screen, the building stands between the words and the numbers. */
+@media (min-width: 1650px) {
+  .hero {
+    --campus-x: 8rem;
+    --campus-night: 350px;
+  }
+
+  .hero.student {
+    --campus-x: 20rem;
+  }
+
+  .hero .counts {
+    flex-basis: 500px;
+  }
+}
+
 /* The facts take two lines here, so there is nothing to put a line between. */
 @media (max-width: 1650px) {
   .facts li + li {
@@ -608,13 +651,22 @@
   }
 
   .hero > div,
-  .hero .counts,
-  .hero .example {
+  .hero .counts {
     flex-basis: 100%;
   }
 
-  .hero .button.second {
-    margin: 12px 0 0;
+  .hero.student {
+    --campus-x: 0rem;
+    padding-bottom: 150px; /* Room for the building below the buttons. */
+  }
+
+  .example.in-row {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px 18px 20px;
+  }
+
+  .in-row > .icon {
+    transform: rotate(90deg);
   }
 
   .hero .counts div {

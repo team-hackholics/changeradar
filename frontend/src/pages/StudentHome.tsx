@@ -77,7 +77,7 @@ export default function StudentHome({ student: me }: { student: Student }) {
 
   return (
     <div className="home">
-      <section className="hero">
+      <section className="hero student">
         <div>
           <p className="pill">{t('Hello, {name}', { name: me.name })}</p>
           <h1>
@@ -93,34 +93,37 @@ export default function StudentHome({ student: me }: { student: Student }) {
             </p>
           )}
           {!next && <p>{t('When a notice changes something for you, it appears here with the line it came from.')}</p>}
-          <Link className="button" to="/student-tasks">
-            {t(next ? 'Open my tasks' : 'See my tasks')}
-            <Icon name="arrow" />
-          </Link>
-          <Link className="button second" to="/ask">
-            {t('Ask a question')}
-          </Link>
+          <div className="actions">
+            <Link className="button" to="/student-tasks">
+              {t(next ? 'Open my tasks' : 'See my tasks')}
+              <Icon name="arrow" />
+            </Link>
+            <Link className="button second" to="/ask">
+              {t('Ask a question')}
+            </Link>
+          </div>
         </div>
-        {next && (
-          <figure className="example">
-            <figcaption>{next.notice}</figcaption>
-            <div>
-              <span>{t('Before')}</span>
-              {next.before ? <q>{next.before}</q> : t('It did not mention this.')}
-            </div>
-            <Icon name="arrow" />
-            <div>
-              <span>{t('Now')}</span>
-              <q>{next.quote}</q>
-            </div>
-            <Icon name="arrow" />
-            <div className="result">
-              <span>{t('What you do')}</span>
-              {next.due ? t('{task} by {date}', { task: next.title, date: showValue('deadline', next.due) }) : next.title}
-            </div>
-          </figure>
-        )}
       </section>
+
+      {next && (
+        <figure className="example in-row">
+          <figcaption>{next.notice}</figcaption>
+          <div>
+            <span>{t('Before')}</span>
+            {next.before ? <q>{next.before}</q> : t('It did not mention this.')}
+          </div>
+          <Icon name="arrow" />
+          <div>
+            <span>{t('Now')}</span>
+            <q>{next.quote}</q>
+          </div>
+          <Icon name="arrow" />
+          <div className="result">
+            <span>{t('What you do')}</span>
+            {next.due ? t('{task} by {date}', { task: next.title, date: showValue('deadline', next.due) }) : next.title}
+          </div>
+        </figure>
+      )}
 
       {home.demo && (
         <p className="demo-date">

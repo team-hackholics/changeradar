@@ -172,14 +172,6 @@ export default function OfficeHome() {
             {next.button}
             <Icon name="arrow" />
           </Link>
-          {home.demo && (
-            <p className="demo-date">
-              <Icon name="calendar" />
-              <span>
-                <strong>Demo date:</strong> {showValue('deadline', home.now)}. This is not today’s real date.
-              </span>
-            </p>
-          )}
         </div>
         <dl className="counts">
           {counts.map(({ name, icon, value, stuck }) => (
@@ -193,6 +185,15 @@ export default function OfficeHome() {
           ))}
         </dl>
       </section>
+
+      {home.demo && (
+        <p className="demo-date">
+          <Icon name="calendar" />
+          <span>
+            <strong>Demo date:</strong> {showValue('deadline', home.now)}. This is not today’s real date.
+          </span>
+        </p>
+      )}
 
       <NoticePage watch={home.watch} onChange={load} onShow={show} />
 
