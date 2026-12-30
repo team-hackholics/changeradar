@@ -1,13 +1,118 @@
 # ChangeRadar
 
-ChangeRadar turns a revised placement notice into approved, personal tasks for each affected student, with the source line behind every change.
+**When a college revises a notice, ChangeRadar tells each student what changed for them, and what to do now.**
 
-Built by Samruddhi Patil and Srushti Kondhalkar.
+[Open the app](https://changeradar.vercel.app) (the first load can take a minute, because the free server sleeps)
 
-- `backend/`: Python and FastAPI
-- `frontend/`: React and TypeScript
-- `samples/`: made-up notices and students
-- `DATA_FORMAT.md`: the data both sides share
-- `PLAN.md`: our build plan
+A revised placement notice often looks almost the same as the old one. One line moves the deadline, another adds a document, and a third says "Report in the morning". Students miss it, and the office answers the same questions again and again.
 
-All students and notices in this repo are made up.
+ChangeRadar compares the two PDFs, asks the office about anything unclear, and gives each affected student their own tasks. Every change shows the line of the PDF it came from.
+
+## Try it in 2 minutes
+
+1. Download the two sample notices from [`samples/`](samples): `notice_v1.pdf` and `notice_v2.pdf`.
+2. **Upload:** choose both files. You get 5 changes, each with its source line.
+3. **Questions:** the notice does not say if the new CGPA rule applies to students who already applied, and "in the morning" is not a time. Answer both, then approve the changes.
+4. **Student tasks:** choose a student and see their tasks, with the reason and the source line.
+5. **Progress:** see who has finished, who has not, and who is stuck.
+
+| Student | What the revised notice means for them |
+|---|---|
+| Asha, Computer, CGPA 8.1, applied | One more document to upload, and an earlier deadline |
+| Rohan, IT, CGPA 7.2, applied | Below the new CGPA rule, so the office must decide |
+| Meera, Electronics, CGPA 7.9 | Can apply now, because Electronics was added |
+| Kabir, Mechanical, CGPA 8.4 | Nothing changes, so no task |
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Old and revised PDF] --> B[AI reads the details<br/>and copies the lines]
+    B --> C[Code checks each line<br/>against the PDF]
+    C --> D[Code compares<br/>the two versions]
+    D --> E{Clear?}
+    E -- No --> F[Ask the office]
+    F --> G[Office approves]
+    E -- Yes --> G
+    G --> H[Tasks for each<br/>affected student]
+```
+
+**The AI only reads. It never decides.**
+
+- The AI must copy the exact line for every detail. If that line is not in the PDF, or does not say what the AI says, the detail is marked unclear and the office is asked.
+- Normal code, not AI, decides who is affected.
+- Student records are never sent to the AI.
+- No student sees a task before the changes behind it are approved.
+- Text in a notice cannot give the AI orders. One of our test notices tries this, and it was still read correctly.
+
+## What it can do
+
+- Read placement, scholarship and exam notices, as normal PDFs or as scans
+- Show the office who is affected before anything is published
+- Ask about unclear lines, and never guess them
+- Give each student their tasks, with the reason and the source line
+- Show who is stuck
+- Let students upload a notice themselves, and confirm the changes in place of the office
+- Switch to a second AI if the first one is busy
+
+**Not finished yet:** tasks for scholarship and exam notices (they are read and compared, but tasks work only for placement), login, and email or WhatsApp messages.
+
+## Test results
+
+Run with the real AI on 30 December 2026. The notices are made up, and the right answers were worked out by hand.
+
+| Test | Result |
+|---|---|
+| 20 notices: placement, scholarship and exam | All details right in all 20 |
+| The two demo notices, 3 times each | All 5 details right every time |
+| 16 scans made from the demo notices: tilted, sideways, upside down, photocopied, blurry | 11 fully right. 1 had a line it was not sure of, so the office would be asked. 4 were too blurry and were refused. No wrong values |
+
+The unclear lines in these notices, such as "Report in the morning", count as right only when the app asks instead of guessing. We have not tested with real college notices or paper scans yet.
+
+To run them again, use `python try_pairs.py`, `python try_reader.py ../samples/notice_v1.pdf ../samples/notice_v2.pdf` and `python try_scans.py` in `backend/`.
+
+## Built with
+
+| Part | Tools | Runs on |
+|---|---|---|
+| Website | React, TypeScript, Vite | Vercel |
+| Backend | Python, FastAPI, PyMuPDF, Tesseract | Render |
+| Database | Supabase (Postgres) | Supabase |
+| AI | Gemini, with Groq as the second AI | |
+
+## Run it on your own PC
+
+You need Python 3.12, Node.js, and [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html) if you want to read scans.
+
+**Backend**, on Windows:
+
+```powershell
+cd backend
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements-dev.txt
+copy .env.example .env
+uvicorn main:app --reload
+```
+
+On Mac or Linux, use `source .venv/bin/activate` and `cp`.
+
+Put your own Gemini or Groq key in `backend/.env`. You can leave the Supabase lines empty: notices are then saved in `backend/data/`. Without any AI key, only the two sample notices work, from a saved reading.
+
+**Website**, in a second window:
+
+```powershell
+cd frontend
+npm install
+npm run dev
+```
+
+Then open http://localhost:5173. To run the automatic tests, use `python -m pytest` in `backend/`.
+
+## More about the code
+
+- [`DATA_FORMAT.md`](DATA_FORMAT.md): the data the backend and the website share, and every API call
+- [`PLAN.md`](PLAN.md): our build plan, and who built what
+- [`samples/`](samples): made-up notices and students
+
+Built by Samruddhi Patil and Srushti Kondhalkar. All students and notices in this repo are made up.
