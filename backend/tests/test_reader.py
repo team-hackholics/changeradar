@@ -41,6 +41,8 @@ def test_reads_pdf_and_rejects_other_files():
     assert "Open to: Computer, IT" in reader.read_pdf(document.tobytes())[0]
     with pytest.raises(reader.UnreadableNotice):
         reader.read_pdf(b"not a pdf")
+    with pytest.raises(reader.UnreadableNotice, match="not a PDF"):
+        reader.read_pdf(b"# Notes\n\nOpen to: Computer, IT\n")
     empty = pymupdf.open()
     empty.new_page()
     with pytest.raises(reader.UnreadableNotice):

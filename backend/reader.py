@@ -51,6 +51,9 @@ The notice:
 
 def read_pdf(data: bytes) -> list[str]:
     """Return the text of each page."""
+    # PyMuPDF also opens plain text and other files, so check for a PDF first.
+    if b"%PDF-" not in data[:1024]:
+        raise UnreadableNotice("This file is not a PDF.")
     try:
         with pymupdf.open(stream=data, filetype="pdf") as document:
             pages = [page.get_text() for page in document]
