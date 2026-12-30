@@ -34,7 +34,7 @@ def notice(side):
 def fake_ai(monkeypatch):
     calls = []
 
-    def answer(prompt, use_cache=True):
+    def answer(prompt, **kwargs):
         side = "new" if "Report in the morning" in prompt.split("The notice:")[1] else "old"
         calls.append(side)
         return {"notice_type": "placement", "notice_date": SAMPLE[f"{side}_notice"]["notice_date"], "title": "Campus placement drive", "fields": fields(side)}
@@ -121,7 +121,7 @@ def test_clear_messages_for_bad_files(fake_ai, monkeypatch):
 
 
 def test_ai_problem_is_a_503_and_saves_nothing(monkeypatch):
-    def broken(prompt, use_cache=True):
+    def broken(prompt, **kwargs):
         raise ai.AIError("gemini: 429")
 
     monkeypatch.setattr(ai, "ask_json", broken)

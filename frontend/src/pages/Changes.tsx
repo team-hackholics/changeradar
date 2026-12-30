@@ -88,6 +88,11 @@ export default function Changes() {
         {revision.old_notice.file_name} ({showDate(revision.old_notice.notice_date)}) compared with{' '}
         {revision.new_notice.file_name} ({showDate(revision.new_notice.notice_date)})
       </p>
+      {revision.new_notice.notice_date < revision.old_notice.notice_date && (
+        <p className="scan-note" role="alert">
+          The revised notice has an earlier date than the old one. Please check that you did not swap the two files.
+        </p>
+      )}
       {(revision.old_notice.scanned || revision.new_notice.scanned) && (
         <p className="scan-note">Read from a scan. Please check these lines against the PDF before you approve.</p>
       )}

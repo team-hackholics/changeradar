@@ -43,6 +43,7 @@ The AI side hands over **a list of changes**. The rules side does everything aft
 
 - If a line is vague, `value` is `null` and the change has `"vague": true`. Never guess a value.
 - If the notice gives a date without a year, work it out from `notice_date`.
+- The value must also be in the quoted line. If it is not, the field is vague. The same goes for a date with no time, and for a branch that is not in our list, such as "Computer Science".
 - To check a quote, ignore extra spaces and line breaks in both the quote and the PDF text, because PDF lines often wrap.
 - Write documents in lower case, and branches exactly as in `students.json`, so they can be compared.
 
@@ -186,6 +187,7 @@ Never change a `done` task.
 | Mark a task as done | `POST /api/tasks/{id}/done` | | Task |
 
 - Approving a change that is still `needs_answer`, or any change in a `draft`, must fail with error 409.
+- Publishing a third version fails with error 409 until every change in the version before it is `approved`.
 - Marking a task as done must fail with error 409 unless it is `todo`.
 - Errors look like `{"detail": "Please answer the question first."}`.
 - The office progress screen needs no extra call. It counts the tasks in the revision.

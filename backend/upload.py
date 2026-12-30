@@ -5,6 +5,7 @@ import importlib
 from concurrent.futures import ThreadPoolExecutor
 
 import compare
+import preview
 import reader
 import store
 
@@ -119,6 +120,8 @@ def make_next_revision(previous_id: str, new_name: str, new_data: bytes, draft: 
     key = file_key(b"next", previous_id.encode(), new_data)
     if saved := store.find_by_file_key(key):
         return saved
+    if not draft:
+        preview.check_earlier({"previous_revision_id": previous_id})
     old = {
         "notice_type": previous.get("notice_type", "placement"),
         "fields": known_fields(previous),

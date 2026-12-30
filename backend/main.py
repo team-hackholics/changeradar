@@ -90,6 +90,8 @@ def upload_notices(
         raise HTTPException(404, "We could not find the earlier version.")
     except upload.BadNotice as error:
         raise HTTPException(400, str(error))
+    except preview.EarlierNotApproved as error:
+        raise HTTPException(409, str(error))
     except ai.AIError as error:
         log.warning("AI could not read a notice: %s", error)
         raise HTTPException(503, "The AI could not read the notices just now. Please try again in a minute.")
@@ -101,3 +103,5 @@ def publish(revision_id: str):
         return preview.publish(revision_id)
     except KeyError:
         raise HTTPException(404, "We could not find that notice.")
+    except preview.EarlierNotApproved as error:
+        raise HTTPException(409, str(error))

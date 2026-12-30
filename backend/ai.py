@@ -47,11 +47,16 @@ def _groq(prompt: str) -> str:
 PROVIDERS = [("gemini", _gemini), ("groq", _groq)]
 
 
-def ask_json(prompt: str, use_cache: bool = True) -> dict:
-    """Return the AI's answer as a dictionary. `_provider` says who answered."""
+def ask_json(prompt: str, use_cache: bool = True, needs: str | None = None) -> dict:
+    """Return the AI's answer as a dictionary. `_provider` says who answered.
+
+    `needs` is a key that must hold a dictionary. An answer without it is not saved, and the next AI is asked.
+    """
     saved = CACHE / f"{hashlib.sha256(prompt.encode('utf-8')).hexdigest()}.json"
     if use_cache and saved.exists():
-        return json.loads(saved.read_text(encoding="utf-8"))
+        answer = json.loads(saved.read_text(encoding="utf-8"))
+        if not needs or isinstance(answer.get(needs), dict):
+            return answer
 
     problems = []
     for name, call in PROVIDERS:
@@ -59,6 +64,8 @@ def ask_json(prompt: str, use_cache: bool = True) -> dict:
             answer = json.loads(call(prompt))
             if not isinstance(answer, dict):
                 raise ValueError("answer was not an object")
+            if needs and not isinstance(answer.get(needs), dict):
+                raise ValueError("answer was not complete")
         except Exception as error:  # any failure means: try the next one
             # Log only the type and code, because messages can repeat request details.
             problem = f"{name}: {type(error).__name__} {getattr(error, 'code', getattr(error, 'status_code', ''))}".strip()

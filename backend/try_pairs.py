@@ -9,14 +9,14 @@ import json
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
-from try_reader import make_pdf  # also loads backend/.env
+from try_reader import make_pdf, read  # also loads backend/.env
 
 import reader
 import store
 
 
 def problems(lines: list[str], notice_type: str, expected: dict) -> tuple[str, list[str]]:
-    got = reader.extract(reader.read_pdf(make_pdf(lines)), use_cache=False)
+    got = read(reader.read_pdf(make_pdf(lines)))
     if got["notice_type"] != notice_type:
         return got["provider"], [f"type: got {got['notice_type']!r}, expected {notice_type!r}"]
     bad = []

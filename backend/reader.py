@@ -6,11 +6,12 @@ and checks every value has the right shape. Anything doubtful is marked vague.
 
 import re
 from dataclasses import dataclass, field as with_default
-from datetime import date, datetime
+from datetime import date, datetime, timedelta, timezone
 
 import pymupdf
 
 import ai
+import in_line
 import scan
 
 # Every type has five fields. The pages show changes in this order.
@@ -19,7 +20,8 @@ FIELDS = {
     "scholarship": ["deadline", "documents", "branches", "min_cgpa", "max_income"],
     "exam": ["subject", "exam_time", "hall", "branches", "reporting_time"],
 }
-BRANCHES = {name.lower(): name for name in ["Computer", "IT", "Electronics", "Mechanical"]}
+BRANCHES = {name.lower(): name for name in in_line.BRANCHES}
+INDIA = timezone(timedelta(hours=5, minutes=30))
 # These can only be read from a line that actually contains a number.
 NEEDS_DIGIT = {"deadline", "min_cgpa", "reporting_time", "max_income", "exam_time"}
 
@@ -135,45 +137,13 @@ def _is_doubtful(quote: str, page: str, doubtful: list[tuple[int, int]]) -> bool
     return False
 
 
-def _numbers(text: str) -> set[float]:
-    return {float(number) for number in re.findall(r"\d+(?:\.\d+)?", text)}
-
-
-def _time_is_in(line: str, hour: int, minute: int) -> bool:
-    """Accepts 17:00, 5 PM, 1700 hrs, noon and midnight."""
-    if (hour, minute) == (12, 0) and "noon" in line or (hour, minute) in {(0, 0), (23, 59)} and "midnight" in line:
-        return True
-    return bool({hour, (hour - 1) % 12 + 1, hour * 100 + minute} & {int(number) for number in re.findall(r"\d+", line)})
-
-
-def _value_is_in(quote: str, field: str, value) -> bool:
-    """The value must come from the line itself, not from the AI."""
-    line = quote.lower()
-    if field == "min_cgpa":
-        return value in _numbers(line)
-    if field == "max_income":  # 2,50,000 or 2.5 lakh
-        numbers = _numbers(line.replace(",", ""))
-        in_lakh = re.search(r"lakh|lac|lpa", line) and any(round(number * 100_000) == value for number in numbers)
-        return value in numbers or bool(in_lakh)
-    if field in {"deadline", "exam_time"}:
-        moment = datetime.fromisoformat(value)
-        days = {int(number) for number in re.findall(r"\d+", line)}
-        return moment.day in days and _time_is_in(line, moment.hour, moment.minute)
-    if field == "reporting_time":
-        return _time_is_in(line, *map(int, value.split(":")))
-    if field in {"subject", "hall"}:
-        return value.lower() in line
-    return True
-
-
 def _date_is_in(notice: Notice, day: date) -> bool:
-    """The day and year must both be on one page, in words we are sure about."""
+    """The whole date must be on one page, in words we are sure about."""
     for number, page in enumerate(notice.pages, start=1):
         text = _squash(page)
         for begin, end in notice.doubtful.get(number, []):
             text = text[:begin] + "?" * (end - begin) + text[end:]
-        found = {int(digits) for digits in re.findall(r"\d+", text)}
-        if day.day in found and found & {day.year, day.year % 100}:
+        if (day.day, day.month, day.year) in in_line.dates_in(text):
             return True
     return False
 
@@ -182,6 +152,8 @@ def _clean(field: str, value):
     """Return the value in the agreed shape, or raise ValueError."""
     if field in {"deadline", "exam_time"}:
         moment = datetime.fromisoformat(value)
+        if moment.tzinfo:  # The AI may answer in UTC.
+            moment = moment.astimezone(INDIA)
         return moment.strftime("%Y-%m-%dT%H:%M:00+05:30")
     if field == "reporting_time":
         return datetime.strptime(value, "%H:%M").strftime("%H:%M")
@@ -203,10 +175,12 @@ def _clean(field: str, value):
     items = [_squash(item) for item in value]
     if field == "documents":
         return [item.lower() for item in items]
-    return [BRANCHES.get(item.lower(), item) for item in items]
+    if any(item.lower() not in BRANCHES for item in items):
+        raise ValueError("a branch we do not know")
+    return [BRANCHES[item.lower()] for item in items]
 
 
-def check_field(field: str, found: dict | None, notice: Notice) -> dict | None:
+def check_field(field: str, found: dict | None, notice: Notice, notice_date: date | None = None) -> dict | None:
     """Check one field from the AI. None means the notice says nothing about it."""
     if not isinstance(found, dict):
         return None
@@ -225,7 +199,7 @@ def check_field(field: str, found: dict | None, notice: Notice) -> dict | None:
         value = _clean(field, found["value"])
     except (ValueError, TypeError):
         return result
-    if not _value_is_in(quote, field, value):
+    if not in_line.is_in_line(quote, field, value, notice_date):
         return result
     return {**result, "value": value, "vague": False}
 
@@ -234,23 +208,21 @@ def extract(notice: Notice, use_cache: bool = True) -> dict:
     """Ask the AI about one notice, then check everything it said."""
     pages = notice.pages
     text = "\n".join(f"--- Page {number} ---\n{page}" for number, page in enumerate(pages, start=1))
-    answer = ai.ask_json(PROMPT + text, use_cache=use_cache)
-    found = answer.get("fields")
-    if not isinstance(found, dict):
-        raise ai.AIError("The AI answer had no fields.")
+    answer = ai.ask_json(PROMPT + text, use_cache=use_cache, needs="fields")
+    found = answer["fields"]
     try:
         notice_date = date.fromisoformat(answer.get("notice_date"))
-        notice_date = notice_date.isoformat() if _date_is_in(notice, notice_date) else None
+        notice_date = notice_date if _date_is_in(notice, notice_date) else None
     except (ValueError, TypeError):
         notice_date = None
     notice_type = answer.get("notice_type") if answer.get("notice_type") in FIELDS else None
     title = _squash(str(answer.get("title") or ""))[:100]
     return {
         "notice_type": notice_type,
-        "notice_date": notice_date,
+        "notice_date": notice_date and notice_date.isoformat(),
         # Like every other line, the title must really be in the PDF.
         "title": title if find_page(title, pages) else None,
-        "fields": {field: check_field(field, found.get(field), notice) for field in FIELDS.get(notice_type, [])},
+        "fields": {field: check_field(field, found.get(field), notice, notice_date) for field in FIELDS.get(notice_type, [])},
         "scanned": notice.scanned,
         "provider": answer.get("_provider"),
     }

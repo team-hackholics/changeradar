@@ -19,6 +19,12 @@ def first(fake_ai):  # noqa: F811
     return send(notice("old"), notice("new")).json()
 
 
+def approve_all(revision):
+    for change in revision["changes"]:
+        change["status"] = "approved"
+    return store.save(revision)
+
+
 def third_version(monkeypatch, **changed):
     """The AI now reads a third notice: the second one, with some fields replaced."""
     read = copy.deepcopy(fields("new"))
@@ -63,12 +69,27 @@ def test_a_third_version_is_compared_with_the_second(first, monkeypatch):
 
 def test_the_office_answer_is_remembered_for_the_third_version(first, monkeypatch):
     next(c for c in first["changes"] if c["field"] == "reporting_time")["resolved_value"] = "10:00"
-    store.save(first)
+    approve_all(first)
     third = send(new=third_version(monkeypatch, reporting_time=TEN), previous_revision_id="rev1").json()
     assert third["changes"] == [] and third["unchanged"]["reporting_time"] == "10:00"
 
 
+def test_a_third_version_waits_until_the_second_is_approved(first, monkeypatch):
+    data = third_version(monkeypatch, deadline=LATER)
+    direct = send(new=data, previous_revision_id="rev1")
+    assert direct.status_code == 409 and "approve every change" in direct.json()["detail"]
+    assert send(new=data, previous_revision_id="rev1", draft="true").json()["id"] == "rev2"
+    assert client.post("/api/revisions/rev2/publish").status_code == 409
+    assert store.load("rev2")["status"] == "draft"
+    first["changes"][0]["status"] = "approved"  # One of five is not enough.
+    store.save(first)
+    assert client.post("/api/revisions/rev2/publish").status_code == 409
+    approve_all(first)
+    assert client.post("/api/revisions/rev2/publish").json()["status"] == "published"
+
+
 def test_the_same_third_version_opens_the_saved_one(first, monkeypatch):
+    approve_all(first)
     data = third_version(monkeypatch, deadline=LATER)
     assert send(new=data, previous_revision_id="rev1").json()["id"] == "rev2"
     assert send(new=data, previous_revision_id="rev1").json()["id"] == "rev2"
