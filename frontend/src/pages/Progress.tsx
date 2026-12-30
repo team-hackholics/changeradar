@@ -177,7 +177,7 @@ export default function Progress() {
       ))}
 
       {revision.log && (
-        <section className="activity">
+        <section className="change activity">
           <h2>Activity</h2>
           {demo && <p>These are the real times, not the demo date.</p>}
           <ol>

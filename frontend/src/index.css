@@ -20,6 +20,8 @@
   --glass-line: rgb(255 255 255 / 80%);
   --glass-dark: linear-gradient(165deg, rgb(20 35 63 / 94%), rgb(17 58 82 / 86%));
   --blur: blur(20px) saturate(1.5);
+  --campus-picture: url('./pictures/campus-day.svg');
+  --campus: calc(50% + 138px); /* The middle of the page next to the menu. */
   --shadow: inset 0 1px 0 white, 0 2px 4px rgb(20 35 63 / 6%), 0 18px 40px -14px rgb(20 35 63 / 26%);
   --shadow-dark: inset 0 1px 0 rgb(255 255 255 / 22%), 0 24px 50px -16px rgb(20 35 63 / 60%);
 
@@ -38,12 +40,14 @@ body {
   margin: 0;
 }
 
-/* Soft colours behind every page. Without them there is nothing to see through the glass. */
+/* Soft colours and a campus behind every page. Without them there is nothing to see through the glass.
+   The last 5px of the pictures are empty, because a repeated picture can show a thin line of its bottom at the top. */
 body::before {
   position: fixed;
   z-index: -1;
   inset: 0;
   background:
+    var(--campus-picture) var(--campus) calc(100% + 5px) / auto min(46vh, 425px) repeat-x,
     radial-gradient(42rem 34rem at 92% 4%, rgb(45 178 160 / 34%), transparent 70%),
     radial-gradient(40rem 36rem at 38% 42%, rgb(104 146 226 / 20%), transparent 70%),
     radial-gradient(38rem 32rem at 96% 88%, rgb(242 184 92 / 30%), transparent 70%),
@@ -246,8 +250,7 @@ button:disabled {
   font-weight: 700;
 }
 
-/* The page sits in the middle of the space next to the menu, and is never too wide to read. */
-/* Every page has the same left and right edge. */
+/* The page sits in the middle of the space next to the menu. Every page has the same left and right edge. */
 main {
   width: 100%;
   max-width: 1240px;
@@ -272,6 +275,10 @@ main p[role='alert'] {
 }
 
 @media (max-width: 760px) {
+  :root {
+    --campus-picture: none; /* A phone has no room next to the words. */
+  }
+
   .layout {
     display: block;
   }

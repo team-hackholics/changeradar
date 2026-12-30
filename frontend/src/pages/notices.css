@@ -14,7 +14,10 @@
 .sample {
   margin: 20px 0 36px;
   border-color: rgb(255 255 255 / 16%);
-  background: var(--glass-dark);
+  background:
+    linear-gradient(90deg, var(--navy) 46%, transparent 68%),
+    url('../pictures/campus-night.svg') right -13rem bottom -5px / auto 198px no-repeat,
+    var(--glass-dark);
   box-shadow: var(--shadow-dark);
 }
 
@@ -23,6 +26,7 @@
 }
 
 .sample p {
+  max-width: 36em; /* Not over the picture. */
   margin-bottom: 16px;
   color: #c6d0e0;
 }
@@ -301,6 +305,10 @@
 }
 
 @media (max-width: 760px) {
+  .sample {
+    background: var(--glass-dark);
+  }
+
   .upload {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -9,7 +9,10 @@
   padding: 36px 44px;
   border: 1px solid rgb(255 255 255 / 16%);
   border-radius: 28px;
+  /* The shade on the left keeps the words easy to read. */
   background:
+    linear-gradient(90deg, rgb(20 35 63 / 92%) 22%, transparent 52%),
+    url('../pictures/campus-night.svg') calc(50% - 3rem) calc(100% + 5px) / auto var(--campus-night, 320px) repeat-x,
     radial-gradient(30rem 22rem at 100% 0, rgb(45 178 160 / 50%), transparent 70%),
     radial-gradient(30rem 22rem at 0 100%, rgb(70 120 220 / 45%), transparent 70%),
     var(--navy);
@@ -50,7 +53,7 @@
   grid-template-columns: 1fr 1fr;
   margin: 0;
   border-color: rgb(255 255 255 / 26%);
-  background: rgb(255 255 255 / 12%);
+  background: rgb(38 58 92 / 62%);
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 22%);
 }
 
@@ -363,7 +366,7 @@
 
 .example div {
   padding: 14px 18px;
-  background: rgb(255 255 255 / 16%);
+  background: #3a465e; /* Solid, because there can be a picture behind it. */
   color: white;
 }
 
@@ -424,6 +427,10 @@
 }
 
 @media (max-width: 760px) {
+  .hero {
+    --campus-night: 190px;
+  }
+
   .watch {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
