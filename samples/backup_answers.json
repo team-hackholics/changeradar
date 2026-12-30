@@ -84,5 +84,50 @@
         "vague": true
       }
     }
+  },
+  "fd56d113dcd37db0f7cf851add81c4893d804a749b391cd03b7d18da4323ab1a": {
+    "notice_type": "placement",
+    "notice_date": "2027-01-07",
+    "title": "Campus placement drive",
+    "fields": {
+      "deadline": {
+        "value": "2027-01-12T17:00:00+05:30",
+        "page": 1,
+        "quote": "Submit everything by 12 January, 5:00 PM.",
+        "vague": false
+      },
+      "documents": {
+        "value": [
+          "resume",
+          "semester 5 marksheet",
+          "passport photo"
+        ],
+        "page": 1,
+        "quote": "Applicants must submit a resume, semester 5 marksheet and passport photo.",
+        "vague": false
+      },
+      "branches": {
+        "value": [
+          "Computer",
+          "IT",
+          "Electronics"
+        ],
+        "page": 1,
+        "quote": "Open to: Computer, IT, Electronics",
+        "vague": false
+      },
+      "min_cgpa": {
+        "value": 7.5,
+        "page": 1,
+        "quote": "Minimum CGPA: 7.5",
+        "vague": false
+      },
+      "reporting_time": {
+        "value": "10:00",
+        "page": 1,
+        "quote": "Reporting time: 10:00 AM",
+        "vague": false
+      }
+    }
   }
 }
