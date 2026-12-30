@@ -1,18 +1,22 @@
 [
   {
     "id": "dev", "name": "Dev", "branch": "Computer", "cgpa": 8.0, "applied": false, "submitted": [],
-    "family_income": 240000, "subjects": ["Mathematics"], "scholarship": {"applied": false, "submitted": []}, "expected": "new_task"
+    "family_income": 240000, "active_backlogs": 0, "study_year": 3, "class_10": 79, "class_12": 71,
+    "subjects": ["Mathematics"], "scholarship": {"applied": false, "submitted": []}, "expected": "new_task"
   },
   {
     "id": "isha", "name": "Isha", "branch": "IT", "cgpa": 7.2, "applied": false, "submitted": [],
-    "family_income": 320000, "subjects": ["Mathematics"], "scholarship": {"applied": false, "submitted": []}, "expected": "no_longer_eligible"
+    "family_income": 320000, "active_backlogs": 0, "study_year": 3, "class_10": 83, "class_12": 77,
+    "subjects": ["Mathematics"], "scholarship": {"applied": false, "submitted": []}, "expected": "no_longer_eligible"
   },
   {
     "id": "tara", "name": "Tara", "branch": "Electronics", "cgpa": 7.1, "applied": false, "submitted": [],
-    "family_income": 150000, "subjects": ["Statistics"], "scholarship": {"applied": true, "submitted": ["income certificate", "semester 5 marksheet"]}, "expected": "not_affected"
+    "family_income": 150000, "active_backlogs": 2, "study_year": 3, "class_10": 72, "class_12": 64,
+    "subjects": ["Statistics"], "scholarship": {"applied": true, "submitted": ["income certificate", "semester 5 marksheet"]}, "expected": "not_affected"
   },
   {
     "id": "neel", "name": "Neel", "branch": "Computer", "cgpa": 8.5, "applied": true, "submitted": ["resume", "semester 5 marksheet"],
-    "family_income": 290000, "subjects": ["Mathematics"], "scholarship": {"applied": true, "submitted": ["income certificate", "semester 5 marksheet"]}, "expected": "new_task"
+    "family_income": 290000, "active_backlogs": 0, "study_year": 3, "class_10": 90, "class_12": 86,
+    "subjects": ["Mathematics"], "scholarship": {"applied": true, "submitted": ["income certificate", "semester 5 marksheet"]}, "expected": "new_task"
   }
 ]
