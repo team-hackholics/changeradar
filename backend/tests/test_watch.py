@@ -22,6 +22,7 @@ def setup(monkeypatch):
     monkeypatch.setattr(noticeboard, "_added", {})
     monkeypatch.setattr(watch, "_readings", {})
     monkeypatch.setattr(watch, "_refused", {})
+    monkeypatch.setattr(watch, "_downloads", {})
     monkeypatch.setattr(watch, "_last", {"checked_at": None, "files": 0, "notes": []})
 
 
@@ -212,6 +213,103 @@ def test_only_pdfs_from_the_same_website():
     ]
     many = "".join(f'<a href="{number}.pdf">x</a>' for number in range(40))
     assert len(watch._pdf_links("https://college.example/", many)) == watch.MOST
+
+
+COLLEGE_PAGE = """
+<header><ul><li><a href="/Regulations.pdf">Regulations</a><li><a href="/old-menu.pdf">Old</a></ul>
+<nav><a href="/menu.pdf">Notice for the menu</a></nav></header>
+<main><article><header><h2><a href="/n/exam-revised.pdf">Semester exam</a></h2></header></article>
+<a href="/n/2.pdf">List of students who have not applied</a>
+<a href="/n/fee-structure-2026.pdf">Fees</a> <a href="/n/exam.pdf"><b>Download</b> Now</a>
+<a href="http://www.college.example/n/unsafe.pdf">Old link</a> <a href="https://www.college.example/n/www.pdf">Drive</a></main>
+<footer><a href="/privacy.pdf">Privacy</a></footer>
+"""
+
+
+def test_menus_and_other_files_are_left_out():
+    """The first PDFs on a real college page are fees, rules and forms, and some files are lists of students."""
+    names = [link.rsplit("/", 1)[1] for link in watch._pdf_links("https://college.example/", COLLEGE_PAGE)]
+    assert names == ["exam-revised.pdf", "exam.pdf", "www.pdf"]
+    # A page that has its notices in a menu still works.
+    assert len(watch._pdf_links("https://college.example/", '<nav><a href="a.pdf">Drive</a><a href="rules.pdf">x</a></nav>')) == 1
+
+
+@pytest.fixture
+def website(monkeypatch):
+    """A made-up college website. It returns its files, and a list of what was asked."""
+    import httpx
+
+    monkeypatch.setenv("NOTICE_PAGE", "https://college.example/notices")
+    files, asked, real = {}, [], httpx.Client
+
+    def answer(request):
+        path = request.url.path
+        if path not in files:
+            return httpx.Response(404)
+        data = files[path]
+        if isinstance(data, str):
+            return httpx.Response(302, headers={"location": data})
+        mark = f'"{len(data)}"'
+        same = request.headers.get("if-none-match") == mark
+        asked.append((path, "same" if same else "sent"))
+        return httpx.Response(304) if same else httpx.Response(200, content=data, headers={"etag": mark})
+
+    monkeypatch.setattr(httpx, "Client", lambda **options: real(transport=httpx.MockTransport(answer), **options))
+    return files, asked
+
+
+def test_a_file_is_downloaded_again_only_if_it_changed(website):
+    files, asked = website
+    files |= {"/notices": b'<a href="/n/exam.pdf">Exam</a>', "/n/exam.pdf": sample("exam_v1.pdf")}
+    watch.check()
+    watch.check()
+    assert [how for path, how in asked if path == "/n/exam.pdf"] == ["sent", "same"]
+    assert (watch.status()["files"], saved()) == (1, [])
+    files["/n/exam.pdf"] = sample("exam_v2.pdf")  # The college replaced the file, and kept its name.
+    files["/notices"] += b'<a href="/n/first.pdf">Exam, first version</a>'
+    files["/n/first.pdf"] = sample("exam_v1.pdf")
+    watch.check()
+    assert len(saved()) == 1
+    files["/notices"] = b"No notices"
+    watch.check()
+    assert watch._downloads == {}
+
+
+def test_a_website_can_say_no(website):
+    files, asked = website
+    files |= {"/robots.txt": b"User-agent: *\nDisallow: /notices", "/notices": b"x"}
+    watch.check()
+    assert watch.status()["notes"] == ["This website does not allow automatic visitors on its notice page."]
+    files["/robots.txt"] = b"User-agent: *\nDisallow: /private/"
+    files["/notices"] = b'<a href="/private/a.pdf">A</a><a href="/n/b.pdf">B</a>'
+    files |= {"/private/a.pdf": sample("exam_v1.pdf"), "/n/b.pdf": sample("exam_v1.pdf")}
+    watch.check()
+    assert watch.status()["files"] == 1 and not any(path.startswith("/private") for path, _ in asked)
+
+
+def test_a_page_that_moved(website):
+    files, _ = website
+    files |= {"/notices": "https://www.college.example/new/list", "/new/list": b'<a href="b.pdf">B</a>'}
+    files |= {"/new/b.pdf": sample("exam_v1.pdf")}
+    watch.check()
+    assert (watch.status()["files"], watch.status()["notes"]) == (1, [])
+
+
+def test_a_file_from_another_website_is_not_used(website):
+    files, _ = website
+    files |= {"/notices": b'<a href="/n/b.pdf">B</a>', "/n/b.pdf": "https://other.example/c.pdf", "/c.pdf": sample("exam_v1.pdf")}
+    watch.check()
+    assert watch.status()["files"] == 0
+
+
+def test_many_other_files_give_one_line(website):
+    files, _ = website
+    names = [f"/n/{number}.pdf" for number in range(5)]
+    files["/notices"] = "".join(f'<a href="{name}">x</a>' for name in names).encode()
+    files |= {name: b"not a pdf " + name.encode() for name in names}
+    watch.check()
+    [note] = watch.status()["notes"]
+    assert note == "5 files on the page are not notices that we can use. For example, 0.pdf: This file is not a PDF."
 
 
 def test_a_real_page_is_downloaded(monkeypatch):

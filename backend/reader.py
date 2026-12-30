@@ -105,6 +105,7 @@ def read_pdf(data: bytes) -> Notice:
         raise UnreadableNotice("This file is not a PDF.")
     try:
         with pymupdf.open(stream=data, filetype="pdf") as document:
+            _refuse_student_list([page.get_text() for page in document])  # Before the slow scans.
             scans = [page.number for page in document if _is_scan(page)]
             if len(scans) > MAX_SCANNED:
                 raise UnreadableNotice(f"This scan is too long. Please upload {MAX_SCANNED} pages or fewer.")
@@ -122,7 +123,21 @@ def read_pdf(data: bytes) -> Notice:
         raise UnreadableNotice("This file could not be opened as a PDF.") from error
     if not any(page.strip() for page in notice.pages):
         raise UnreadableNotice("This PDF has no text.")
+    _refuse_student_list(notice.pages)
     return notice
+
+
+# A roll number, such as 12210054 or 1RN21CS001, and the words above such a list.
+_STUDENT_NUMBER = re.compile(r"\b(?:\d{8,14}|\d?[A-Z]{2,5}\d{2,4}[A-Z]{0,4}\d{2,5})\b")
+_LIST_HEADING = re.compile(r"\b(PRN|USN|roll\s*(no|number)|enrol+ment|seat\s*(no|number)|names?)\b", re.I)
+MOST_NUMBERS = 10  # A few can be phone numbers.
+
+
+def _refuse_student_list(pages: list[str]) -> None:
+    """Colleges also publish lists of names, for example of who has not applied yet. Those are private."""
+    text = "\n".join(pages)
+    if len(set(_STUDENT_NUMBER.findall(text))) >= MOST_NUMBERS and _LIST_HEADING.search(text):
+        raise UnreadableNotice("This file has a list of students, so we did not send it to the AI.")
 
 
 def _squash(text: str) -> str:

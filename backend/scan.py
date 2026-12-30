@@ -43,7 +43,7 @@ def read_page(page: pymupdf.Page) -> tuple[str, list[tuple[int, int]]]:
         try:
             words = _read(image)
             if not words or sum(score for _, score, _ in words) / len(words) < READABLE:
-                raise ScanProblem("This scan is too blurry to read safely. Please scan it again.")
+                raise ScanProblem("We could not read this scan safely. It may be too blurry, or not in English.")
             second = _read(image.resize([round(side * SIZES[1] / SIZES[0]) for side in image.size]))
         except RuntimeError as error:  # Tesseract took too long.
             raise ScanProblem("This scan took too long to read. Please try a smaller or clearer one.") from error

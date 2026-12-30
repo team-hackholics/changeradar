@@ -280,6 +280,22 @@ TEXTS = {
         ("This file is not a PDF.", "यह फ़ाइल PDF नहीं है।", "ही फाईल PDF नाही."),
         ("This file could not be opened as a PDF.", "यह PDF फ़ाइल नहीं खुली।", "ही PDF फाईल उघडली नाही."),
         ("This PDF has no text.", "इस PDF में कोई टेक्स्ट नहीं है।", "या PDF मध्ये मजकूर नाही."),
+        (
+            "This file has a list of students, so we did not send it to the AI.",
+            "इस फ़ाइल में छात्रों की सूची है, इसलिए हमने इसे AI को नहीं भेजा।",
+            "या फाईलमध्ये विद्यार्थ्यांची यादी आहे, म्हणून आम्ही ती AI ला पाठवली नाही.",
+        ),
+        ("We could not read this scan safely.", "हम यह स्कैन ठीक से नहीं पढ़ सके।", "हे स्कॅन आम्हाला नीट वाचता आले नाही."),
+        ("It may be too blurry, or not in English.", "शायद यह बहुत धुंधला है, या अंग्रेज़ी में नहीं है।", "कदाचित ते खूप अस्पष्ट आहे, किंवा इंग्रजीत नाही."),
+        ("This scan could not be read.", "यह स्कैन नहीं पढ़ा जा सका।", "हे स्कॅन वाचता आले नाही."),
+        ("Please scan it again.", "इसे फिर से स्कैन करें।", "ते पुन्हा स्कॅन करा."),
+        ("This scan took too long to read.", "इस स्कैन को पढ़ने में बहुत समय लगा।", "हे स्कॅन वाचायला खूप वेळ लागला."),
+        ("Please try a smaller or clearer one.", "छोटा या ज़्यादा साफ़ स्कैन आज़माएँ।", "लहान किंवा अधिक स्पष्ट स्कॅन वापरून पहा."),
+        (
+            "This PDF is a scan, and reading scans is not set up on this server.",
+            "यह PDF एक स्कैन है, और इस सर्वर पर स्कैन पढ़ने की सुविधा नहीं है।",
+            "ही PDF स्कॅन आहे, आणि या सर्व्हरवर स्कॅन वाचण्याची सोय नाही.",
+        ),
         ("This scan is too long.", "यह स्कैन बहुत लंबा है।", "हे स्कॅन खूप मोठे आहे."),
         ("Please upload {number} pages or fewer.", "{number} या उससे कम पेज अपलोड करें।", "{number} किंवा कमी पाने अपलोड करा."),
         (

@@ -50,7 +50,7 @@ flowchart LR
 ## What it can do
 
 - Read placement, scholarship and exam notices, as normal PDFs or as scans
-- Watch a notice page, and compare a revised notice with its earlier version without a click. The result is a draft, so the office still publishes and approves it. The demo watches a made-up page, and `NOTICE_PAGE` sets a real one. Our free server sleeps when nobody uses it, and then the agent does not look
+- Watch a notice page, and compare a revised notice with its earlier version without a click. The result is a draft, so the office still publishes and approves it. The demo watches a made-up page, and `NOTICE_PAGE` sets a real one. It follows the website's rules for automatic visitors, and does not send a file with 10 or more long roll numbers to the AI, because that is usually a list of students. A list with only names or short numbers is not recognised. Our free server sleeps when nobody uses it, and then the agent does not look
 - Show the office who is affected before anything is published
 - Ask about unclear lines, and never guess them
 - Find rules it has never seen, such as "No active backlogs" or "Applicants must have a valid passport". The office confirms each one before it counts, and then code applies it to every student
@@ -82,7 +82,9 @@ Run with the real AI on 30 December 2026. The notices are made up, and the right
 | The two demo notices, 3 times each | All 5 details right every time |
 | 16 scans made from the demo notices: tilted, sideways, upside down, photocopied, blurry | 11 fully right. 1 had a line it was not sure of, so the office would be asked. 4 were too blurry and were refused. No wrong values |
 
-The unclear lines in these notices, such as "Report in the morning", count as right only when the app asks instead of guessing. We have not tested with real college notices or paper scans yet.
+The unclear lines in these notices, such as "Report in the morning", count as right only when the app asks instead of guessing. We have not tested with our own paper scans yet.
+
+We also tried one real college page and two real scanned scholarship notices from it, where the second extends the dates of the first. The agent matched the two by itself, made a draft, and asked the office about all 4 changes instead of guessing. On the page it opened 10 files, could use 1 of them, and left out 9: scans in Marathi, a scan that is too long, and files that are not one of our notice types. It reads scans in English only.
 
 To run them again, use `python try_pairs.py`, `python try_reader.py ../samples/notice_v1.pdf ../samples/notice_v2.pdf` and `python try_scans.py` in `backend/`.
 

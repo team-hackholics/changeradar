@@ -62,7 +62,7 @@ def test_a_doubt_on_another_line_changes_nothing(tesseract):
 
 @pytest.mark.parametrize("found", [[], words("a b c d", score=40.0)])
 def test_a_blurry_scan_is_refused(tesseract, found):
-    with pytest.raises(reader.UnreadableNotice, match="too blurry"):
+    with pytest.raises(reader.UnreadableNotice, match="too blurry, or not in English"):
         tesseract(found)
 
 
@@ -70,7 +70,7 @@ def test_a_blurry_scan_is_only_read_once(monkeypatch):
     sizes = []
     monkeypatch.setattr(scan.shutil, "which", lambda name: name)
     monkeypatch.setattr(scan, "_read", lambda image: sizes.append(image.size) or words("a b c d", score=40.0))
-    with pytest.raises(reader.UnreadableNotice, match="too blurry"):
+    with pytest.raises(reader.UnreadableNotice, match="too blurry, or not in English"):
         reader.read_pdf(picture_pdf())
     assert len(sizes) == 1
 
