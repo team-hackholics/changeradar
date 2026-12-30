@@ -61,6 +61,17 @@ export default function Progress() {
     )
   }
 
+  // Without outcomes we have no rules for this kind of notice yet, so "Nothing to do" would be wrong.
+  if (revision.outcomes.length === 0) {
+    return (
+      <>
+        <h1>Progress</h1>
+        <h2>{revision.title}</h2>
+        <p>Tasks for this kind of notice are not ready yet.</p>
+      </>
+    )
+  }
+
   const { students, demo, now } = progress
   const count = (state: StudentProgress['state']) => students.filter((student) => student.state === state).length
 
