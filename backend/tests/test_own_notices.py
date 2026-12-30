@@ -183,3 +183,21 @@ def test_one_students_copy_does_not_replace_another():
     approve(asha, *CLEAR)
     approve(meera, *CLEAR)
     assert len(tasks("asha")) == len(tasks("meera")) == 1
+
+
+@pytest.mark.parametrize("first,second", [(["c_reporting_time"], CLEAR), (CLEAR, ["c_reporting_time"])])
+def test_the_office_can_approve_in_any_order(first, second):
+    """Srushti's case: a task never disappears before the office approved its own, and is never shown twice."""
+    own = upload_own("asha")
+    answer(own, "q_reporting_time", "10:00")
+    approve(own, *CLEAR, "c_reporting_time")
+    both = ["Report at 10:00 AM", "Upload your semester 5 marksheet"]
+    assert sorted(titles("asha")) == both
+    office = office_copy()
+    answer(office, "q_reporting_time", "10:00")
+    assert sorted(titles("asha")) == both
+    approve(office, *first)
+    assert sorted(titles("asha")) == both
+    approve(office, *second)
+    assert sorted(titles("asha")) == both
+    assert all(task["id"].startswith(office["id"]) for task in tasks("asha"))

@@ -66,9 +66,7 @@ def student_tasks(student_id: str):
         task
         for revision in sorted(everything, key=lambda revision: int(revision["id"].removeprefix("rev")))
         if revision["status"] == "published"
-        # The office's answer replaces the student's own.
-        if not (revision.get("owner") and upload.office_has_decided(revision, everything))
-        for task in revision["tasks"]
+        for task in upload.tasks_that_count(revision, everything)
         if task["student_id"] == student_id and task["status"] in ("todo", "done")
     ]
 

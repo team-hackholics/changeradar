@@ -145,21 +145,36 @@ def own_revisions(student_id: str) -> list[dict]:
     return sorted(own, key=lambda revision: int(revision["id"].removeprefix("rev")), reverse=True)
 
 
+def _office_copy(own: dict, everything: list[dict]) -> dict | None:
+    """The office's published copy of the notice that this student uploaded."""
+    for revision in everything:
+        if revision["status"] == "published" and not revision.get("owner") and revision.get("file_key") == own.get("files", ""):
+            return revision
+    return None
+
+
 def office_has_decided(own: dict, everything: list[dict]) -> bool:
-    """Has the office's copy of the same notice reached this student? Then the student's own copy does not count.
+    """Has everything from the office's copy reached this student? Then the student's own copy does not count.
 
     Until then the student keeps their own tasks, so nobody loses a deadline while the office is still busy.
     """
-    return any(
-        office["status"] == "published"
-        and not office.get("owner")
-        and office.get("file_key") == own.get("files", "")
-        and (
-            all(change["status"] == "approved" for change in office["changes"])
-            or any(task["student_id"] == own["owner"] and task["status"] in ("todo", "done") for task in office["tasks"])
-        )
-        for office in everything
-    )
+    if not (office := _office_copy(own, everything)):
+        return False
+    theirs = [task for task in office["tasks"] if task["student_id"] == own["owner"]]
+    if all(change["status"] == "approved" for change in office["changes"]):
+        return True
+    return bool(theirs) and all(task["status"] != "waiting_approval" for task in theirs)
+
+
+def tasks_that_count(revision: dict, everything: list[dict]) -> list[dict]:
+    """Leaves out what the office's copy has replaced in a student's own notice. Other notices keep every task."""
+    if not revision.get("owner") or not (office := _office_copy(revision, everything)):
+        return revision["tasks"]
+    if office_has_decided(revision, everything):
+        return []
+    # The office is not finished, so replace only the tasks it has already shown. The ids differ only in the notice.
+    shown = {task["id"].split(":", 1)[1] for task in office["tasks"] if task["status"] in ("todo", "done")}
+    return [task for task in revision["tasks"] if task["id"].split(":", 1)[1] not in shown]
 
 
 def _compare_files(key, old_name, old_data, new_name, new_data, draft, owner=None, files=None) -> dict:
