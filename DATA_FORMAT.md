@@ -222,6 +222,15 @@ Each student has an `id`, `name`, `state`, `open_question` and `tasks` (only the
 
 Tasks from earlier versions count too, until they are done or cancelled. Each task also has `reminded_at`.
 
+## Activity log
+
+`log` in a revision is a list of `{"at": "...", "who": "Office", "what": "Approved: deadline"}`, oldest first. It is missing in the sample.
+
+- `who` is `Office`, a student's name, or `ChangeRadar` for what the app did on its own.
+- It has uploads, publishing, answers, approvals, reminders and finished tasks. Anything that failed is not in it.
+- `at` is always the real time, even when `DEMO_NOW` is set.
+- To add a line, call `activity.add(revision, who, what)` before you save the revision.
+
 ## Reminders
 
 "Run reminders now" on the Progress page reminds every student who is stuck. The reminder is saved on the task and shown on the Student tasks page. Nothing is sent by email or phone.

@@ -44,10 +44,12 @@ def test_a_draft_shows_its_effect_but_is_not_published(fake_ai):  # noqa: F811
     assert draft["outcomes"] == SAMPLE["outcomes"]
 
 
-def test_publishing_only_changes_the_status(fake_ai):  # noqa: F811
+def test_publishing_only_changes_the_status_and_the_log(fake_ai):  # noqa: F811
     draft = send(notice("old"), notice("new"), draft="true").json()
     published = client.post(f"/api/revisions/{draft['id']}/publish").json()
-    assert published == {**draft, "status": "published"}
+    # The status, and one new line in the activity log.
+    assert published["log"][:-1] == draft["log"] and published["log"][-1]["what"] == "Published the notice"
+    assert published == {**draft, "status": "published", "log": published["log"]}
     assert client.post(f"/api/revisions/{draft['id']}/publish").json() == published
     assert store.load(draft["id"]) == published
 

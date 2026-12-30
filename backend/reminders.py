@@ -6,8 +6,10 @@ Nothing is sent by email or phone. The meaning of "stuck" is in progress.py.
 
 from datetime import datetime, timedelta
 
+import activity
 import progress
 import store
+from rules import join_words
 
 # One reminder a day for each task, so clicking twice never bothers anyone twice.
 WAIT = timedelta(hours=24)
@@ -32,6 +34,11 @@ def run(revision_id: str) -> dict:
             if new:
                 store.save(version)
                 sent += new
+        if sent:
+            opened = store.load(revision_id)  # Again, because a reminder may just have been saved in it.
+            people = join_words(list(dict.fromkeys(item["student"] for item in sent)))
+            activity.add(opened, activity.office(opened), f"Reminded {people}")
+            store.save(opened)
     return {"sent": sent, "already": already}
 
 

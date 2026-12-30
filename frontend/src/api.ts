@@ -61,6 +61,7 @@ export type Revision = {
   changes: Change[]
   questions: Question[]
   outcomes: Outcome[]
+  log?: { at: string; who: string; what: string }[] // Who did what, oldest first. Missing in the sample.
   fields?: object // Missing in the sample, which cannot get a newer version.
 }
 
