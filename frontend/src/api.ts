@@ -136,6 +136,39 @@ export type StudentHome = Clock & {
   }[]
 }
 
+// What we found for a student's question. The AI only chose what to look up.
+export type AnswerBlock =
+  | {
+      kind: 'detail'
+      notice: string
+      field: string
+      changed: boolean
+      old: Side['value']
+      new: Side['value']
+      confirmed: boolean // The line was unclear, so a person confirmed this.
+      quote: string
+      page: number | null
+      time_left: string | null
+    }
+  | { kind: 'result'; notice: string; outcome: Outcome['outcome']; reason: string }
+  | {
+      kind: 'task'
+      id: string
+      title: string
+      notice: string
+      due: string | null
+      time_left: string | null
+      quote: string
+      can_finish: boolean
+    }
+  | { kind: 'nothing'; notice: string | null }
+
+export type Answer = {
+  chosen_by: 'ai' | 'words' | null
+  lookups: { tool: 'detail' | 'result' | 'changes' | 'tasks' | 'finish'; field: string | null; notice: string | null }[]
+  blocks: AnswerBlock[]
+}
+
 // `demo` is true when the backend uses a made-up date.
 export type Progress = Clock & { students: StudentProgress[] }
 
@@ -251,6 +284,10 @@ export function approveChanges(id: string, changeIds: string[]): Promise<Revisio
 
 export function getTasks(studentId: string): Promise<Task[]> {
   return call(`/api/students/${encodeURIComponent(studentId)}/tasks`)
+}
+
+export function askQuestion(studentId: string, question: string): Promise<Answer> {
+  return send(`/api/students/${encodeURIComponent(studentId)}/ask`, { question })
 }
 
 export function finishTask(taskId: string): Promise<Task> {

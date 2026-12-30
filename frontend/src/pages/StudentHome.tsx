@@ -1,20 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { getStudentHome, type Student, type StudentHome as Home } from '../api'
-import { showField, showValue } from '../show'
+import { outcomeNames, showField, showValue } from '../show'
 import './notices.css'
 import './progress.css'
 import './home.css'
 
 type Notice = Home['notices'][number]
-
-const outcomeNames: Record<NonNullable<Notice['outcome']>, string> = {
-  new_task: 'Changed for you',
-  newly_eligible: 'You can now apply',
-  no_longer_eligible: 'You can no longer apply',
-  not_affected: 'Nothing changes for you',
-  office_must_decide: 'The office is checking',
-}
 
 function NoticeCard({ notice }: { notice: Notice }) {
   return (
@@ -93,6 +85,9 @@ export default function StudentHome({ student: me }: { student: Student }) {
           {!next && <p>When a notice changes something for you, it appears here with the line it came from.</p>}
           <Link className="button" to="/student-tasks">
             {next ? 'Open my tasks' : 'See my tasks'}
+          </Link>
+          <Link className="button second" to="/ask">
+            Ask a question
           </Link>
         </div>
         {next && (

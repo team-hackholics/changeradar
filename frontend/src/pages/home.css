@@ -105,9 +105,14 @@ main:has(> .home) {
   background: var(--teal-soft);
 }
 
-.hero button + .button {
+.hero button + .button,
+.hero .button.second {
   background: rgb(255 255 255 / 10%);
   color: white;
+}
+
+.hero .button.second {
+  margin-left: 10px;
 }
 
 .hero :focus-visible {
