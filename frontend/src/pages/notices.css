@@ -1,4 +1,4 @@
-/* Used by the Upload and Changes pages. */
+/* Used by the Upload and Changes pages, and the draft box on the Changes page. */
 .upload {
   display: grid;
   gap: 20px;
@@ -12,7 +12,7 @@
   font-weight: 600;
 }
 
-.upload input {
+.upload input[type="file"] {
   width: 100%;
   padding: 10px;
   border: 1px solid #b9c4d3;
@@ -22,7 +22,22 @@
   font-weight: 400;
 }
 
-.upload button {
+.upload .check {
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 10px;
+  font-weight: 400;
+}
+
+.upload .check input {
+  width: 18px;
+  height: 18px;
+  margin: 3px 0 0;
+  accent-color: var(--teal);
+}
+
+.upload button,
+.draft button {
   justify-self: start;
   padding: 10px 20px;
   border: 0;
@@ -34,9 +49,53 @@
   cursor: pointer;
 }
 
-.upload button:disabled {
+.upload button:disabled,
+.draft button:disabled {
   background: #5b6678;
   cursor: not-allowed;
+}
+
+.draft {
+  max-width: 900px;
+  margin: 16px 0;
+  padding: 16px 20px;
+  border: 2px solid #d99a2b;
+  border-radius: 10px;
+  background: #fffaf0;
+}
+
+.draft h3 {
+  margin: 0;
+  color: var(--navy);
+}
+
+.draft ul {
+  margin: 12px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.draft li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 12px;
+  padding: 10px 0;
+  border-top: 1px solid #ecdcbc;
+}
+
+.draft li p {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.status.not_affected {
+  background: #e8ecf2;
+  color: #3f4a5c;
+}
+
+.status.no_longer_eligible {
+  background: #fbe3e1;
+  color: #8a1f17;
 }
 
 .change {
@@ -71,7 +130,8 @@
   font-weight: 600;
 }
 
-.status.needs_answer {
+.status.needs_answer,
+.status.office_must_decide {
   background: #fdefd3;
   color: #7a4a00;
 }

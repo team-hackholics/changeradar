@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { type Change, currentRevisionId, getRevision, type Revision, type Side } from '../api'
+import DraftEffect from './DraftEffect'
 import './notices.css'
 
 const names: Record<string, string> = {
@@ -82,6 +83,7 @@ export default function Changes() {
         {revision.old_notice.file_name} ({showDate(revision.old_notice.notice_date)}) compared with{' '}
         {revision.new_notice.file_name} ({showDate(revision.new_notice.notice_date)})
       </p>
+      {revision.status === 'draft' && <DraftEffect revision={revision} onPublished={setRevision} />}
       {revision.changes.length === 0 ? (
         <p>Nothing important changed between these two notices.</p>
       ) : (

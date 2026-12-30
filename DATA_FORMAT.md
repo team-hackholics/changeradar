@@ -15,6 +15,7 @@ A full example is in `samples/revision.json`. The four demo students are in `sam
 | `previous_revision_id` | The revision this one follows, or `null` for the first |
 | `file_key` | A fingerprint of the two files. Uploading the same two files again returns the saved revision, so answers and approvals are not lost |
 | `old_notice`, `new_notice` | `file_name` and `notice_date`. Every notice must have a date on it |
+| `fields` | All five fields of the new notice, each with `value`, `page`, `quote` and `vague`, or `null` if it is not mentioned. Used when a third version arrives |
 | `unchanged` | The value of each field that is the same in both notices, for example `{"min_cgpa": 7.0}`. If neither notice mentions a field, it is `null`, or `[]` for documents |
 
 ## Who fills in what
@@ -175,6 +176,7 @@ Never change a `done` task.
 | Upload a third version | `POST /api/revisions` | `previous_revision_id`, `new_file`, and `draft` if only checking | Revision |
 | Publish a draft | `POST /api/revisions/{id}/publish` | | Revision |
 | Open a revision | `GET /api/revisions/{id}` | | Revision |
+| List the students | `GET /api/students` | | `[{"id": "asha", "name": "Asha"}]` |
 | Answer a question | `POST /api/revisions/{id}/questions/{question_id}` | `{"answer": "10:00"}` | Revision |
 | Approve changes | `POST /api/revisions/{id}/approve` | `{"change_ids": ["c_deadline"]}` | Revision |
 | See a student's tasks | `GET /api/students/{id}/tasks` | | List of visible tasks |
