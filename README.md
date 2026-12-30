@@ -14,7 +14,7 @@ ChangeRadar compares the two PDFs, asks the office about anything unclear, and g
 2. **Changes:** see the 5 changes, each with its source line, and who they affect. Then click **Publish**.
 3. **Questions:** the notice does not say if the new CGPA rule applies to students who already applied, and "in the morning" is not a time. Answer both, then approve the changes.
 4. **Home:** see each step the agent took, and what it needs from you next. **Progress** shows who has finished and who is stuck.
-5. **Log out, and log in as Asha:** see what changed for one student, what to do, and the source line. Rohan, Meera and Kabir each see something different.
+5. **Log out, and log in as Asha:** see what changed for one student, what to do, and the source line. Rohan, Meera and Kabir each see something different. Choose हिंदी or मराठी in the menu to read the pages in that language.
 
 To try it with files, use `notice_v1.pdf` and `notice_v2.pdf` from [`samples/`](samples).
 
@@ -65,6 +65,7 @@ flowchart LR
 - Keep an activity log of who did what, and when
 - Answer a student's question, such as "Can I still apply?", with the source line. The AI chooses what to look up, and code looks it up, so the AI never sees the student's details
 - Let students upload a notice themselves, and confirm the changes in place of the office
+- Show students their pages in Hindi or Marathi: tasks, reasons, dates and buttons. The line from the notice stays as it is. The translations are fixed texts, so no AI can change a number or lose a "not", and no student details go to the AI
 - Log in with one click as the office or a student, with made-up accounts. Each student sees only their own tasks
 - Switch to a second AI if the first one is busy
 
