@@ -271,7 +271,10 @@ def _exam_fact(revision: dict, student: dict, field: str, subject: str | None, i
         sentences.append(f"The revised notice gives this {name}.")
     # A fact that did not change has no change to point to, so take its line from the new notice.
     source = change or {"id": f"c_{field}", "new": revision["fields"][field]}
-    return _task(revision, student, source, [change] if change else [], "info", title, sentences)
+    task = _task(revision, student, source, [change] if change else [], "info", title, sentences)
+    if field == "exam_time":  # "Add to calendar" needs the date itself. A deadline already has it in `due`.
+        task["event"] = {"name": f"{subject} exam" if subject else "Exam", "starts": value}
+    return task
 
 
 def _not_eligible_task(revision: dict, student: dict) -> dict | None:

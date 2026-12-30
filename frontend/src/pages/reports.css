@@ -1,0 +1,55 @@
+/* Used by "Report a mistake", on the My tasks and Questions pages. The rest comes from notices.css and questions.css. */
+.reports {
+  margin-bottom: 36px;
+}
+
+.question textarea {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1.5px solid #8593a8;
+  border-radius: 10px;
+  background: white;
+  color: var(--text);
+  font: inherit;
+  resize: vertical;
+}
+
+.question textarea:focus-visible,
+.change summary:focus-visible {
+  outline: 3px solid var(--navy);
+  outline-offset: 2px;
+}
+
+.change details {
+  margin-top: 12px;
+}
+
+.change summary {
+  color: var(--teal-dark);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.proof {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.proof li {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+
+.proof header {
+  margin-bottom: 4px;
+  color: var(--navy);
+}
+
+.proof p {
+  margin: 0 0 4px;
+}
+
+.proof .side {
+  margin-top: 8px;
+}

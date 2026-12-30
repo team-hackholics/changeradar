@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { finishTask, getStudents, getTasks, type Student, type Task } from '../api'
+import { addToCalendar, hasDate } from '../calendar'
 import { showValue } from '../show'
+import { MyResults } from './Reports'
 import './notices.css'
 import './questions.css'
 
-type CardProps = { task: Task; busy: boolean; error?: string; onDone?: () => void }
+type CardProps = { task: Task; busy: boolean; error?: string; onDone?: () => void; onCalendar?: () => void }
 
-function TaskCard({ task, busy, error, onDone }: CardProps) {
+function TaskCard({ task, busy, error, onDone, onCalendar }: CardProps) {
   return (
     <section className="change">
       <header>
@@ -34,11 +36,20 @@ function TaskCard({ task, busy, error, onDone }: CardProps) {
           </blockquote>
         </div>
       )}
-      {onDone && (
+      {(onDone || onCalendar) && (
         <div className="question">
-          <button type="button" disabled={busy} onClick={onDone}>
-            Mark as done<span className="hidden"> {task.title}</span>
-          </button>
+          <div className="buttons">
+            {onDone && (
+              <button type="button" disabled={busy} onClick={onDone}>
+                Mark as done<span className="hidden"> {task.title}</span>
+              </button>
+            )}
+            {onCalendar && (
+              <button type="button" className="second" onClick={onCalendar}>
+                Add to calendar<span className="hidden"> {task.title}</span>
+              </button>
+            )}
+          </div>
         </div>
       )}
       {error && <p role="alert">{error}</p>}
@@ -48,7 +59,8 @@ function TaskCard({ task, busy, error, onDone }: CardProps) {
 
 // The tasks of one student. It starts again from nothing for each student (see `key` below),
 // so one student's tasks can never appear under another student's name.
-function TaskList({ student, canFinish }: { student: Student; canFinish: boolean }) {
+// `isMe` is false for the office, which can look but not finish a task for someone.
+function TaskList({ student, isMe, onFinished }: { student: Student; isMe: boolean; onFinished?: () => void }) {
   const [tasks, setTasks] = useState<Task[] | null>(null)
   const [loadError, setLoadError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -67,6 +79,7 @@ function TaskList({ student, canFinish }: { student: Student; canFinish: boolean
       const saved = await finishTask(task.id)
       // Swap the old task for the saved one, and keep the rest.
       setTasks((all) => all && all.map((item) => (item.id === saved.id ? saved : item)))
+      onFinished?.()
     } catch (error) {
       setProblem({ taskId: task.id, message: (error as Error).message })
     }
@@ -79,7 +92,7 @@ function TaskList({ student, canFinish }: { student: Student; canFinish: boolean
   const actions = tasks.filter((task) => task.kind === 'action')
   // Something to know has no button, because there is nothing to finish.
   const groups = [
-    { name: 'To do', list: actions.filter((task) => task.status === 'todo'), canFinish },
+    { name: 'To do', list: actions.filter((task) => task.status === 'todo'), canFinish: isMe },
     { name: 'Good to know', list: tasks.filter((task) => task.kind === 'info'), canFinish: false },
     { name: 'Done', list: actions.filter((task) => task.status === 'done'), canFinish: false },
   ]
@@ -104,6 +117,7 @@ function TaskList({ student, canFinish }: { student: Student; canFinish: boolean
                 busy={busy}
                 error={problem.taskId === task.id ? problem.message : undefined}
                 onDone={group.canFinish ? () => markDone(task) : undefined}
+                onCalendar={isMe && task.status === 'todo' && hasDate(task) ? () => addToCalendar(task) : undefined}
               />
             ))}
           </div>
@@ -144,17 +158,19 @@ function ChooseStudent() {
           </select>
         </label>
       </div>
-      <TaskList key={chosen.id} student={chosen} canFinish={false} />
+      <TaskList key={chosen.id} student={chosen} isMe={false} />
     </>
   )
 }
 
 // `me` is the student who is logged in. Without it, this is the office.
 export default function StudentTasks({ me }: { me?: Student }) {
+  const [finished, setFinished] = useState(0) // Counts up, so the results below load again.
   return me ? (
     <>
       <h1>My tasks</h1>
-      <TaskList key={me.id} student={me} canFinish />
+      <TaskList key={me.id} student={me} isMe onFinished={() => setFinished(finished + 1)} />
+      <MyResults student={me} finished={finished} />
     </>
   ) : (
     <>

@@ -12,6 +12,7 @@ import {
   type Student,
 } from '../api'
 import { showField, showValue, statusNames } from '../show'
+import { WaitingReports } from './Reports'
 import './notices.css'
 import './questions.css'
 
@@ -151,6 +152,7 @@ export default function Questions() {
     return (
       <>
         <h1>Questions</h1>
+        <WaitingReports />
         {loadError ? <p role="alert">{loadError}</p> : <p>Loading…</p>}
       </>
     )
@@ -172,6 +174,7 @@ export default function Questions() {
   return (
     <>
       <h1>Questions</h1>
+      <WaitingReports />
       <h2>{revision.title}</h2>
 
       {changes.length === 0 ? (
