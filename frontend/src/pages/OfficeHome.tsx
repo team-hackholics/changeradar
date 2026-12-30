@@ -51,7 +51,7 @@ function nextStep(notice: OfficeNotice) {
 
 export default function OfficeHome() {
   const [home, setHome] = useState<Home | null>(null)
-  const [chosen, setChosen] = useState(currentRevisionId)
+  const [picked, setPicked] = useState<string | null>(null) // Clicked during this visit.
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const navigate = useNavigate()
@@ -60,7 +60,7 @@ export default function OfficeHome() {
   const found = useRef<string | undefined>(undefined)
 
   function show(id: string) {
-    setChosen(id)
+    setPicked(id)
     openRevision(id)
   }
 
@@ -134,7 +134,10 @@ export default function OfficeHome() {
     )
   }
 
-  const notice = notices.find((item) => item.id === chosen) ?? notices[0]
+  // Without a click, the page opens on something that needs the office. The notice from the other pages comes first.
+  const last = notices.find((item) => item.id === currentRevisionId())
+  const notice =
+    notices.find((item) => item.id === picked) ?? (last?.needs ? last : (notices.find((item) => item.needs) ?? notices[0]))
   const next = nextStep(notice)
   const current = notices.filter((item) => !item.replaced)
   const total = (key: 'changes' | 'questions' | 'stuck') => current.reduce((sum, item) => sum + item[key], 0)

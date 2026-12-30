@@ -94,11 +94,11 @@ export default function StudentHome({ student: me }: { student: Student }) {
           <figure className="example">
             <figcaption>{next.notice}</figcaption>
             <div>
-              <span>First notice</span>
+              <span>Before</span>
               {next.before ? <q>{next.before}</q> : 'It did not mention this.'}
             </div>
             <div>
-              <span>Revised notice</span>
+              <span>Now</span>
               <q>{next.quote}</q>
             </div>
             <div className="result">
