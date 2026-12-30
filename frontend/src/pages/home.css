@@ -442,6 +442,11 @@
 }
 
 @media (max-width: 1100px) {
+  .watch {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
   .columns {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -454,11 +459,6 @@
 @media (max-width: 760px) {
   .hero {
     --campus-night: 190px;
-  }
-
-  .watch {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 14px;
   }
 
   .hero {

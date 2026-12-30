@@ -5,6 +5,7 @@ No AI is used here. The meaning of "stuck" is in DATA_FORMAT.md.
 
 import logging
 import os
+from collections.abc import Callable
 from datetime import datetime, timedelta, timezone
 
 import store
@@ -64,11 +65,12 @@ def progress(revision_id: str) -> dict:
     return {"now": now.isoformat(timespec="seconds"), "demo": demo_date() is not None, "students": students}
 
 
-def published_versions(revision: dict) -> list[dict]:
+def published_versions(revision: dict, load: Callable[[str], dict] | None = None) -> list[dict]:
     """This notice and the versions before it, because an older task can still be open."""
+    load = load or store.load
     versions = [revision]
     while versions[-1].get("previous_revision_id"):
-        versions.append(store.load(versions[-1]["previous_revision_id"]))
+        versions.append(load(versions[-1]["previous_revision_id"]))
     return [version for version in versions if version["status"] == "published"]
 
 
@@ -95,6 +97,7 @@ def _student(student: dict, versions: list[dict], now: datetime) -> dict:
                 "stuck": is_stuck(task, now),
                 "time_left": time_left(task["due"], now) if task["due"] and task["status"] == "todo" else None,
                 "reminded_at": task.get("reminded_at"),
+                "reminded_by": task.get("reminded_by", "office") if task.get("reminded_at") else None,
             }
             for task in actions
             if task["status"] != "cancelled"

@@ -160,7 +160,7 @@ Check these from top to bottom and stop at the first match. "Could apply" and "c
 | `status` | `waiting_approval`, `todo`, `done` or `cancelled` |
 | `needs_changes` | The task stays hidden until **all** of these changes are `approved` |
 | `replaced_by` | The id of the new task, if a later version replaced this one. Otherwise `null` |
-| `reminded_at` | When the office last sent a reminder. Missing if it never did |
+| `reminded_at`, `reminded_by` | When the last reminder was sent, and by whom: `office` or `agent`. Missing if there was none. An older reminder has no `reminded_by`, and then it was the office |
 | `title`, `detail`, `due`, `page`, `quote` | Shown to the student. `due` can be `null` |
 
 Students only see `todo` and `done` tasks, and only from `published` revisions. The office can also see `cancelled` ones.
@@ -322,7 +322,11 @@ The AI gets the question and the titles of the approved notices, and chooses up 
 
 "Run reminders now" on the Progress page reminds every student who is stuck. The reminder is saved on the task and shown on the Student tasks page. Nothing is sent by email or phone.
 
-- A task gets at most one reminder in 24 hours. `already` counts the tasks that were skipped for this reason.
+- The office can remind each task once in 24 hours. `already` counts the tasks that were skipped for this reason.
+- If the office does nothing with the notice for 10 minutes, the agent reminds the stuck students itself. It does this once for each task, and only if nobody reminded them before.
+- The button still works after that, because a reminder from the agent does not count for the 24 hours.
+- The agent looks once a minute while the app is awake. The free server sleeps after 15 minutes without visitors, so then it happens after the next visit.
+- The agent leaves out notices that a student uploaded.
 - Tasks that are done, cancelled, still hidden or in a draft never get one.
 
 ## What should happen in the demo
