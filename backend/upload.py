@@ -5,6 +5,7 @@ import importlib
 from concurrent.futures import ThreadPoolExecutor
 
 import compare
+import preview
 import reader
 import store
 
@@ -26,15 +27,29 @@ def _read(name: str, data: bytes) -> dict:
         found = reader.extract(reader.read_pdf(data))
     except reader.UnreadableNotice as error:
         raise BadNotice(f"The {name} notice: {error}") from error
+    if not found["notice_type"]:
+        raise BadNotice(f"The {name} notice: we could not tell if it is about a placement, a scholarship or an exam.")
     if not any(found["fields"].values()):
-        raise BadNotice(f"The {name} notice: we found no deadline, documents, branches, CGPA or reporting time.")
+        raise BadNotice(f"The {name} notice: we found none of the details we look for, such as a deadline or a time.")
     if not found["notice_date"]:
         raise BadNotice(f"The {name} notice: we could not find its date. Every notice needs a date on it.")
     return found
 
 
+def _describe(name: str, found: dict) -> dict:
+    notice = {"file_name": name, "notice_date": found["notice_date"]}
+    if found["scanned"]:
+        notice["scanned"] = True  # The pages remind the office to check it against the PDF.
+    return notice
+
+
 def run_office_steps(revision: dict) -> dict:
-    """Add questions, outcomes and tasks. A step that is not written yet is skipped."""
+    """Add questions, outcomes and tasks. A step that is not written yet is skipped.
+
+    A step must also list the notice types it knows, for example
+    NOTICE_TYPES = {"placement", "scholarship"}. Without that list it only gets placement notices.
+    No outcome is better than a wrong one.
+    """
     students = store.load_students()
     for module_name, function_name in OFFICE_STEPS:
         try:
@@ -43,22 +58,28 @@ def run_office_steps(revision: dict) -> dict:
             if error.name != module_name:
                 raise
             continue
+        if revision.get("notice_type", "placement") not in getattr(module, "NOTICE_TYPES", {"placement"}):
+            continue
         revision = getattr(module, function_name)(revision, students)
     return revision
 
 
 def _save_new(key: str, old: dict, new: dict, new_name: str, draft: bool, previous_id: str | None) -> dict:
-    """`old` has the fields, title and notice of the version we compare with."""
+    """`old` has the type, fields, title and notice of the version we compare with."""
+    notice_type = new["notice_type"]
+    if old["notice_type"] != notice_type:
+        raise BadNotice(f"The old notice is about: {old['notice_type']}. The new one is about: {notice_type}. Please check the files.")
     revision = {
         "id": "",
         "status": "draft" if draft else "published",
         "previous_revision_id": previous_id,
         "file_key": key,
-        "title": new["title"] or old["title"] or "Placement notice",
+        "notice_type": notice_type,
+        "title": new["title"] or old["title"] or f"{notice_type.capitalize()} notice",
         "old_notice": old["notice"],
-        "new_notice": {"file_name": new_name, "notice_date": new["notice_date"]},
-        "changes": compare.find_changes(old["fields"], new["fields"]),
-        "unchanged": compare.find_unchanged(old["fields"], new["fields"]),
+        "new_notice": _describe(new_name, new),
+        "changes": compare.find_changes(old["fields"], new["fields"], notice_type),
+        "unchanged": compare.find_unchanged(old["fields"], new["fields"], notice_type),
         "fields": new["fields"],
         "questions": [],
         "outcomes": [],
@@ -84,7 +105,7 @@ def make_revision(old_name: str, old_data: bytes, new_name: str, new_data: bytes
         new_job = pool.submit(_read, "new", new_data)
         old, new = old_job.result(), new_job.result()
 
-    old["notice"] = {"file_name": old_name, "notice_date": old["notice_date"]}
+    old["notice"] = _describe(old_name, old)
     return _save_new(key, old, new, new_name, draft, None)
 
 
@@ -99,7 +120,14 @@ def make_next_revision(previous_id: str, new_name: str, new_data: bytes, draft: 
     key = file_key(b"next", previous_id.encode(), new_data)
     if saved := store.find_by_file_key(key):
         return saved
-    old = {"fields": known_fields(previous), "title": previous["title"], "notice": previous["new_notice"]}
+    if not draft:
+        preview.check_earlier({"previous_revision_id": previous_id})
+    old = {
+        "notice_type": previous.get("notice_type", "placement"),
+        "fields": known_fields(previous),
+        "title": previous["title"],
+        "notice": previous["new_notice"],
+    }
     return _save_new(key, old, _read("new", new_data), new_name, draft, previous_id)
 
 

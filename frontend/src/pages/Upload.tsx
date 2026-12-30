@@ -92,7 +92,7 @@ export default function Upload() {
         </button>
       </form>
       <div aria-live="polite">
-        {busy && <p>Reading the notices. If the server was asleep, this can take about a minute.</p>}
+        {busy && <p>Reading the notices. This can take a minute or more if the server was asleep, or if a notice is a scan.</p>}
       </div>
       {error && <p role="alert">{error}</p>}
     </>
