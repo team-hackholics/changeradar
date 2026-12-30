@@ -1,0 +1,88 @@
+{
+  "c98eb88458ddbc37d87516d1ee8d92d3e93a42411f6fee52824ecedb4dd55004": {
+    "notice_type": "placement",
+    "notice_date": "2027-01-02",
+    "title": "Campus placement drive",
+    "fields": {
+      "deadline": {
+        "value": "2027-01-14T17:00:00+05:30",
+        "page": 1,
+        "quote": "Applicants must submit a resume by 14 January, 5:00 PM.",
+        "vague": false
+      },
+      "documents": {
+        "value": [
+          "resume"
+        ],
+        "page": 1,
+        "quote": "Applicants must submit a resume by 14 January, 5:00 PM.",
+        "vague": false
+      },
+      "branches": {
+        "value": [
+          "Computer",
+          "IT"
+        ],
+        "page": 1,
+        "quote": "Open to: Computer, IT",
+        "vague": false
+      },
+      "min_cgpa": {
+        "value": 7.0,
+        "page": 1,
+        "quote": "Minimum CGPA: 7.0",
+        "vague": false
+      },
+      "reporting_time": {
+        "value": "09:30",
+        "page": 1,
+        "quote": "Reporting time: 9:30 AM",
+        "vague": false
+      }
+    }
+  },
+  "19f2280a32e2f746dee41ae0f8c3bf2acb3f34cc93c6b227fa158118f685bc19": {
+    "notice_type": "placement",
+    "notice_date": "2027-01-05",
+    "title": "Campus placement drive",
+    "fields": {
+      "deadline": {
+        "value": "2027-01-10T17:00:00+05:30",
+        "page": 1,
+        "quote": "Applicants must submit a resume and semester 5 marksheet by 10 January, 5:00 PM.",
+        "vague": false
+      },
+      "documents": {
+        "value": [
+          "resume",
+          "semester 5 marksheet"
+        ],
+        "page": 1,
+        "quote": "Applicants must submit a resume and semester 5 marksheet by 10 January, 5:00 PM.",
+        "vague": false
+      },
+      "branches": {
+        "value": [
+          "Computer",
+          "IT",
+          "Electronics"
+        ],
+        "page": 1,
+        "quote": "Open to: Computer, IT, Electronics",
+        "vague": false
+      },
+      "min_cgpa": {
+        "value": 7.5,
+        "page": 1,
+        "quote": "Minimum CGPA: 7.5",
+        "vague": false
+      },
+      "reporting_time": {
+        "value": null,
+        "page": 1,
+        "quote": "Report in the morning",
+        "vague": true
+      }
+    }
+  }
+}

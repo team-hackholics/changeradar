@@ -62,6 +62,9 @@ function OwnNotice({ revision, student, onSaved }: CardProps) {
           The revised notice has an earlier date than the old one. Please check that you did not swap the two files.
         </p>
       )}
+      {(revision.old_notice.saved_reading || revision.new_notice.saved_reading) && (
+        <p className="scan-note">The AI was not available, so we used a saved reading of this sample notice.</p>
+      )}
       {(revision.old_notice.scanned || revision.new_notice.scanned) && (
         <p className="scan-note">Read from a scan. Please check these lines against the PDF before you confirm.</p>
       )}

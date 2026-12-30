@@ -1,4 +1,5 @@
 """One place that talks to the AI. Gemini first, Groq as backup.
+If both fail, our sample notices still work from readings we saved and checked before.
 
 Every answer is saved, so the same question is never paid for twice.
 Only notice text is ever sent here, never student records.
@@ -11,6 +12,8 @@ import os
 from pathlib import Path
 
 CACHE = Path(__file__).resolve().parent / "data" / "ai_cache"
+# Made by save_backup.py. It only has our own sample notices, so any other notice still needs the AI.
+BACKUP = Path(__file__).resolve().parents[1] / "samples" / "backup_answers.json"
 log = logging.getLogger("changeradar.ai")
 
 
@@ -44,15 +47,25 @@ def _groq(prompt: str) -> str:
     return answer.choices[0].message.content
 
 
+def question_key(prompt: str) -> str:
+    return hashlib.sha256(prompt.encode("utf-8")).hexdigest()
+
+
+def _backup_answer(prompt: str) -> dict | None:
+    if not BACKUP.exists():
+        return None
+    return json.loads(BACKUP.read_text(encoding="utf-8")).get(question_key(prompt))
+
+
 PROVIDERS = [("gemini", _gemini), ("groq", _groq)]
 
 
 def ask_json(prompt: str, use_cache: bool = True, needs: str | None = None) -> dict:
-    """Return the AI's answer as a dictionary. `_provider` says who answered.
+    """Return the AI's answer as a dictionary. `_provider` says who answered, and is "backup" for a saved reading.
 
     `needs` is a key that must hold a dictionary. An answer without it is not saved, and the next AI is asked.
     """
-    saved = CACHE / f"{hashlib.sha256(prompt.encode('utf-8')).hexdigest()}.json"
+    saved = CACHE / f"{question_key(prompt)}.json"
     if use_cache and saved.exists():
         answer = json.loads(saved.read_text(encoding="utf-8"))
         if not needs or isinstance(answer.get(needs), dict):
@@ -76,4 +89,8 @@ def ask_json(prompt: str, use_cache: bool = True, needs: str | None = None) -> d
         CACHE.mkdir(parents=True, exist_ok=True)
         saved.write_text(json.dumps(answer, ensure_ascii=False), encoding="utf-8")
         return answer
+    # Not kept in CACHE, so the real AI is asked again next time.
+    if use_cache and (answer := _backup_answer(prompt)):
+        log.warning("Both AIs failed, so a saved reading was used")
+        return {**answer, "_provider": "backup"}
     raise AIError("; ".join(problems))

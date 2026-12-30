@@ -209,11 +209,14 @@ def check_field(field: str, found: dict | None, notice: Notice, notice_date: dat
     return {**result, "value": value, "vague": False}
 
 
+def make_prompt(notice: Notice) -> str:
+    return PROMPT + "\n".join(f"--- Page {number} ---\n{page}" for number, page in enumerate(notice.pages, start=1))
+
+
 def extract(notice: Notice, use_cache: bool = True) -> dict:
     """Ask the AI about one notice, then check everything it said."""
     pages = notice.pages
-    text = "\n".join(f"--- Page {number} ---\n{page}" for number, page in enumerate(pages, start=1))
-    answer = ai.ask_json(PROMPT + text, use_cache=use_cache, needs="fields")
+    answer = ai.ask_json(make_prompt(notice), use_cache=use_cache, needs="fields")
     found = answer["fields"]
     try:
         notice_date = date.fromisoformat(answer.get("notice_date"))
