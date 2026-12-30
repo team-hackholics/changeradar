@@ -75,7 +75,14 @@ def run_office_steps(revision: dict) -> dict:
 
 
 def save_new(
-    key: str, old: dict, new: dict, new_name: str, draft: bool, previous_id: str | None, owner: str | None = None
+    key: str,
+    old: dict,
+    new: dict,
+    new_name: str,
+    draft: bool,
+    previous_id: str | None,
+    owner: str | None = None,
+    files: str | None = None,
 ) -> dict:
     """`old` has the type, fields, title and notice of the version we compare with."""
     notice_type = new["notice_type"]
@@ -99,6 +106,7 @@ def save_new(
     }
     if owner:
         revision["owner"] = owner
+        revision["files"] = files  # The office's copy of the same two files has this as its file_key.
     with store.lock:
         # Someone may have uploaded the same files while we were reading.
         if saved := store.find_by_file_key(key):
@@ -117,23 +125,46 @@ def make_revision(old_name: str, old_data: bytes, new_name: str, new_data: bytes
 
 def make_own_revision(student_id: str, old_name: str, old_data: bytes, new_name: str, new_data: bytes) -> dict:
     """A student compares two notices for themselves, and confirms the changes in place of the office."""
-    office_copy = store.find_by_file_key(file_key(old_data, new_data))
+    files = file_key(old_data, new_data)
+    office_copy = store.find_by_file_key(files)
     if office_copy and office_copy["status"] == "published":
         raise AlreadyPublished("The office has already published this notice. Your tasks from it are on the Student tasks page.")
     # The student is part of the key, so nobody gets the copy of the office or of another student.
     key = file_key(b"own", student_id.encode(), old_data, new_data)
-    return store.find_by_file_key(key) or _compare_files(key, old_name, old_data, new_name, new_data, False, student_id)
+    return store.find_by_file_key(key) or _compare_files(key, old_name, old_data, new_name, new_data, False, student_id, files)
 
 
 def own_revisions(student_id: str) -> list[dict]:
-    """The notices this student uploaded, newest first."""
-    own = [revision for revision in store.load_all() if revision.get("owner") == student_id and revision["status"] != "archived"]
+    """The notices this student uploaded, newest first. `replaced` means that the office's result counts now."""
+    everything = store.load_all()
+    own = [
+        {**revision, "replaced": office_has_decided(revision, everything)}
+        for revision in everything
+        if revision.get("owner") == student_id and revision["status"] != "archived"
+    ]
     return sorted(own, key=lambda revision: int(revision["id"].removeprefix("rev")), reverse=True)
 
 
-def _compare_files(key, old_name, old_data, new_name, new_data, draft, owner=None) -> dict:
+def office_has_decided(own: dict, everything: list[dict]) -> bool:
+    """Has the office's copy of the same notice reached this student? Then the student's own copy does not count.
+
+    Until then the student keeps their own tasks, so nobody loses a deadline while the office is still busy.
+    """
+    return any(
+        office["status"] == "published"
+        and not office.get("owner")
+        and office.get("file_key") == own.get("files", "")
+        and (
+            all(change["status"] == "approved" for change in office["changes"])
+            or any(task["student_id"] == own["owner"] and task["status"] in ("todo", "done") for task in office["tasks"])
+        )
+        for office in everything
+    )
+
+
+def _compare_files(key, old_name, old_data, new_name, new_data, draft, owner=None, files=None) -> dict:
     old, new = read_both(old_name, old_data, new_data)
-    return save_new(key, old, new, new_name, draft, None, owner)
+    return save_new(key, old, new, new_name, draft, None, owner, files)
 
 
 def read_both(old_name: str, old_data: bytes, new_data: bytes) -> tuple[dict, dict]:

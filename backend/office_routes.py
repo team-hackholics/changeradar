@@ -61,10 +61,13 @@ def approve(revision_id: str, body: Approval):
 def student_tasks(student_id: str):
     """Only what this student may see: to do and done, from published notices."""
     _find(store.load_students(), student_id, "student")
+    everything = store.load_all()
     return [
         task
-        for revision in sorted(store.load_all(), key=lambda revision: int(revision["id"].removeprefix("rev")))
+        for revision in sorted(everything, key=lambda revision: int(revision["id"].removeprefix("rev")))
         if revision["status"] == "published"
+        # The office's answer replaces the student's own.
+        if not (revision.get("owner") and upload.office_has_decided(revision, everything))
         for task in revision["tasks"]
         if task["student_id"] == student_id and task["status"] in ("todo", "done")
     ]
