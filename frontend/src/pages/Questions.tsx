@@ -99,8 +99,22 @@ export function AnswerBox({ question, change, busy, editing, onEdit, onAnswer }:
   // A saved date looks like 2027-01-10T17:00:00+05:30. The calendar box wants only the first 16 letters.
   const saved = type === 'datetime' ? String(answer ?? '').slice(0, 16) : (answer ?? '')
 
+  // The same unclear line was answered before. One click uses that answer, and nothing happens without it.
+  const earlier = answer === null && question.earlier
+
   return (
     <form className="question" onSubmit={submit}>
+      {earlier && (
+        <div className="earlier">
+          <p>
+            The office answered this line before, in “{earlier.from}”:{' '}
+            <strong>{showValue(change.field, earlier.answer)}</strong>
+          </p>
+          <button type="button" className="second" disabled={busy} onClick={() => onAnswer(String(earlier.answer))}>
+            Use this answer
+          </button>
+        </div>
+      )}
       <label>
         <span className="ask">{question.text}</span>
         {worded}
