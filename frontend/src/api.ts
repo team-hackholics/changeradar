@@ -49,6 +49,8 @@ export type Task = {
 
 export type Student = { id: string; name: string }
 
+export type Account = Student & { role: 'office' | 'student' }
+
 type Notice = { file_name: string; notice_date: string; scanned?: boolean; saved_reading?: boolean }
 
 export type Revision = {
@@ -90,16 +92,53 @@ export function currentRevisionId(): string {
   return localStorage.getItem(OPEN_KEY) ?? 'rev1'
 }
 
+// Who is logged in on this browser. The token proves it to the backend, which checks it for every call.
+const LOGIN_KEY = 'changeradar.login'
+type Login = { token: string; account: Account }
+
+function savedLogin(): Login | null {
+  try {
+    return JSON.parse(localStorage.getItem(LOGIN_KEY) ?? 'null')
+  } catch {
+    return null
+  }
+}
+
+export function currentAccount(): Account | null {
+  return savedLogin()?.account ?? null
+}
+
+export function getAccounts(): Promise<Account[]> {
+  return call('/api/accounts')
+}
+
+export async function logIn(accountId: string): Promise<Account> {
+  const login = await send<Login>('/api/login', { account: accountId })
+  localStorage.setItem(LOGIN_KEY, JSON.stringify(login))
+  return login.account
+}
+
+// App.tsx listens for this, and then shows the Login page.
+export const LOGGED_OUT = 'changeradar.logged-out'
+
+export function logOut(): void {
+  localStorage.removeItem(LOGIN_KEY)
+  window.dispatchEvent(new Event(LOGGED_OUT))
+}
+
 // Calls the backend, and turns every problem into a message we can show.
 async function call<T>(path: string, options?: RequestInit): Promise<T> {
+  const token = savedLogin()?.token
+  const headers = { ...options?.headers, ...(token && { Authorization: `Bearer ${token}` }) }
   let response: Response
   try {
-    response = await fetch(`${API_URL}${path}`, options)
+    response = await fetch(`${API_URL}${path}`, { ...options, headers })
   } catch {
     // fetch only fails like this when no answer came back at all.
     throw new Error('We could not reach the backend.')
   }
 
+  if (response.status === 401 && token) logOut() // The login is too old, so log in again.
   if (!response.ok) {
     // The backend explains its errors like this: {"detail": "Please answer the question first."}
     const body = await response.json().catch(() => null)

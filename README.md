@@ -57,9 +57,10 @@ flowchart LR
 - Show who is stuck, and remind them in the app with one click
 - Keep an activity log of who did what, and when
 - Let students upload a notice themselves, and confirm the changes in place of the office
+- Log in with one click as the office or a student, with made-up accounts. Each student sees only their own tasks
 - Switch to a second AI if the first one is busy
 
-**Not finished yet:** tasks for scholarship and exam notices (they are read and compared, but tasks work only for placement), login, and email or WhatsApp messages.
+**Not finished yet:** tasks for scholarship and exam notices (they are read and compared, but tasks work only for placement), real accounts with passwords, and email or WhatsApp messages.
 
 ## Test results
 

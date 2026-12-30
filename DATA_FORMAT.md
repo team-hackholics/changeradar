@@ -167,7 +167,7 @@ A draft never touches the tasks of an earlier revision.
 - If the sample is an unused draft, it simply opens. Otherwise its old copy gets the status `archived`.
 - Newer versions of it, and the copies that students made of it, are archived too. Nothing is deleted, and no other notice is touched.
 - Students see no tasks from an archived notice, and answering or approving it fails with error 409.
-- There is no login yet, so this starts the sample again for everyone who has it open.
+- Everyone who logs in as the office shares the same notices, so this starts the sample again for everyone who has it open.
 
 ## When a student uploads a notice
 
@@ -179,7 +179,7 @@ The student confirms each change in place of the office. The revision works like
 - Work that the student finished in their own copy also counts in the office's copy, unless the office's documents include something more.
 - The office's copy of the same two files has the same `files`. Each task that the office has shown replaces the student's own version of it. When none of the student's office tasks is waiting any more, all of their own tasks are hidden, and `replaced` is `true` in the list of their notices. Until then they keep the rest of their own tasks.
 - Texts say "you confirmed" instead of "the office confirmed".
-- When login is ready, only the owner may open, answer and approve it.
+- Only the owner may open, answer and approve it, not even the office.
 
 ## Task repair, when a third version arrives
 
@@ -207,6 +207,8 @@ Never change a `done` task.
 
 | Action | Call | Send | Get back |
 |---|---|---|---|
+| List the accounts | `GET /api/accounts` | | `[{"id": "office", "name": "Placement office", "role": "office"}, ...]` |
+| Log in | `POST /api/login` | `{"account": "asha"}` | `{"token": "...", "account": {...}}` |
 | Upload two notices | `POST /api/revisions` | `old_file`, `new_file`, and `draft` if only checking | Revision |
 | Upload a third version | `POST /api/revisions` | `previous_revision_id`, `new_file`, and `draft` if only checking | Revision |
 | A student uploads two notices | `POST /api/students/{id}/notices` | `old_file`, `new_file` | Revision |
@@ -226,6 +228,18 @@ Never change a `done` task.
 - Publishing a third version fails with error 409 until every change in the version before it is `approved`.
 - Marking a task as done must fail with error 409 unless it is `todo`.
 - Errors look like `{"detail": "Please answer the question first."}`.
+
+### Who may do what
+
+After the login, every call sends `Authorization: Bearer <token>`. Without it the call fails with error 401, and with the wrong account with error 403. `auth.py` checks this in one place, before every call.
+
+| Account | May |
+|---|---|
+| Everyone, without login | See the accounts, log in, and open the health check |
+| Office | Everything for the office's notices, and look at each student's tasks |
+| Student | See and finish their own tasks. Upload, open, answer and approve their own notices |
+
+A new call is for the office only, until it is added to a list in `auth.py`. The accounts are made up and have no password.
 
 ## Progress
 
