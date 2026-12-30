@@ -100,6 +100,7 @@ def _office_notice(revision: dict, everything: list[dict], now: datetime) -> dic
         by_id = {item["id"]: item for item in everything}
         agent_in = reminders.minutes_left(progress.published_versions(revision, by_id.__getitem__))
     replaced = _replaced(revision, everything)
+    reported = _waiting_reports(revision)
     return {
         "id": revision["id"],
         "title": revision["title"],
@@ -110,13 +111,28 @@ def _office_notice(revision: dict, everything: list[dict], now: datetime) -> dic
         "changes": len(revision["changes"]),
         "questions": len(_open_questions(revision)),
         "stuck": sum(item["state"] == "stuck" for item in students),
-        "needs": None if replaced else _needs(revision, unread),
-        "steps": [_compare(revision), _decide(revision), _ask(revision), _act(revision), _follow_up(revision, students, unread, agent_in)],
+        "reports": len(reported),
+        # A student still waits for an answer when a newer version has replaced this one.
+        "needs": "report" if reported else None if replaced else _needs(revision, unread),
+        "steps": [
+            _compare(revision),
+            _decide(revision),
+            _ask(revision),
+            _act(revision),
+            _follow_up(revision, students, unread, agent_in, reported),
+        ],
     }
 
 
 def _open_questions(revision: dict) -> list[dict]:
     return [question for question in revision["questions"] if question["answer"] is None]
+
+
+def _waiting_reports(revision: dict) -> list[str]:
+    """Names of the students who reported a mistake and have no answer yet."""
+    if revision["status"] != "published":
+        return []
+    return [activity.student(report["student_id"]) for report in revision.get("reports", []) if report["decision"] is None]
 
 
 def _not_reminded(revision: dict, students: list[dict], now: datetime) -> list[str]:
@@ -188,7 +204,10 @@ def _act(revision: dict) -> dict:
     return _step("Act", "done", f"Gave {activity.count(has, 'student')} their own tasks, with the source line.")
 
 
-def _follow_up(revision: dict, students: list[dict], unread: list[str], agent_in: int | None) -> dict:
+def _follow_up(revision: dict, students: list[dict], unread: list[str], agent_in: int | None, reported: list[str]) -> dict:
+    if reported:
+        text = f"{join_words(reported)} reported a mistake. It worked out the result again, and waits for your answer."
+        return _step("Follow up", "you", text)
     stuck = [student["name"] for student in students if student["state"] == "stuck"]
     busy = [student["name"] for student in students if student["state"] == "todo"]
     if unread:

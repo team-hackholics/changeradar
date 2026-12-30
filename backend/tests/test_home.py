@@ -2,6 +2,7 @@
 
 import pytest
 from fastapi.testclient import TestClient
+from test_third_version import next_version
 
 import ai
 import main
@@ -204,3 +205,28 @@ def test_only_the_newest_news():
     news = call("GET", "home")["news"]
     assert len(news) == 20
     assert news[0]["what"] == "29"
+
+
+def report(revision, student):
+    call("POST", f"students/{student}/reports", json={"revision_id": revision["id"], "kind": "details", "text": "My CGPA is 7.6."})
+
+
+def test_a_waiting_report_needs_the_office():
+    revision = upload()
+    finish(revision)
+    assert (notice()["needs"], notice()["reports"]) == ("remind", 0)
+    report(revision, "rohan")
+    assert (notice()["needs"], notice()["reports"], states()["Follow up"]) == ("report", 1, "you")
+    assert notice()["steps"][-1]["text"].startswith("Rohan reported a mistake.")
+    call("POST", f"revisions/{revision['id']}/reports/rohan", json={"decision": "right", "reply": ""})
+    assert (notice()["needs"], notice()["reports"]) == ("remind", 0)
+
+
+def test_a_report_about_a_replaced_notice_still_waits():
+    first = upload()
+    finish(first)
+    report(first, "rohan")
+    finish(next_version(store.load(first["id"]), 2, reporting_time="11:00"))
+    newest, old = call("GET", "home")["notices"]
+    assert (old["replaced"], old["needs"]) == (True, "report")
+    assert newest["needs"] != "report"

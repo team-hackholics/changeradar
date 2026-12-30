@@ -42,6 +42,12 @@ function nextStep(notice: OfficeNotice) {
       }
     case 'approve':
       return { title: 'The changes are ready for your approval', to: '/questions', button: 'Approve them' }
+    case 'report':
+      return {
+        title: `${many(notice.reports, 'student')} reported a mistake`,
+        to: '/questions',
+        button: notice.reports === 1 ? 'Answer the report' : 'Answer the reports',
+      }
     case 'remind':
       return { title: `${many(notice.stuck, 'student')} may miss the deadline`, to: '/progress', button: 'Send a reminder' }
     default:
@@ -219,7 +225,7 @@ export default function OfficeHome() {
                     <strong>{item.title}</strong>
                     <small>
                       {item.file_name},{' '}
-                      {item.replaced ? 'replaced by a newer version' : item.needs ? 'needs you' : 'up to date'}
+                      {item.needs ? 'needs you' : item.replaced ? 'replaced by a newer version' : 'up to date'}
                     </small>
                   </button>
                 </li>
