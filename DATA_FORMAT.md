@@ -239,6 +239,7 @@ Never change a `done` task.
 | Remind stuck students | `POST /api/revisions/{id}/reminders` | | `{"sent": [{"student": "Asha", "title": "..."}], "already": 0}` |
 | Office home page | `GET /api/home` | | See "Home pages" below |
 | A student's home page | `GET /api/students/{id}/home` | | See "Home pages" below |
+| A student asks a question | `POST /api/students/{id}/ask` | `{"question": "Can I still apply?"}` | See "Questions from students" below |
 | List the students | `GET /api/students` | | `[{"id": "asha", "name": "Asha"}]` |
 | Answer a question | `POST /api/revisions/{id}/questions/{question_id}` | `{"answer": "10:00"}` | Revision |
 | Approve changes | `POST /api/revisions/{id}/approve` | `{"change_ids": ["c_deadline"]}` | Revision |
@@ -283,6 +284,19 @@ Both only show what is already saved. `home.py` decides nothing and saves nothin
 
 - **Office:** `{"now", "demo", "notices": [...]}`, newest first. `needs` is the one thing to do next: `publish`, `answer`, `approve`, `remind` or `null`. `steps` are the agent's five steps (Compare, Decide, Ask, Act, Follow up). Each has a `state`: `done`, `now` (it is busy with it), `you` (it waits for the office) or `later`.
 - **Student:** `{"now", "demo", "student", "tasks", "notices"}`. A notice is only here once **every** change in it is approved, so a student never hears about a case that is still open. The family income is never sent.
+
+## Questions from students
+
+The AI gets the question and the titles of the approved notices, and chooses up to 4 lookups. Code checks them and does the looking up, so the AI never sees the student's details and never writes the answer.
+
+`{"chosen_by": "ai", "lookups": [{"tool", "field", "notice"}], "blocks": [...]}`. `chosen_by` is `words` when both AIs failed and we matched words in the question, and `null` when there is no notice yet. No `blocks` means that we cannot answer it.
+
+| Block `kind` | Shows |
+|---|---|
+| `detail` | One field, before and now, with its line. `confirmed` means that a person answered it, because the line was unclear |
+| `result` | This student's `outcome` and `reason` |
+| `task` | Something still to do. `can_finish` is `true` when the student said it is done, and the page then shows the button |
+| `nothing` | There is nothing left to do |
 
 ## Activity log
 

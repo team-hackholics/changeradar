@@ -2,7 +2,7 @@
 If both fail, our sample notices still work from readings we saved and checked before.
 
 Every answer is saved, so the same question is never paid for twice.
-Only notice text is ever sent here, never student records.
+Only notice text and the questions that students type are ever sent here, never student records.
 """
 
 import hashlib
