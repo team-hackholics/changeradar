@@ -193,7 +193,9 @@ def check_field(field: str, found: dict | None, notice: Notice, notice_date: dat
         return result
     if field in NEEDS_DIGIT and not re.search(r"\d", quote):
         return result
-    if _is_doubtful(quote, notice.pages[page - 1], notice.doubtful.get(page, [])):
+    text = notice.pages[page - 1]
+    sentences = in_line.full_sentences(quote, text)
+    if any(_is_doubtful(sentence, text, notice.doubtful.get(page, [])) for sentence in sentences):
         return result
     try:
         value = _clean(field, found["value"])
@@ -201,6 +203,9 @@ def check_field(field: str, found: dict | None, notice: Notice, notice_date: dat
         return result
     if not in_line.is_in_line(quote, field, value, notice_date):
         return result
+    for sentence in sentences:
+        if not in_line.is_in_line(sentence, field, value, notice_date):
+            return {**result, "quote": sentence}  # The AI cut the line short, so show all of it.
     return {**result, "value": value, "vague": False}
 
 

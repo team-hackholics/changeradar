@@ -13,6 +13,38 @@ _MONTH = r"(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?"
 _AFTER_BRANCH = "engineering|branch|branches|department|departments|student|students|only|can|may|are|is"
 
 
+# If a line ends like this, or the next one starts like this, the sentence goes on.
+_GOES_ON = re.compile(r"(?:[,&/-]|\b(?:and|or|by|to))$", re.I)
+_CONTINUES = re.compile(r"[a-z]|[AP]\.?M\b")
+
+
+def full_sentences(quote: str, page: str) -> list[str]:
+    """The whole sentence around the quote, for each place where the page has it.
+
+    The AI sometimes cuts a line short: "Minimum CGPA: 7" instead of "Minimum CGPA: 7.5".
+    """
+    lines = [" ".join(line.split()) for line in page.splitlines() if line.strip()]
+    text, starts, ends = " ".join(lines), [], []
+    for line in lines:
+        starts.append(ends[-1] + 1 if ends else 0)
+        ends.append(starts[-1] + len(line))
+
+    found, start = [], text.find(quote)
+    while start != -1:
+        end = start + len(quote)
+        first = max(number for number, begin in enumerate(starts) if begin <= start)
+        last = min(number for number, finish in enumerate(ends) if finish >= end)
+        while first > 0 and (_GOES_ON.search(lines[first - 1]) or _CONTINUES.match(lines[first])):
+            first -= 1
+        while last + 1 < len(lines) and (_GOES_ON.search(lines[last]) or _CONTINUES.match(lines[last + 1])):
+            last += 1
+        before = re.split(r"(?<=[.!?])\s", text[starts[first] : start])[-1]
+        after = re.match(r".*?(?:[.!?](?=\s)|$)", text[end : ends[last]])[0] if quote[-1:] not in ".!?" or text[end : end + 1].strip() else ""
+        found.append(before + quote + after)
+        start = text.find(quote, start + 1)
+    return found
+
+
 def dates_in(text: str) -> set[tuple[int, int, int | None]]:
     """Every (day, month, year) in the text. The year is None if it is not written."""
     text, found = text.lower(), set()
@@ -96,7 +128,9 @@ def _documents(line: str, value: list[str]) -> bool:
 
 
 def _income(line: str, value: int) -> bool:
-    """Accepts 2,50,000 and 2.5 lakh."""
+    """Accepts 2,50,000 and 2.5 lakh, but not an income for a month."""
+    if re.search(r"month|\bp\.?\s?m\b", line, re.I):
+        return False
     numbers = _numbers(line.replace(",", ""))
     in_lakh = re.search(r"lakh|lac|lpa", line, re.I) and any(round(number * 100_000) == value for number in numbers)
     return value in numbers or bool(in_lakh)

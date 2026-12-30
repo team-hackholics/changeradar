@@ -7,7 +7,7 @@ import pytest
 
 import ai
 import reader
-from in_line import dates_in, times_in
+from in_line import dates_in, full_sentences, times_in
 
 NOTICE_DATE = date(2027, 1, 5)
 
@@ -102,3 +102,45 @@ def test_an_incomplete_ai_answer_is_not_saved(monkeypatch):
 def test_the_backup_answers_if_the_first_one_is_incomplete(monkeypatch):
     monkeypatch.setattr(ai, "PROVIDERS", [("first", lambda p: "{}"), ("second", lambda p: '{"fields": {}}')])
     assert ai.ask_json("another notice", needs="fields")["_provider"] == "second"
+
+
+@pytest.mark.parametrize(
+    "field,found,quote,page",
+    [
+        ("min_cgpa", 7.0, "Minimum CGPA: 7", "Minimum CGPA: 7.5"),
+        ("min_cgpa", 7.0, "Minimum CGPA: 7.", "Minimum CGPA: 7.5"),
+        ("min_cgpa", 5.0, "5 CGPA or more", "7.5 CGPA or more"),
+        ("deadline", "2027-01-05T17:00:00+05:30", "5 January, 5:00 PM", "Submit by 15 January, 5:00 PM."),
+        ("deadline", "2027-01-10T05:00:00+05:30", "Submit by 10 January, 5:00", "Submit by 10 January, 5:00 PM."),
+        ("deadline", "2027-01-10T05:00:00+05:30", "Submit by 10 January, 5:00", "Submit by 10 January, 5:00\nPM."),
+        ("reporting_time", "01:30", "Report at 1:30", "Report at 1:30 PM"),
+        ("branches", ["Computer"], "Open to: Computer", "Open to: Computer, IT"),
+        ("branches", ["Computer"], "Open to: Computer,", "Open to: Computer,\nIT"),
+        ("branches", ["Computer"], "Open to: Computer", "Open to: Computer Science"),
+        ("max_income", 25000, "Income limit: Rs 25,000", "Income limit: Rs 25,000 a month"),
+        ("max_income", 25000, "Income limit: Rs 25,000", "Income limit: Rs 25,000 a\nmonth"),
+    ],
+)
+def test_a_line_that_the_ai_cut_short(field, found, quote, page):
+    checked = reader.check_field(field, {"value": found, "quote": quote, "vague": False}, reader.Notice([page]), NOTICE_DATE)
+    assert checked["vague"] and checked["value"] is None
+    assert checked["quote"] == " ".join(page.split())  # The office sees the whole line.
+
+
+@pytest.mark.parametrize(
+    "field,found,quote,page",
+    [
+        ("min_cgpa", 7.0, "Minimum CGPA: 7.0", "Open to: Computer, IT\nMinimum CGPA: 7.0\nReporting time: 9:30 AM"),
+        ("min_cgpa", 7.0, "Minimum CGPA: 7.0", "Minimum CGPA: 7.0. Last year it was 8.0."),
+        ("branches", ["Computer"], "Open to: Computer.", "Open to: Computer. IT students can apply in March."),
+        ("branches", ["Computer", "IT"], "Open to: Computer, IT", "Open to: Computer, IT\nMechanical workshop notice"),
+        ("deadline", "2027-01-14T17:00:00+05:30", "resume by 14 January, 5:00 PM.", "Applicants must submit a\nresume by 14 January, 5:00 PM."),
+    ],
+)
+def test_other_sentences_do_not_disturb_a_good_line(field, found, quote, page):
+    checked = reader.check_field(field, {"value": found, "quote": quote, "vague": False}, reader.Notice([page]), NOTICE_DATE)
+    assert checked == {"value": found, "page": 1, "quote": quote, "vague": False}
+
+
+def test_every_place_with_the_same_words_is_checked():
+    assert full_sentences("CGPA: 7", "CGPA: 7\nCGPA: 7.5") == ["CGPA: 7", "CGPA: 7.5"]
