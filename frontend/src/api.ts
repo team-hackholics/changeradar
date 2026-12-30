@@ -28,7 +28,7 @@ export type Outcome = {
 
 export type Student = { id: string; name: string }
 
-type Notice = { file_name: string; notice_date: string }
+type Notice = { file_name: string; notice_date: string; scanned?: boolean }
 
 export type Revision = {
   id: string

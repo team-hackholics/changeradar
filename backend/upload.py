@@ -33,6 +33,13 @@ def _read(name: str, data: bytes) -> dict:
     return found
 
 
+def _describe(name: str, found: dict) -> dict:
+    notice = {"file_name": name, "notice_date": found["notice_date"]}
+    if found["scanned"]:
+        notice["scanned"] = True  # The pages remind the office to check it against the PDF.
+    return notice
+
+
 def run_office_steps(revision: dict) -> dict:
     """Add questions, outcomes and tasks. A step that is not written yet is skipped."""
     students = store.load_students()
@@ -56,7 +63,7 @@ def _save_new(key: str, old: dict, new: dict, new_name: str, draft: bool, previo
         "file_key": key,
         "title": new["title"] or old["title"] or "Placement notice",
         "old_notice": old["notice"],
-        "new_notice": {"file_name": new_name, "notice_date": new["notice_date"]},
+        "new_notice": _describe(new_name, new),
         "changes": compare.find_changes(old["fields"], new["fields"]),
         "unchanged": compare.find_unchanged(old["fields"], new["fields"]),
         "fields": new["fields"],
@@ -84,7 +91,7 @@ def make_revision(old_name: str, old_data: bytes, new_name: str, new_data: bytes
         new_job = pool.submit(_read, "new", new_data)
         old, new = old_job.result(), new_job.result()
 
-    old["notice"] = {"file_name": old_name, "notice_date": old["notice_date"]}
+    old["notice"] = _describe(old_name, old)
     return _save_new(key, old, new, new_name, draft, None)
 
 
