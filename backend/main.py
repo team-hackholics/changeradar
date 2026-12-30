@@ -16,6 +16,7 @@ from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
 import ai  # noqa: E402
 import office_routes  # noqa: E402
 import preview  # noqa: E402
+import progress  # noqa: E402
 import store  # noqa: E402
 import upload  # noqa: E402
 
@@ -54,6 +55,14 @@ def health():
 def get_revision(revision_id: str):
     try:
         return store.load(revision_id)
+    except KeyError:
+        raise HTTPException(404, "We could not find that notice.")
+
+
+@app.get("/api/revisions/{revision_id}/progress")
+def get_progress(revision_id: str):
+    try:
+        return progress.progress(revision_id)
     except KeyError:
         raise HTTPException(404, "We could not find that notice.")
 

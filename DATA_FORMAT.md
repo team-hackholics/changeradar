@@ -180,6 +180,7 @@ Never change a `done` task.
 | Upload a third version | `POST /api/revisions` | `previous_revision_id`, `new_file`, and `draft` if only checking | Revision |
 | Publish a draft | `POST /api/revisions/{id}/publish` | | Revision |
 | Open a revision | `GET /api/revisions/{id}` | | Revision |
+| See who is stuck | `GET /api/revisions/{id}/progress` | | See "Progress" below |
 | List the students | `GET /api/students` | | `[{"id": "asha", "name": "Asha"}]` |
 | Answer a question | `POST /api/revisions/{id}/questions/{question_id}` | `{"answer": "10:00"}` | Revision |
 | Approve changes | `POST /api/revisions/{id}/approve` | `{"change_ids": ["c_deadline"]}` | Revision |
@@ -190,7 +191,21 @@ Never change a `done` task.
 - Publishing a third version fails with error 409 until every change in the version before it is `approved`.
 - Marking a task as done must fail with error 409 unless it is `todo`.
 - Errors look like `{"detail": "Please answer the question first."}`.
-- The office progress screen needs no extra call. It counts the tasks in the revision.
+
+## Progress
+
+`{"now": "2027-01-09T18:00:00+05:30", "demo": true, "students": [...]}`. `demo` is `true` when `DEMO_NOW` is set.
+Each student has an `id`, `name`, `state`, `open_question` and `tasks` (only the `action` ones). The most urgent students come first.
+
+| `state` | Meaning |
+|---|---|
+| `stuck` | Something is due within 24 hours, or already late |
+| `todo` | Something to do, and there is still time |
+| `waiting` | The office must answer or approve first |
+| `finished` | Everything is done |
+| `nothing` | Nothing to do for this notice |
+
+Tasks from earlier versions count too, until they are done or cancelled. Reminders can use `is_stuck` in `progress.py`.
 
 ## What should happen in the demo
 

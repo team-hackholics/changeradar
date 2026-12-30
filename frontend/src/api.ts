@@ -63,6 +63,22 @@ export type Revision = {
   fields?: object // Missing in the sample, which cannot get a newer version.
 }
 
+export type StudentProgress = Student & {
+  state: 'stuck' | 'todo' | 'waiting' | 'finished' | 'nothing'
+  open_question: boolean // The office must still answer something about this student.
+  tasks: {
+    id: string
+    title: string
+    status: 'waiting_approval' | 'todo' | 'done'
+    due: string | null
+    stuck: boolean
+    time_left: string | null
+  }[]
+}
+
+// `demo` is true when the backend uses a made-up date.
+export type Progress = { now: string; demo: boolean; students: StudentProgress[] }
+
 // The notice we are working on, so every page opens the same one. rev1 is the sample.
 const OPEN_KEY = 'changeradar.revision'
 
@@ -90,6 +106,10 @@ async function call<T>(path: string, options?: RequestInit): Promise<T> {
 
 export function getRevision(id: string): Promise<Revision> {
   return call(`/api/revisions/${encodeURIComponent(id)}`)
+}
+
+export function getProgress(id: string): Promise<Progress> {
+  return call(`/api/revisions/${encodeURIComponent(id)}/progress`)
 }
 
 export function getStudents(): Promise<Student[]> {
