@@ -208,6 +208,40 @@ button:disabled {
   outline-color: white;
 }
 
+.languages {
+  display: flex;
+  gap: 4px;
+  margin-top: auto;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgb(0 0 0 / 22%);
+}
+
+.languages + .account {
+  margin-top: -12px;
+}
+
+.languages button {
+  flex: 1;
+  min-height: 34px;
+  padding: 4px 6px;
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  color: #c6d0e0;
+  font-size: 0.875rem;
+}
+
+.languages button:hover:not(:disabled) {
+  background: rgb(255 255 255 / 10%);
+  color: white;
+}
+
+.languages button[aria-pressed='true'] {
+  background: white;
+  color: var(--navy);
+}
+
 .account {
   display: flex;
   align-items: center;
@@ -314,6 +348,13 @@ main p[role='alert'] {
     display: none;
   }
 
+  .languages {
+    grid-row: 3;
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
+  .languages + .account,
   .account {
     margin: 0;
     padding: 0;

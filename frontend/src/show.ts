@@ -1,7 +1,8 @@
 // Turns the values we save into words people read. More than one page can use this.
-import type { Change, Outcome, Side } from './api'
+import { type Change, currentLanguage, type Outcome, type Side, t } from './api'
+import { locales, type Text } from './languages'
 
-const names: Record<string, string> = {
+const names: Record<string, Text> = {
   deadline: 'Deadline',
   documents: 'Documents',
   branches: 'Branches',
@@ -26,7 +27,7 @@ export const statusNames: Record<Change['status'], string> = {
   approved: 'Approved',
 }
 
-export const outcomeNames: Record<Outcome['outcome'], string> = {
+export const outcomeNames: Record<Outcome['outcome'], Text> = {
   new_task: 'Changed for you',
   newly_eligible: 'You can now apply',
   no_longer_eligible: 'You can no longer apply',
@@ -35,7 +36,8 @@ export const outcomeNames: Record<Outcome['outcome'], string> = {
 }
 
 export function showField(field: string): string {
-  return names[field] ?? (isExtraRule(field) ? 'Other rule' : field)
+  if (names[field]) return t(names[field])
+  return isExtraRule(field) ? t('Other rule') : field
 }
 
 // Notices are in Indian time, even if the computer is set to another time zone.
@@ -46,16 +48,20 @@ export function showClock(time: string): string {
 }
 
 export function showValue(field: string, value: Side['value']): string {
-  if (value === null) return isExtraRule(field) ? 'No such rule' : 'Not clear'
+  const locale = locales[currentLanguage()]
+  if (value === null) return t(isExtraRule(field) ? 'No such rule' : 'Not clear')
   if (Array.isArray(value)) return value.join(', ')
   if (typeof value === 'object') return value.text
   if (field === 'deadline' || field === 'exam_time') {
-    return new Date(value).toLocaleString('en-IN', { ...india, dateStyle: 'long', timeStyle: 'short' })
+    const moment = new Date(value)
+    if (locale === locales.en) return moment.toLocaleString(locale, { ...india, dateStyle: 'long', timeStyle: 'short' })
+    // Written separately, because Hindi would add "बजे" (o'clock) after "5:00 pm".
+    return `${moment.toLocaleDateString(locale, { ...india, dateStyle: 'long' })}, ${showClock(String(value))}`
   }
   if (field === 'reporting_time') {
-    return new Date(`2000-01-01T${value}:00+05:30`).toLocaleTimeString('en-IN', { ...india, timeStyle: 'short' })
+    return new Date(`2000-01-01T${value}:00+05:30`).toLocaleTimeString(locale, { ...india, timeStyle: 'short' })
   }
-  if (field === 'max_income') return `₹${Number(value).toLocaleString('en-IN')} a year`
+  if (field === 'max_income') return t('{money} a year', { money: `₹${Number(value).toLocaleString('en-IN')}` })
   if (field === 'min_cgpa') return Number(value).toFixed(1)
   return String(value)
 }

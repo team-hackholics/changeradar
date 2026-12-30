@@ -1,6 +1,6 @@
 // "Add to calendar": makes a small .ics file, which Google, Apple and Outlook calendars can open.
 // It is made in the browser, so nothing is sent to another website.
-import type { Task } from './api'
+import { t, type Task } from './api'
 
 const HALF_HOUR = 30 * 60 * 1000
 
@@ -48,11 +48,11 @@ export function calendarFile(task: Task, now = Date.now()): string {
         `DTSTART:${stamp(Date.parse(task.due!) - HALF_HOUR)}`,
         `DTEND:${stamp(Date.parse(task.due!))}`,
       ]
-  const name = task.event ? task.event.name : `Deadline: ${task.title}`
+  const name = task.event ? task.event.name : t('Deadline: {task}', { task: task.title })
   const text = [
     task.detail,
-    task.quote && `From the notice: "${task.quote}"`,
-    'Notices can change again, so check ChangeRadar before this date.',
+    task.quote && t('From the notice: "{line}"', { line: task.quote }),
+    t('Notices can change again, so check ChangeRadar before this date.'),
   ].filter(Boolean)
   const lines = [
     'BEGIN:VCALENDAR',
@@ -73,10 +73,11 @@ export function calendarFile(task: Task, now = Date.now()): string {
 }
 
 export function addToCalendar(task: Task): void {
-  const name = (task.event?.name ?? task.title).toLowerCase().replace(/[^a-z0-9]+/g, '-')
+  // Only plain letters are safe in a file name everywhere, so a Hindi title can leave nothing.
+  const letters = (task.event?.name ?? task.title).toLowerCase().match(/[a-z0-9]+/g) ?? ['changeradar']
   const link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob([calendarFile(task)], { type: 'text/calendar' }))
-  link.download = `${name}.ics`
+  link.download = `${letters.join('-')}.ics`
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000) // After the browser has read it.
 }

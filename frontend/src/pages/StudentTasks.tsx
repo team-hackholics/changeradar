@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router'
-import { finishTask, getStudents, getTasks, type Student, type Task } from '../api'
+import { finishTask, getStudents, getTasks, type Student, t, type Task } from '../api'
 import { addToCalendar, hasDate } from '../calendar'
 import { showValue } from '../show'
 import { MyResults } from './Reports'
@@ -14,17 +14,18 @@ function TaskCard({ task, busy, error, onDone, onCalendar }: CardProps) {
     <section className="change">
       <header>
         <h3>{task.title}</h3>
-        {task.status === 'done' && <span className="status approved">Done</span>}
+        {task.status === 'done' && <span className="status approved">{t('Done')}</span>}
       </header>
       {task.due && (
         <p className="now">
-          Due: <strong>{showValue('deadline', task.due)}</strong>
+          {t('Due:')} <strong>{showValue('deadline', task.due)}</strong>
         </p>
       )}
       {task.reminded_at && task.status === 'todo' && (
         <p className="reminder">
-          <strong>{task.reminded_by === 'agent' ? 'Automatic reminder:' : 'Reminder from the office:'}</strong> you have
-          not finished this yet. <small>Sent {showValue('deadline', task.reminded_at)}</small>
+          <strong>{t(task.reminded_by === 'agent' ? 'Automatic reminder:' : 'Reminder from the office:')}</strong>{' '}
+          {t('you have not finished this yet.')}{' '}
+          <small>{t('Sent {date}', { date: showValue('deadline', task.reminded_at) })}</small>
         </p>
       )}
       <p>{task.detail}</p>
@@ -32,7 +33,7 @@ function TaskCard({ task, busy, error, onDone, onCalendar }: CardProps) {
         <div className="side">
           <blockquote>
             {task.quote}
-            {task.page !== null && <cite>From the notice, page {task.page}</cite>}
+            {task.page !== null && <cite>{t('From the notice, page {page}', { page: task.page })}</cite>}
           </blockquote>
         </div>
       )}
@@ -41,12 +42,12 @@ function TaskCard({ task, busy, error, onDone, onCalendar }: CardProps) {
           <div className="buttons">
             {onDone && (
               <button type="button" disabled={busy} onClick={onDone}>
-                Mark as done<span className="hidden"> {task.title}</span>
+                {t('Mark as done')}<span className="hidden"> {task.title}</span>
               </button>
             )}
             {onCalendar && (
               <button type="button" className="second" onClick={onCalendar}>
-                Add to calendar<span className="hidden"> {task.title}</span>
+                {t('Add to calendar')}<span className="hidden"> {task.title}</span>
               </button>
             )}
           </div>
@@ -87,23 +88,28 @@ function TaskList({ student, isMe, onFinished }: { student: Student; isMe: boole
   }
 
   if (loadError) return <p role="alert">{loadError}</p>
-  if (!tasks) return <p>Loading…</p>
+  if (!tasks) return <p>{t('Loading…')}</p>
 
   const actions = tasks.filter((task) => task.kind === 'action')
   // Something to know has no button, because there is nothing to finish.
   const groups = [
-    { name: 'To do', list: actions.filter((task) => task.status === 'todo'), canFinish: isMe },
-    { name: 'Good to know', list: tasks.filter((task) => task.kind === 'info'), canFinish: false },
-    { name: 'Done', list: actions.filter((task) => task.status === 'done'), canFinish: false },
+    { name: t('To do'), list: actions.filter((task) => task.status === 'todo'), canFinish: isMe },
+    { name: t('Good to know'), list: tasks.filter((task) => task.kind === 'info'), canFinish: false },
+    { name: t('Done'), list: actions.filter((task) => task.status === 'done'), canFinish: false },
   ]
 
   return (
     <div className="tasks">
       <p aria-live="polite">
-        <strong>{groups[0].list.length} to do</strong>, {groups[2].list.length} done.
+        <strong>{t('{count} to do', { count: groups[0].list.length })}</strong>,{' '}
+        {t('{count} done', { count: groups[2].list.length })}.
       </p>
       {tasks.length === 0 && (
-        <p>Nothing for {student.name} right now. A task appears here after the office approves a change that affects them.</p>
+        <p>
+          {t('Nothing for {name} right now. A task appears here after the office approves a change that affects them.', {
+            name: student.name,
+          })}
+        </p>
       )}
       {groups
         .filter((group) => group.list.length > 0)
@@ -143,7 +149,7 @@ function ChooseStudent() {
   const chosen = students.find((student) => student.id === params.get('student')) ?? students[0]
 
   if (error) return <p role="alert">{error}</p>
-  if (!chosen) return <p>Loading…</p>
+  if (!chosen) return <p>{t('Loading…')}</p>
   return (
     <>
       <div className="question">
@@ -168,7 +174,7 @@ export default function StudentTasks({ me }: { me?: Student }) {
   const [finished, setFinished] = useState(0) // Counts up, so the results below load again.
   return me ? (
     <>
-      <h1>My tasks</h1>
+      <h1>{t('My tasks')}</h1>
       <TaskList key={me.id} student={me} isMe onFinished={() => setFinished(finished + 1)} />
       <MyResults student={me} finished={finished} />
     </>

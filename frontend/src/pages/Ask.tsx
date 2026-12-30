@@ -1,23 +1,24 @@
 import { type FormEvent, useState } from 'react'
-import { type Answer, type AnswerBlock, askQuestion, finishTask, type Student } from '../api'
+import { type Answer, type AnswerBlock, askQuestion, finishTask, type Student, t } from '../api'
+import type { Text } from '../languages'
 import { outcomeNames, showField, showValue } from '../show'
 import './notices.css'
 import './questions.css'
 import './ask.css'
 
-const examples = ['Can I still apply?', 'What do I have to do?', 'Which documents do I need?', 'What changed?']
+const examples: Text[] = ['Can I still apply?', 'What do I have to do?', 'Which documents do I need?', 'What changed?']
 
 type Turn = { id: number; question: string; answer?: Answer; error?: string }
 
 function showLookup({ tool, field, notice }: Answer['lookups'][number]) {
   const what = {
-    detail: field ? showField(field) : 'One detail',
-    result: 'What it means for you',
-    changes: 'Everything that changed',
-    tasks: 'Your open tasks',
-    finish: 'The task you may have finished',
+    detail: field ? showField(field) : t('One detail'),
+    result: t('What it means for you'),
+    changes: t('Everything that changed'),
+    tasks: t('Your open tasks'),
+    finish: t('The task you may have finished'),
   }[tool]
-  return notice ? `${what}, in ${notice}` : what
+  return notice ? t('{what}, in {notice}', { what, notice }) : what
 }
 
 function Block({ block }: { block: AnswerBlock }) {
@@ -37,13 +38,19 @@ function Block({ block }: { block: AnswerBlock }) {
   }
 
   if (block.kind === 'nothing') {
-    return <p>You have nothing left to do{block.notice && ` for ${block.notice}`}.</p>
+    return (
+      <p>
+        {block.notice
+          ? t('You have nothing left to do for {notice}.', { notice: block.notice })
+          : t('You have nothing left to do.')}
+      </p>
+    )
   }
   if (block.kind === 'result') {
     return (
       <div className="found">
         <small>{block.notice}</small>
-        <h3>{outcomeNames[block.outcome]}</h3>
+        <h3>{t(outcomeNames[block.outcome])}</h3>
         <p>{block.reason}</p>
       </div>
     )
@@ -55,20 +62,20 @@ function Block({ block }: { block: AnswerBlock }) {
         <h3>{block.title}</h3>
         {block.due && (
           <p>
-            Due {showValue('deadline', block.due)}
+            {t('Due {date}', { date: showValue('deadline', block.due) })}
             {block.time_left && `, ${block.time_left}`}
           </p>
         )}
         {state === 'done' ? (
           <p role="status">
-            <strong>Marked as done.</strong>
+            <strong>{t('Marked as done.')}</strong>
           </p>
         ) : (
           block.can_finish && (
             <>
-              <p>Is this what you finished?</p>
+              <p>{t('Is this what you finished?')}</p>
               <button type="button" disabled={state === 'busy'} onClick={() => markDone(block.id)}>
-                Yes, mark as done<span className="hidden"> {block.title}</span>
+                {t('Yes, mark as done')}<span className="hidden"> {block.title}</span>
               </button>
             </>
           )
@@ -87,14 +94,14 @@ function Block({ block }: { block: AnswerBlock }) {
         {block.time_left && <span className="status needs_answer">{block.time_left}</span>}
       </h3>
       <p>
-        {block.changed ? `Before: ${showValue(block.field, block.old)}` : 'This did not change.'}
-        {block.confirmed && ' The line was unclear, so it was confirmed by a person.'}
+        {block.changed ? t('Before: {value}', { value: showValue(block.field, block.old) }) : t('This did not change.')}
+        {block.confirmed && ` ${t('The line was unclear, so it was confirmed by a person.')}`}
       </p>
       {block.quote && (
         <div className="side">
           <blockquote>
             {block.quote}
-            {block.page !== null && <cite>From the notice, page {block.page}</cite>}
+            {block.page !== null && <cite>{t('From the notice, page {page}', { page: block.page })}</cite>}
           </blockquote>
         </div>
       )}
@@ -107,8 +114,8 @@ function Reply({ answer }: { answer: Answer }) {
     return (
       <p>
         {answer.chosen_by === null
-          ? 'No revised notice has been approved for you yet, so there is nothing to look up.'
-          : 'I could not find that in your notices. I can look up dates, documents, who can apply, halls and your tasks.'}
+          ? t('No revised notice has been approved for you yet, so there is nothing to look up.')
+          : t('I could not find that in your notices. I can look up dates, documents, who can apply, halls and your tasks.')}
       </p>
     )
   }
@@ -118,17 +125,17 @@ function Reply({ answer }: { answer: Answer }) {
         <Block key={index} block={block} />
       ))}
       <details>
-        <summary>How I found this</summary>
+        <summary>{t('How I found this')}</summary>
         <ol>
           <li>
             {answer.chosen_by === 'ai'
-              ? 'The AI read your question and chose what to look up. It did not see your details.'
-              : 'The AI was busy, so I matched the words in your question.'}
+              ? t('The AI read your question and chose what to look up. It did not see your details.')
+              : t('The AI was busy, so I matched the words in your question.')}
           </li>
           {answer.lookups.map((lookup, index) => (
-            <li key={index}>Looked up: {showLookup(lookup)}</li>
+            <li key={index}>{t('Looked up: {what}', { what: showLookup(lookup) })}</li>
           ))}
-          <li>Every line above comes from an approved notice, not from the AI.</li>
+          <li>{t('Every line above comes from an approved notice, not from the AI.')}</li>
         </ol>
       </details>
     </>
@@ -163,33 +170,33 @@ export default function Ask({ student }: { student: Student }) {
 
   return (
     <>
-      <h1>Ask ChangeRadar</h1>
-      <p>Ask about your notices in your own words. Every answer shows the line it comes from.</p>
+      <h1>{t('Ask ChangeRadar')}</h1>
+      <p>{t('Ask about your notices in your own words. Every answer shows the line it comes from.')}</p>
       <section className="change ask-box">
         <form onSubmit={submit}>
-          <label htmlFor="question">Your question</label>
+          <label htmlFor="question">{t('Your question')}</label>
           <div>
             <input
               id="question"
               value={text}
               maxLength={300}
               autoComplete="off"
-              placeholder="For example: can I still apply?"
+              placeholder={t('For example: can I still apply?')}
               onChange={(event) => setText(event.target.value)}
             />
             <button type="submit" disabled={busy || !text.trim()}>
-              {busy ? 'Looking…' : 'Ask'}
+              {t(busy ? 'Looking…' : 'Ask')}
             </button>
           </div>
         </form>
         <div className="examples">
           {examples.map((example) => (
-            <button type="button" key={example} disabled={busy} onClick={() => ask(example)}>
-              {example}
+            <button type="button" key={example} disabled={busy} onClick={() => ask(t(example))}>
+              {t(example)}
             </button>
           ))}
         </div>
-        <p>Your question goes to an AI service, so leave out private details. We never add your name, marks or income.</p>
+        <p>{t('Your question goes to an AI service, so leave out private details. We never add your name, marks or income.')}</p>
       </section>
       <div aria-live="polite">
         {turns.map((turn) => (
@@ -200,7 +207,7 @@ export default function Ask({ student }: { student: Student }) {
             ) : turn.answer ? (
               <Reply answer={turn.answer} />
             ) : (
-              <p>Choosing what to look up…</p>
+              <p>{t('Choosing what to look up…')}</p>
             )}
           </section>
         ))}

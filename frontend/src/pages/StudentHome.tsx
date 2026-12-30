@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { getStudentHome, type Student, type StudentHome as Home } from '../api'
+import { getStudentHome, type Student, type StudentHome as Home, t } from '../api'
 import { outcomeNames, showField, showValue } from '../show'
 import './notices.css'
 import './progress.css'
@@ -13,18 +13,18 @@ function NoticeCard({ notice }: { notice: Notice }) {
     <section className="change">
       <header>
         <h3>{notice.title}</h3>
-        {notice.outcome && <span className={`status ${notice.outcome}`}>{outcomeNames[notice.outcome]}</span>}
+        {notice.outcome && <span className={`status ${notice.outcome}`}>{t(outcomeNames[notice.outcome])}</span>}
       </header>
       <p>{notice.reason}</p>
-      {notice.own && <p>You uploaded this notice yourself.</p>}
+      {notice.own && <p>{t('You uploaded this notice yourself.')}</p>}
       <table>
         <thead>
           <tr>
             <th scope="col">
-              <span className="hidden">Detail</span>
+              <span className="hidden">{t('Detail')}</span>
             </th>
-            <th scope="col">Before</th>
-            <th scope="col">Now</th>
+            <th scope="col">{t('Before')}</th>
+            <th scope="col">{t('Now')}</th>
           </tr>
         </thead>
         <tbody>
@@ -54,8 +54,8 @@ export default function StudentHome({ student: me }: { student: Student }) {
   if (!home) {
     return (
       <>
-        <h1>Hello, {me.name}</h1>
-        {error ? <p role="alert">{error}</p> : <p>Loading… This can take a minute if the server was asleep.</p>}
+        <h1>{t('Hello, {name}', { name: me.name })}</h1>
+        {error ? <p role="alert">{error}</p> : <p>{t('Loading… This can take a minute if the server was asleep.')}</p>}
       </>
     )
   }
@@ -63,48 +63,47 @@ export default function StudentHome({ student: me }: { student: Student }) {
   const { student, tasks, notices } = home
   const todo = tasks.filter((task) => task.kind === 'action' && task.status === 'todo')
   const next = todo[0] // The backend sends the most urgent one first.
-  const done = (submitted: string[]) => (submitted.length ? submitted.join(', ') : 'nothing yet')
+  const done = (submitted: string[]) => (submitted.length ? submitted.join(', ') : t('nothing yet'))
 
   return (
     <div className="home">
       <section className="hero">
         <div>
-          <p>Hello, {me.name}</p>
+          <p>{t('Hello, {name}', { name: me.name })}</p>
           <h1>
             {next
-              ? `You have ${todo.length} ${todo.length === 1 ? 'thing' : 'things'} to do`
+              ? t(todo.length === 1 ? 'You have {count} thing to do' : 'You have {count} things to do', { count: todo.length })
               : tasks.some((task) => task.status === 'done')
-                ? 'You have finished everything'
-                : 'You have nothing to do right now'}
+                ? t('You have finished everything')
+                : t('You have nothing to do right now')}
           </h1>
           {next?.time_left && (
             <p className={next.stuck ? 'urgent' : undefined}>
-              {todo.length === 1 ? 'It is' : 'The first one is'} {next.time_left}.
+              {t(todo.length === 1 ? 'It is {left}.' : 'The first one is {left}.', { left: next.time_left })}
             </p>
           )}
-          {!next && <p>When a notice changes something for you, it appears here with the line it came from.</p>}
+          {!next && <p>{t('When a notice changes something for you, it appears here with the line it came from.')}</p>}
           <Link className="button" to="/student-tasks">
-            {next ? 'Open my tasks' : 'See my tasks'}
+            {t(next ? 'Open my tasks' : 'See my tasks')}
           </Link>
           <Link className="button second" to="/ask">
-            Ask a question
+            {t('Ask a question')}
           </Link>
         </div>
         {next && (
           <figure className="example">
             <figcaption>{next.notice}</figcaption>
             <div>
-              <span>Before</span>
-              {next.before ? <q>{next.before}</q> : 'It did not mention this.'}
+              <span>{t('Before')}</span>
+              {next.before ? <q>{next.before}</q> : t('It did not mention this.')}
             </div>
             <div>
-              <span>Now</span>
+              <span>{t('Now')}</span>
               <q>{next.quote}</q>
             </div>
             <div className="result">
-              <span>What you do</span>
-              {next.title}
-              {next.due && ` by ${showValue('deadline', next.due)}`}
+              <span>{t('What you do')}</span>
+              {next.due ? t('{task} by {date}', { task: next.title, date: showValue('deadline', next.due) }) : next.title}
             </div>
           </figure>
         )}
@@ -112,18 +111,18 @@ export default function StudentHome({ student: me }: { student: Student }) {
 
       {home.demo && (
         <p className="demo-date">
-          <strong>Demo date:</strong> {showValue('deadline', home.now)}. This is not today’s real date.
+          <strong>{t('Demo date:')}</strong> {showValue('deadline', home.now)}. {t('This is not today’s real date.')}
         </p>
       )}
 
       <div className="columns">
         <div>
-          <h2>What changed</h2>
+          <h2>{t('What changed')}</h2>
           {notices.length === 0 ? (
             <section className="change">
               <p>
-                No revised notice has been approved yet. Do you have one that your office has not put here?{' '}
-                <Link to="/my-notices">Upload it yourself</Link>
+                {t('No revised notice has been approved yet. Do you have one that your office has not put here?')}{' '}
+                <Link to="/my-notices">{t('Upload it yourself')}</Link>
               </p>
             </section>
           ) : (
@@ -132,35 +131,35 @@ export default function StudentHome({ student: me }: { student: Student }) {
         </div>
 
         <div>
-          <h2>Your details</h2>
+          <h2>{t('Your details')}</h2>
           <section className="change">
             <dl className="details">
               <div>
-                <dt>Branch</dt>
+                <dt>{t('Branch')}</dt>
                 <dd>{student.branch}</dd>
               </div>
               <div>
-                <dt>CGPA</dt>
+                <dt>{t('CGPA')}</dt>
                 <dd>{student.cgpa.toFixed(1)}</dd>
               </div>
               <div>
-                <dt>Subjects</dt>
+                <dt>{t('Subjects')}</dt>
                 <dd>{student.subjects.join(', ')}</dd>
               </div>
               <div>
-                <dt>Placement drive</dt>
-                <dd>{student.applied ? `Applied. Submitted: ${done(student.submitted)}` : 'Not applied'}</dd>
+                <dt>{t('Placement drive')}</dt>
+                <dd>{student.applied ? t('Applied. Submitted: {list}', { list: done(student.submitted) }) : t('Not applied')}</dd>
               </div>
               <div>
-                <dt>Scholarship</dt>
+                <dt>{t('Scholarship')}</dt>
                 <dd>
                   {student.scholarship.applied
-                    ? `Applied. Submitted: ${done(student.scholarship.submitted)}`
-                    : 'Not applied'}
+                    ? t('Applied. Submitted: {list}', { list: done(student.scholarship.submitted) })
+                    : t('Not applied')}
                 </dd>
               </div>
             </dl>
-            <p className="promise">Fixed rules compare these details with each notice. We never send them to the AI.</p>
+            <p className="promise">{t('Fixed rules compare these details with each notice. We never send them to the AI.')}</p>
           </section>
         </div>
       </div>

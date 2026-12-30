@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
+import { type ReactElement, useEffect, useState } from 'react'
 import { Navigate, NavLink, Route, Routes, useNavigate } from 'react-router'
-import { type Account, currentAccount, LOGGED_OUT, logOut } from './api'
+import { type Account, chooseLanguage, currentAccount, currentLanguage, LOGGED_OUT, logOut, t } from './api'
+import { type Language, languages } from './languages'
 import Ask from './pages/Ask'
 import Changes from './pages/Changes'
 import Login from './pages/Login'
@@ -14,7 +15,9 @@ import Upload from './pages/Upload'
 
 // One line for each page. The menu and the page links are both made from this list,
 // so a new page only has to be added here. The first page of each list is the home page.
-const officePages = [
+type Page = { path: string; label: string; element: ReactElement }
+
+const officePages: Page[] = [
   { path: '/home', label: 'Home', element: <OfficeHome /> },
   { path: '/upload', label: 'Upload', element: <Upload /> },
   { path: '/changes', label: 'Changes', element: <Changes /> },
@@ -23,11 +26,11 @@ const officePages = [
   { path: '/progress', label: 'Progress', element: <Progress /> },
 ]
 
-const studentPages = (student: Account) => [
-  { path: '/home', label: 'Home', element: <StudentHome student={student} /> },
-  { path: '/ask', label: 'Ask', element: <Ask student={student} /> },
-  { path: '/student-tasks', label: 'My tasks', element: <StudentTasks me={student} /> },
-  { path: '/my-notices', label: 'My notices', element: <StudentUpload student={student} /> },
+const studentPages = (student: Account): Page[] => [
+  { path: '/home', label: t('Home'), element: <StudentHome student={student} /> },
+  { path: '/ask', label: t('Ask'), element: <Ask student={student} /> },
+  { path: '/student-tasks', label: t('My tasks'), element: <StudentTasks me={student} /> },
+  { path: '/my-notices', label: t('My notices'), element: <StudentUpload student={student} /> },
 ]
 
 // The picture next to each name in the menu, drawn on a square of 24 by 24.
@@ -52,10 +55,14 @@ function Icon({ path }: { path: string }) {
 
 export default function App() {
   const [account, setAccount] = useState(currentAccount)
+  const [language, setLanguage] = useState(currentLanguage)
   const navigate = useNavigate()
 
   useEffect(() => {
-    const forget = () => setAccount(null)
+    const forget = () => {
+      setAccount(null)
+      setLanguage('en')
+    }
     window.addEventListener(LOGGED_OUT, forget)
     return () => window.removeEventListener(LOGGED_OUT, forget)
   }, [])
@@ -65,6 +72,7 @@ export default function App() {
   useEffect(() => {
     const follow = () => {
       const now = currentAccount()
+      setLanguage(currentLanguage())
       if (now?.id === account?.id) return // Another tab saved something else, such as the open notice.
       setAccount(now)
       navigate('/')
@@ -73,26 +81,42 @@ export default function App() {
     return () => window.removeEventListener('storage', follow)
   }, [account, navigate])
 
+  // Screen readers and the browser then know how to read the page.
+  useEffect(() => {
+    document.documentElement.lang = language
+  }, [language])
+
+  function enter(next: Account) {
+    setAccount(next)
+    setLanguage(currentLanguage())
+  }
+
   // The next account may be a different one, so it starts on its own first page.
   function leave() {
-    logOut()
+    logOut() // This also calls forget() above.
     navigate('/')
+  }
+
+  function speak(next: Language) {
+    if (account) chooseLanguage(account, next)
+    setLanguage(next)
   }
 
   const pages = account?.role === 'student' ? studentPages(account) : officePages
 
   // Without a login, every address shows the Login page. The address stays, so a shared link opens after the login.
-  if (!account) return <Login onLogin={setAccount} />
+  if (!account) return <Login onLogin={enter} />
 
   return (
     // The key starts every page again for another account, so nobody sees what the last one had open.
-    <div className="layout" key={account.id}>
+    // For another language too, because the texts of the backend must load again.
+    <div className="layout" key={`${account.id} ${language}`}>
       <header className="sidebar">
         <p className="brand">
           <img src="/favicon.svg" alt="" />
           ChangeRadar
         </p>
-        <nav aria-label="Main menu">
+        <nav aria-label={t('Main menu')}>
           {/* NavLink marks the open page with the class "active", which index.css highlights. */}
           {pages.map((page) => (
             <NavLink key={page.path} to={page.path}>
@@ -101,13 +125,22 @@ export default function App() {
             </NavLink>
           ))}
         </nav>
+        {account.role === 'student' && (
+          <div className="languages" role="group" aria-label={t('Language')}>
+            {languages.map(({ id, name }) => (
+              <button key={id} type="button" lang={id} aria-pressed={id === language} onClick={() => speak(id)}>
+                {name}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="account">
           <span className="avatar" aria-hidden="true">
             {account.name[0]}
           </span>
           <span>{account.name}</span>
           <button type="button" onClick={leave}>
-            Log out
+            {t('Log out')}
           </button>
         </div>
       </header>
