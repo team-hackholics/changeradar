@@ -60,7 +60,7 @@ Return only the fields of that notice type:
 
 The value of each field:
 - deadline: "YYYY-MM-DDTHH:MM:00+05:30", the last date and time to apply or submit. If it has no year, work it out from the notice date.
-- documents: ["resume"], what applicants must submit, in lower case, without "a" or "the".
+- documents: ["resume", "id card"], every document that applicants must submit, in lower case, without "a" or "the". One line often names more than one: leave none out, and keep the full name of each, such as "semester 3 marksheet".
 - branches: ["Computer"], the branches it is for. For "all branches", list Computer, IT, Electronics and Mechanical.
 - min_cgpa: 7.0
 - reporting_time: "HH:MM", when students must report, 24-hour.

@@ -8,7 +8,11 @@ from datetime import date, datetime
 
 BRANCHES = ["Computer", "IT", "Electronics", "Mechanical"]
 MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
-_MONTH = r"(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?"
+# Only real month names, because "semester 5 marksheet" is not 5 March.
+_MONTH = (
+    r"(?<![a-z])(jan(?=uary\b|\b)|feb(?=ruary\b|\b)|mar(?=ch\b|\b)|apr(?=il\b|\b)|may(?=\b)|jun(?=e\b|\b)|jul(?=y\b|\b)"
+    r"|aug(?=ust\b|\b)|sep(?=t\b|tember\b|\b)|oct(?=ober\b|\b)|nov(?=ember\b|\b)|dec(?=ember\b|\b))[a-z]*\.?"
+)
 # Words that may follow a branch without making it a different one. "Computer Science" is not our "Computer".
 _AFTER_BRANCH = "engineering|branch|branches|department|departments|student|students|only|can|may|are|is"
 
@@ -121,10 +125,32 @@ def _named(line: str) -> set[str]:
     return found
 
 
+# Words around a list of documents. Any other word may be a document that the AI left out.
+_AROUND_DOCUMENTS = set(
+    """a an the all and or with along also plus as well of for to by before on in at till until from is are be
+    must should shall need needs have has required require following please kindly
+    applicant candidate student eligible interested selected their your his her who apply applying
+    submit submitted bring upload uploaded send provide attach carry document copy copies
+    last date deadline latest updated new online portal placement cell office college
+    monday tuesday wednesday thursday friday saturday sunday noon midnight""".split()
+)
+_DATES_AND_TIMES = re.compile(
+    rf"\b\d{{1,2}}[:.]\d{{2}}\s*(?:[ap]\.?m\b\.?)?|\b\d{{1,2}}\s*[ap]\.?m\b\.?|\b\d{{1,4}}[/.-]\d{{1,2}}[/.-]\d{{1,4}}\b"
+    rf"|\b\d{{1,2}}(?:st|nd|rd|th)?\s+(?:of\s+)?{_MONTH}(?:,?\s*\d{{4}}\b)?|\b{_MONTH}\s+\d{{1,2}}(?:st|nd|rd|th)?\b(?:,?\s*\d{{4}}\b)?",
+    re.I,
+)
+
+
 def _documents(line: str, value: list[str]) -> bool:
-    """Every word of every document must be there. A plural is fine."""
-    words = {word.removesuffix("s") for word in re.findall(r"[a-z0-9]+", line.lower())}
-    return all(word.removesuffix("s") in words for item in value for word in re.findall(r"[a-z0-9]+", item.lower()))
+    """Every document must be in the line, and the line must not name anything else. A plural is fine."""
+    listed = {word for item in value for word in _words(item)}
+    in_line = _words(line)
+    left_over = _words(_DATES_AND_TIMES.sub(" ", line)) - listed - _AROUND_DOCUMENTS
+    return listed <= in_line and not left_over
+
+
+def _words(text: str) -> set[str]:
+    return {word.removesuffix("s") if len(word) > 3 else word for word in re.findall(r"[a-z0-9]+", text.lower())}
 
 
 def _income(line: str, value: int) -> bool:
