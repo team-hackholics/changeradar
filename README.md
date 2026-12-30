@@ -10,11 +10,13 @@ ChangeRadar compares the two PDFs, asks the office about anything unclear, and g
 
 ## Try it in 2 minutes
 
-1. Download the two sample notices from [`samples/`](samples): `notice_v1.pdf` and `notice_v2.pdf`.
-2. **Upload:** choose both files. You get 5 changes, each with its source line.
+1. **Upload:** click "Try our sample". It opens our two made-up notices as a draft, so you need no files. Someone else may have used the sample before you, and this starts it again.
+2. **Changes:** see the 5 changes, each with its source line, and who they affect. Then click **Publish**.
 3. **Questions:** the notice does not say if the new CGPA rule applies to students who already applied, and "in the morning" is not a time. Answer both, then approve the changes.
 4. **Student tasks:** choose a student and see their tasks, with the reason and the source line.
 5. **Progress:** see who has finished, who has not, and who is stuck.
+
+To try it with files, use `notice_v1.pdf` and `notice_v2.pdf` from [`samples/`](samples).
 
 | Student | What the revised notice means for them |
 |---|---|
@@ -56,7 +58,7 @@ flowchart LR
 - Let students upload a notice themselves, and confirm the changes in place of the office
 - Switch to a second AI if the first one is busy
 
-**Not finished yet:** tasks for scholarship and exam notices (they are read and compared, but tasks work only for placement), login, and email or WhatsApp messages.
+**Not finished yet:** tasks for scholarship and exam notices (they are read and compared, but tasks work only for placement), replacing old tasks when a third version arrives, login, and email or WhatsApp messages.
 
 ## Test results
 
