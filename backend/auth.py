@@ -33,6 +33,8 @@ EVERYONE = {
 OWN = {
     ("GET", "/api/students/{student_id}/home"),
     ("POST", "/api/students/{student_id}/ask"),
+    ("GET", "/api/students/{student_id}/reports"),
+    ("POST", "/api/students/{student_id}/reports"),
     ("GET", "/api/students/{student_id}/notices"),
     ("POST", "/api/students/{student_id}/notices"),
 }

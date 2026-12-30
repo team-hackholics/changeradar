@@ -162,6 +162,7 @@ Check these from top to bottom and stop at the first match. "Could apply" and "c
 | `replaced_by` | The id of the new task, if a later version replaced this one. Otherwise `null` |
 | `reminded_at`, `reminded_by` | When the last reminder was sent, and by whom: `office` or `agent`. Missing if there was none. An older reminder has no `reminded_by`, and then it was the office |
 | `title`, `detail`, `due`, `page`, `quote` | Shown to the student. `due` can be `null` |
+| `event` | Only for an exam time: `{"name": "Mathematics exam", "starts": "2027-01-18T10:00:00+05:30"}`. "Add to calendar" uses this, or `due` |
 
 Students only see `todo` and `done` tasks, and only from `published` revisions. The office can also see `cancelled` ones.
 
@@ -246,6 +247,10 @@ Never change a `done` task.
 | Approve changes | `POST /api/revisions/{id}/approve` | `{"change_ids": ["c_deadline"]}` | Revision |
 | See a student's tasks | `GET /api/students/{id}/tasks` | | List of visible tasks |
 | Mark a task as done | `POST /api/tasks/{id}/done` | | Task |
+| See my results and reports | `GET /api/students/{id}/reports` | | `{"results": [...], "reports": [...]}` |
+| Report a mistake | `POST /api/students/{id}/reports` | `{"revision_id": "rev1", "kind": "details", "text": "..."}` | Report |
+| See the reports without an answer | `GET /api/reports` | | List of reports, oldest first |
+| Answer a report | `POST /api/revisions/{id}/reports/{student_id}` | `{"decision": "wrong", "reply": "..."}` | Report |
 
 - Approving a change that is still `needs_answer`, or any change in a `draft`, must fail with error 409.
 - Publishing a third version fails with error 409 until every change in the version before it is `approved`.
@@ -328,6 +333,23 @@ The AI gets the question and the titles of the approved notices, and chooses up 
 - The agent looks once a minute while the app is awake. The free server sleeps after 15 minutes without visitors, so then it happens after the next visit.
 - The agent leaves out notices that a student uploaded.
 - Tasks that are done, cancelled, still hidden or in a draft never get one.
+
+## Report a mistake
+
+A student can say that a result is wrong. The rules work out the result again, and the office gets the report with the proof. No AI is used.
+It is saved in `reports` in the revision, which is missing until the first report.
+
+| Key | Meaning |
+|---|---|
+| `student_id`, `kind`, `text`, `at` | Who reported what, and when. `kind` is `details`, `notice` or `other` |
+| `reason`, `same` | The result after checking again, and if it is still the same |
+| `checks` | One for each detail: `field`, `value`, `confirmed`, `quote`, `page`, and `yours` and `fits` for this student |
+| `decision`, `reply`, `answered_at` | The office's answer: `right` or `wrong`. `null` until then |
+
+- Only a published notice with every change approved can be reported, and only its newest version.
+- A student has at most one open report for each notice.
+- A report or an answer never changes an outcome or a task.
+- `yours` never has the family income, only "Within the limit" or "Above the limit".
 
 ## What should happen in the demo
 

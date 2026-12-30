@@ -1,7 +1,7 @@
-"""Srushti's calls: answer a question, approve changes, see tasks, mark as done.
+"""Srushti's calls: answer a question, approve changes, see tasks, mark as done, report a mistake.
 
 The list of calls is in DATA_FORMAT.md. main.py loads `router`.
-The decisions are in questions.py, rules.py and tasks.py. This file only loads and saves.
+The decisions are in questions.py, rules.py, tasks.py and reports.py. This file only loads and saves.
 Every change is made inside `with store.lock:`, so two clicks can't undo each other.
 """
 
@@ -11,6 +11,7 @@ from pydantic import BaseModel
 import activity
 import questions
 import repair
+import reports
 import store
 import tasks
 import upload
@@ -24,6 +25,17 @@ class Answer(BaseModel):
 
 class Approval(BaseModel):
     change_ids: list[str]
+
+
+class Report(BaseModel):
+    revision_id: str
+    kind: str  # details, notice or other
+    text: str
+
+
+class ReportAnswer(BaseModel):
+    decision: str  # right or wrong
+    reply: str = ""
 
 
 @router.post("/revisions/{revision_id}/questions/{question_id}")
@@ -94,6 +106,43 @@ def finish_task(task_id: str):
         store.save(revision)
         _work_out_later(revision)  # A newer version must not ask for this work again.
         return task
+
+
+@router.get("/students/{student_id}/reports")
+def student_reports(student_id: str):
+    """The results this student can report, and what they reported before."""
+    _find(store.load_students(), student_id, "student")
+    return {"results": reports.results(student_id), "reports": reports.of_student(student_id)}
+
+
+@router.post("/students/{student_id}/reports")
+def report_mistake(student_id: str, body: Report):
+    _find(store.load_students(), student_id, "student")
+    return _change_reports(body.revision_id, lambda revision: reports.add(revision, student_id, body.kind, body.text))
+
+
+@router.get("/reports")
+def waiting_reports():
+    """What the office must still answer, about every notice."""
+    return reports.waiting()
+
+
+@router.post("/revisions/{revision_id}/reports/{student_id}")
+def answer_report(revision_id: str, student_id: str, body: ReportAnswer):
+    return _change_reports(revision_id, lambda revision: reports.answer(revision, student_id, body.decision, body.reply))
+
+
+def _change_reports(revision_id: str, change) -> dict:
+    with store.lock:
+        revision = _load(revision_id)
+        try:
+            report = change(revision)
+        except reports.BadReport as error:
+            raise HTTPException(400, str(error))
+        except questions.NotAllowed as error:
+            raise HTTPException(409, str(error))
+        store.save(revision)
+        return report
 
 
 def _load(revision_id: str) -> dict:

@@ -46,6 +46,7 @@ export type Task = {
   page: number | null
   quote: string
   reminded_at?: string // When the office last sent a reminder.
+  event?: { name: string; starts: string } // Only for an exam time, to put it in a calendar.
 }
 
 export type Student = { id: string; name: string }
@@ -364,4 +365,51 @@ export async function uploadNotices(old: File | string, newFile: File, draft: bo
   const revision = await call<Revision>('/api/revisions', { method: 'POST', body: form })
   localStorage.setItem(OPEN_KEY, revision.id)
   return revision
+}
+
+// Report a mistake. The backend works out the result again, and adds the proof for the office.
+export type ReportKind = 'details' | 'notice' | 'other'
+
+export type Report = {
+  revision_id: string
+  notice: string
+  student_id: string
+  student: string
+  kind: ReportKind
+  text: string
+  at: string
+  reason: string
+  same: boolean // Is the result still the same after checking again?
+  checks: {
+    field: string
+    value: Side['value']
+    confirmed: boolean // The office's answer, because the notice was unclear.
+    quote: string
+    page: number | null
+    yours: string | null // The student's own detail. Null if this is the same for everyone.
+    fits: boolean | null
+  }[]
+  decision: 'right' | 'wrong' | null // Null until the office answers.
+  reply: string
+  answered_at: string | null
+}
+
+export type MyReports = { results: { id: string; title: string; reason: string }[]; reports: Report[] }
+
+export function getMyReports(studentId: string): Promise<MyReports> {
+  return call(`/api/students/${encodeURIComponent(studentId)}/reports`)
+}
+
+export function reportMistake(studentId: string, id: string, kind: ReportKind, text: string): Promise<Report> {
+  return send(`/api/students/${encodeURIComponent(studentId)}/reports`, { revision_id: id, kind, text })
+}
+
+// What the office must still answer, about every notice.
+export function getWaitingReports(): Promise<Report[]> {
+  return call('/api/reports')
+}
+
+export function answerReport(report: Report, decision: 'right' | 'wrong', reply: string): Promise<Report> {
+  const path = `/api/revisions/${encodeURIComponent(report.revision_id)}/reports/${encodeURIComponent(report.student_id)}`
+  return send(path, { decision, reply })
 }
