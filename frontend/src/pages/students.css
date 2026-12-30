@@ -23,3 +23,18 @@
 .students-table tbody tr {
   border-top: 1px solid var(--line);
 }
+
+/* Only screen readers read the name, so five "New password" buttons do not all sound the same. */
+.students-table .hidden {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+.students-table button {
+  min-height: 36px;
+  padding: 6px 12px;
+  font-size: 14px;
+}

@@ -1,6 +1,5 @@
-"""Login with made-up accounts: one for the office, and one for each student in samples/students.json.
-
-There are no passwords, because everyone who tries the demo may use every account. The login decides
+"""Login. The demo accounts (the office, and each student in samples/students.json) open with one click,
+because everyone who tries the demo may use them. A student the office uploaded needs a password. The login decides
 what each account can see and do. `check` runs before every call, and refuses what is not in the lists below,
 so a new call is for the office only until someone adds it here.
 """
@@ -17,6 +16,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 import store
+import students
 
 OFFICE = "office"
 VALID_FOR = 24 * 60 * 60  # Seconds. After that, one click logs in again.
@@ -54,21 +54,34 @@ _random = secrets.token_bytes(32)
 
 class Login(BaseModel):
     account: str
+    password: str = ""  # Only the students that the office uploaded have one.
 
 
 @router.get("/accounts")
 def accounts() -> list[dict]:
-    """Everyone who can log in. The marks of the students stay in the backend."""
-    students = [{"id": student["id"], "name": student["name"], "role": "student"} for student in store.demo_students()]
-    return [{"id": OFFICE, "name": "Placement office", "role": OFFICE}, *students]
+    """The demo accounts, which anyone may open. The marks of the students stay in the backend."""
+    demo = [{"id": student["id"], "name": student["name"], "role": "student"} for student in store.demo_students()]
+    return [{"id": OFFICE, "name": "Placement office", "role": OFFICE}, *demo]
 
 
 @router.post("/login")
 def login(body: Login) -> dict:
     account = next((account for account in accounts() if account["id"] == body.account), None)
+    if not account and body.password:
+        account = _uploaded_account(body)
     if not account:
         raise HTTPException(404, "We could not find that account.")
     return {"token": make_token(account["id"]), "account": account}
+
+
+def _uploaded_account(body: Login) -> dict:
+    try:
+        student = students.check_password(body.account, body.password)
+    except students.TooManyTries:
+        raise HTTPException(429, "Too many wrong tries. Please wait 15 minutes, or ask the office.") from None
+    if not student:
+        raise HTTPException(401, "The ID or the password is not right.")
+    return {"id": student["id"], "name": student["name"], "role": "student"}
 
 
 def check(request: Request) -> None:
@@ -77,6 +90,8 @@ def check(request: Request) -> None:
     if call in EVERYONE:
         return
     who = read_token(request.headers.get("Authorization", "").removeprefix("Bearer "))
+    if who and who != OFFICE and who not in {student["id"] for student in store.load_students()}:
+        who = None  # The office removed this student.
     if not who:
         raise HTTPException(401, "Please log in first.")
     if call in OWN or call in OWN_OR_OFFICE:

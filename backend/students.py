@@ -6,9 +6,13 @@ so there is nothing new to set up. Use made-up students only, because anyone can
 
 import copy
 import csv
+import hashlib
+import hmac
 import io
 import json
 import re
+import secrets
+import time
 from datetime import datetime, timezone
 
 import store
@@ -17,12 +21,20 @@ from reader import BRANCHES
 MOST_STUDENTS = 200
 MOST_BYTES = 200_000
 NEEDED = ["id", "name", "branch", "cgpa", "applied", "family_income"]
+ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789"  # No 0 and o, or 1, l and i.
+TRIES, WAIT = 5, 15 * 60  # After this many wrong passwords, wait this many seconds.
+
+_wrong: dict[str, list[float]] = {}  # The times of the wrong tries, for each id.
 
 _remote = None  # What Supabase holds, so that we do not ask it on every page.
 
 
 class BadList(Exception):
     """The office can fix this in the file."""
+
+
+class TooManyTries(Exception):
+    """Someone may be guessing a password."""
 
 
 # Saving
@@ -164,7 +176,10 @@ def _items(text: str) -> list[str]:
 
 
 def add(records: list[dict]) -> dict:
-    """Add these students. A student with the same id as an uploaded one is replaced."""
+    """Add these students. A student with the same id as an uploaded one is replaced, and keeps the password.
+
+    "logins" has the passwords of the new students. Only this answer has them, because we save a fingerprint.
+    """
     with store.lock:
         saved = _saved()
         current = {student["id"]: student for student in saved["students"]}
@@ -172,8 +187,59 @@ def add(records: list[dict]) -> dict:
         if len(current) + len(new) > MOST_STUDENTS:
             raise BadList(f"The list can have at most {MOST_STUDENTS} students.")
         current.update({record["id"]: record for record in records})
-        _save({**saved, "students": list(current.values())})
-    return {"added": len(new), "updated": len(records) - len(new)}
+        logins = saved.get("logins", {})
+        passwords = []
+        for record in new:
+            password, logins[record["id"]] = _new_login()
+            passwords.append({"id": record["id"], "name": record["name"], "password": password})
+        _save({"students": list(current.values()), "logins": logins})
+    return {"added": len(new), "updated": len(records) - len(new), "logins": passwords}
+
+
+# Passwords
+
+
+def new_password(student_id: str) -> dict:
+    """For a student who lost theirs. Raises KeyError if they are not in the uploaded list."""
+    with store.lock:
+        saved = _saved()
+        name = next((student["name"] for student in saved["students"] if student["id"] == student_id), None)
+        if name is None:
+            raise KeyError(student_id)
+        password, saved.setdefault("logins", {})[student_id] = _new_login()
+        _save(saved)
+    _wrong.pop(student_id, None)
+    return {"id": student_id, "name": name, "password": password}
+
+
+def check_password(student_id: str, password: str) -> dict | None:
+    """The uploaded student with this id and password, or None."""
+    student_id, password = student_id.strip().lower(), password.strip().lower()  # Phones like a capital first letter.
+    now = time.monotonic()
+    recent = [moment for moment in _wrong.get(student_id, []) if now - moment < WAIT]
+    if len(recent) >= TRIES:
+        raise TooManyTries
+    saved = _saved()
+    student = next((student for student in saved["students"] if student["id"] == student_id), None)
+    login = saved.get("logins", {}).get(student_id)
+    if student and login and hmac.compare_digest(_fingerprint(password, login["salt"]), login["hash"]):
+        _wrong.pop(student_id, None)
+        return student
+    if len(_wrong) > 1000:  # Someone is trying many ids. Do not let the list grow for ever.
+        _wrong.clear()
+    _wrong[student_id] = [*recent, now]
+    return None
+
+
+def _new_login() -> tuple[str, dict]:
+    password = "".join(secrets.choice(ALPHABET) for _ in range(10))
+    salt = secrets.token_hex(16)
+    return password, {"salt": salt, "hash": _fingerprint(password, salt)}
+
+
+def _fingerprint(password: str, salt: str) -> str:
+    """We can check a password with this, but nobody can read the password from it."""
+    return hashlib.scrypt(password.encode(), salt=bytes.fromhex(salt), n=2**12, r=8, p=1).hex()
 
 
 def listing() -> list[dict]:
@@ -198,7 +264,7 @@ def remove_all() -> int:
             for revision in store.load_all():
                 if _forget(revision, ids):
                     store.save(revision)
-        _save({"students": []})
+        _save({"students": [], "logins": {}})
     return len(ids)
 
 
