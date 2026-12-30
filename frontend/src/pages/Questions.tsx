@@ -79,12 +79,16 @@ export function AnswerBox({ question, change, busy, editing, onEdit, onAnswer }:
     onAnswer(String(new FormData(event.currentTarget).get('answer')))
   }
 
+  const isList = change.field === 'documents' || change.field === 'branches'
   // The browser gives us a clock, a calendar or a number box for free.
   const inputs = {
     time: { type: 'time' },
     datetime: { type: 'datetime-local' },
-    number: { type: 'number', min: 0, max: 10, step: 0.01 },
-    text: { type: 'text', placeholder: 'Use commas between items' },
+    number:
+      change.field === 'max_income'
+        ? { type: 'number', min: 1000, step: 1, placeholder: 'For example 250000' }
+        : { type: 'number', min: 0, max: 10, step: 0.01 },
+    text: { type: 'text', placeholder: isList ? 'Use commas between items' : '' },
   }
   // A saved date looks like 2027-01-10T17:00:00+05:30. The calendar box wants only the first 16 letters.
   const saved = type === 'datetime' ? String(answer ?? '').slice(0, 16) : (answer ?? '')
