@@ -39,13 +39,17 @@ export default function DraftEffect({ revision, onPublished }: Props) {
   return (
     <section className="draft">
       <h3>Draft: students cannot see this yet</h3>
-      <p>
-        It would affect{' '}
-        <strong>
-          {affected} of {revision.outcomes.length} students
-        </strong>
-        .
-      </p>
+      {revision.outcomes.length === 0 ? (
+        <p>We cannot work out who this affects yet.</p>
+      ) : (
+        <p>
+          It would affect{' '}
+          <strong>
+            {affected} of {revision.outcomes.length} students
+          </strong>
+          .
+        </p>
+      )}
       <ul>
         {revision.outcomes.map((item) => (
           <li key={item.student_id}>

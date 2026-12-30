@@ -33,6 +33,7 @@ def test_wrong_shapes_are_vague(name, value):
 
 def test_missing_field_stays_missing():
     assert reader.check_field("deadline", None, PAGES) is None
+    assert reader.check_field("deadline", field(None, "", vague=True), PAGES) is None
 
 
 def test_reads_pdf_and_rejects_other_files():

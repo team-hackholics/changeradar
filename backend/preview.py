@@ -7,6 +7,18 @@ then publishes it. Publishing does not approve anything.
 import store
 
 
+class EarlierNotApproved(Exception):
+    """The version before this one still has changes that nobody approved."""
+
+
+def check_earlier(revision: dict) -> None:
+    """Every change in the earlier version must be approved before this one can reach students."""
+    if not (previous_id := revision["previous_revision_id"]):
+        return
+    if any(change["status"] != "approved" for change in store.load(previous_id)["changes"]):
+        raise EarlierNotApproved("Please approve every change in the earlier version first.")
+
+
 def is_draft(revision: dict) -> bool:
     return revision["status"] == "draft"
 
@@ -17,5 +29,6 @@ def publish(revision_id: str) -> dict:
         revision = store.load(revision_id)
         if not is_draft(revision):
             return revision
+        check_earlier(revision)
         revision["status"] = "published"
         return store.save(revision)

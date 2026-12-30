@@ -53,6 +53,7 @@ type Notice = { file_name: string; notice_date: string; scanned?: boolean }
 export type Revision = {
   id: string
   status: 'draft' | 'published'
+  notice_type?: 'placement' | 'scholarship' | 'exam' // Missing means placement.
   title: string
   old_notice: Notice
   new_notice: Notice

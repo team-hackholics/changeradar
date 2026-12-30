@@ -8,6 +8,7 @@ Saved answers are turned off, so every run uses real AI calls.
 
 import json
 import sys
+import time
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -16,6 +17,7 @@ load_dotenv(Path(__file__).resolve().parent / ".env")
 
 import pymupdf  # noqa: E402
 
+import ai  # noqa: E402
 import reader  # noqa: E402
 import store  # noqa: E402
 
@@ -28,6 +30,16 @@ def make_pdf(lines: list[str]) -> bytes:
     # A narrow box, so long lines wrap the way they do in real notices.
     page.insert_textbox(pymupdf.Rect(72, 72, 330, 700), "\n".join(lines), fontsize=12)
     return document.tobytes()
+
+
+def read(notice: reader.Notice) -> dict:
+    """Always a new AI call. If both AIs are at their limit for this minute, wait and try again."""
+    for _ in range(4):
+        try:
+            return reader.extract(notice, use_cache=False)
+        except ai.AIError:
+            time.sleep(20)
+    return reader.extract(notice, use_cache=False)
 
 
 def main() -> int:
@@ -45,7 +57,7 @@ def main() -> int:
     wrong = 0
     for run in range(1, RUNS + 1):
         for side, pages in notices:
-            got = reader.extract(pages, use_cache=False)
+            got = read(pages)
             bad = []
             for change in sample["changes"]:
                 found = got["fields"][change["field"]] or {}

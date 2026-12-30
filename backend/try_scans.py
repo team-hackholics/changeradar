@@ -10,7 +10,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 
-from try_reader import store  # also loads backend/.env
+from try_reader import read, store  # also loads backend/.env
 
 import pymupdf
 from PIL import Image, ImageFilter
@@ -55,7 +55,7 @@ def main() -> int:
         *quality, must_be_right = SCANS[name]
         original = (store.SAMPLES / f"notice_v{1 if side == 'old' else 2}.pdf").read_bytes()
         try:
-            got = reader.extract(reader.read_pdf(make_scan(original, *quality)), use_cache=False)
+            got = read(reader.read_pdf(make_scan(original, *quality)))
         except reader.UnreadableNotice as error:
             return not must_be_right, f"refused: {error}"
         wrong, unclear = [], []
