@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 
 import ai
 import compare
+import rules
 import main
 import store
 import upload
@@ -39,7 +40,6 @@ def fake_ai(monkeypatch):
         return {"notice_date": SAMPLE[f"{side}_notice"]["notice_date"], "title": "Campus placement drive", "fields": fields(side)}
 
     monkeypatch.setattr(ai, "ask_json", answer)
-    monkeypatch.setattr(upload, "OFFICE_STEPS", [])
     return calls
 
 
@@ -57,9 +57,9 @@ def test_finds_the_five_sample_changes():
 
 def test_nothing_changed_or_only_the_order_changed():
     assert compare.find_changes(fields("old"), fields("old")) == []
-    reordered = fields("new")
-    reordered["branches"] = {**reordered["branches"], "value": ["Electronics", "IT", "Computer"], "quote": "Reworded"}
-    assert compare.find_changes(fields("new"), reordered) == []
+    reordered = fields("old")
+    reordered["branches"] = {**reordered["branches"], "value": ["IT", "Computer"], "quote": "Reworded"}
+    assert compare.find_changes(fields("old"), reordered) == []
 
 
 def test_a_field_missing_from_the_new_notice_is_asked_about():
@@ -128,3 +128,37 @@ def test_ai_problem_is_a_503_and_saves_nothing(monkeypatch):
     answer = send(notice("old"), notice("new"))
     assert answer.status_code == 503 and "429" not in answer.text
     assert store.next_id() == "rev1"
+
+
+def test_upload_gives_the_four_students_the_sample_outcomes(fake_ai):
+    assert send(notice("old"), notice("new")).json()["outcomes"] == SAMPLE["outcomes"]
+
+
+def test_the_same_unclear_words_in_both_notices_are_still_asked_about():
+    (change,) = compare.find_changes({"min_cgpa": VAGUE}, {"min_cgpa": VAGUE})
+    assert change["status"] == "needs_answer"
+
+
+VAGUE = {"value": None, "page": 1, "quote": "Good marks needed", "vague": True}
+
+
+@pytest.mark.parametrize("left_out", ["deadline", "documents", "branches", "min_cgpa", "reporting_time"])
+def test_rules_work_when_a_field_is_unchanged_or_never_mentioned(left_out):
+    """Every field, unchanged or absent from both notices, must still give four outcomes."""
+    for value in (fields("old")[left_out], None):
+        old, new = {**fields("old"), left_out: value}, {**fields("new"), left_out: value}
+        revision = {
+            "changes": compare.find_changes(old, new),
+            "unchanged": compare.find_unchanged(old, new),
+            "questions": [],
+        }
+        assert left_out in revision["unchanged"]
+        assert len(rules.add_outcomes(revision, store.load_students())["outcomes"]) == 4
+
+
+def test_only_the_deadline_changed_and_no_documents_are_asked_for():
+    old = {"deadline": fields("old")["deadline"]}
+    new = {"deadline": fields("new")["deadline"]}
+    revision = {"changes": compare.find_changes(old, new), "unchanged": compare.find_unchanged(old, new), "questions": []}
+    assert revision["unchanged"]["documents"] == []
+    assert len(rules.add_outcomes(revision, store.load_students())["outcomes"]) == 4

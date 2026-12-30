@@ -71,6 +71,7 @@ def make_revision(old_name: str, old_data: bytes, new_name: str, new_data: bytes
         "old_notice": {"file_name": old_name, "notice_date": old["notice_date"]},
         "new_notice": {"file_name": new_name, "notice_date": new["notice_date"]},
         "changes": compare.find_changes(old["fields"], new["fields"]),
+        "unchanged": compare.find_unchanged(old["fields"], new["fields"]),
         "questions": [],
         "outcomes": [],
         "tasks": [],

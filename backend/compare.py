@@ -8,9 +8,9 @@ MISSING = {"value": None, "page": None, "quote": "", "vague": True}
 
 def _same(field: str, old: dict, new: dict) -> bool:
     if old["vague"] or new["vague"]:
-        # A vague line has no value to compare, so it only counts as the same
-        # if the words did not change.
-        return old["vague"] and new["vague"] and old["quote"] == new["quote"]
+        # There is no value to compare. Even if both notices use the same unclear words,
+        # nobody knows what they mean, so the office is asked.
+        return False
     if field in LISTS:
         return set(old["value"]) == set(new["value"])
     return old["value"] == new["value"]
@@ -18,6 +18,21 @@ def _same(field: str, old: dict, new: dict) -> bool:
 
 def _side(found: dict) -> dict:
     return {key: found[key] for key in ("value", "page", "quote")}
+
+
+def find_unchanged(old_fields: dict, new_fields: dict) -> dict:
+    """Return the value of every field that is the same in both notices.
+
+    rules.py needs these. For example, the minimum CGPA still matters when only the
+    deadline changed. A field that neither notice mentions sets no limit.
+    """
+    changed = {change["field"] for change in find_changes(old_fields, new_fields)}
+    values = {}
+    for field in FIELDS:
+        if field not in changed:
+            found = new_fields.get(field)
+            values[field] = found["value"] if found else ([] if field == "documents" else None)
+    return values
 
 
 def find_changes(old_fields: dict, new_fields: dict) -> list[dict]:
