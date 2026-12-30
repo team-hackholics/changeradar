@@ -17,7 +17,7 @@ import store
 
 def main() -> None:
     saved = {}
-    for path in sorted(store.SAMPLES.glob("notice_v*.pdf")):
+    for path in sorted(store.SAMPLES.glob("*_v*.pdf")):
         notice = reader.read_pdf(path.read_bytes())
         prompt = reader.make_prompt(notice)
         answer = ai.ask_json(prompt, use_cache=False, needs="fields")

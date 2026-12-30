@@ -69,7 +69,7 @@ def test_an_exam_never_goes_through_the_placement_rules(monkeypatch):
     revision = upload(monkeypatch, exam(), exam(hall=("Hall B", "Venue: Hall B"))).json()
     assert (revision["notice_type"], revision["title"]) == ("exam", "Exam notice")
     assert [c["id"] for c in revision["changes"]] == ["c_hall"]
-    assert revision["outcomes"] == []  # Empty is safe. Wrong is not.
+    assert {item["outcome"] for item in revision["outcomes"]} <= {"new_task", "not_affected", "office_must_decide"}
 
 
 def test_a_different_subject_is_always_asked_about(monkeypatch):

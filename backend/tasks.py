@@ -5,20 +5,29 @@ No AI is used here. A task stays hidden until the office approves every change i
 
 from questions import NotAllowed, show_value
 from rules import (
-    ELIGIBILITY,
+    NOTICE_TYPES,  # noqa: F401  (upload.py reads it: we can write tasks for the same types that rules.py knows)
     as_they_are_now,
     deadline_shift,
+    eligibility,
+    exam_state,
     find_change,
     is_unclear,
     join_words,
     new_value,
+    notice_type,
     old_value,
     passes,
     possible_results,
+    value_before,
     was_removed,
     was_unclear,
     who_decides,
 )
+
+WHAT = {"placement": "placement drive", "scholarship": "scholarship"}
+# In the order that a student reads them.
+EXAM_FACTS = {"subject": "subject", "exam_time": "exam time", "hall": "hall", "reporting_time": "reporting time"}
+LIMITS = {"min_cgpa": "minimum CGPA", "max_income": "family income limit"}
 
 
 def add_tasks(revision: dict, students: list[dict]) -> dict:
@@ -67,6 +76,8 @@ def _show_ready_tasks(revision: dict) -> None:
 
 
 def _tasks_for(revision: dict, student: dict, outcome: str) -> list[dict]:
+    if notice_type(revision) == "exam":
+        return _exam_tasks(revision, student)
     if outcome == "no_longer_eligible":
         tasks = [_not_eligible_task(revision, student)]
     elif outcome in ("new_task", "newly_eligible"):
@@ -101,7 +112,7 @@ def _deciding_changes(revision: dict, student: dict) -> set[str]:
     both before and after.
     """
     deciding = set()
-    for field in ELIGIBILITY:
+    for field in eligibility(revision):
         change = find_change(revision, field)
         if change is None:
             continue
@@ -113,6 +124,7 @@ def _deciding_changes(revision: dict, student: dict) -> set[str]:
 
 def _documents_task(revision: dict, student: dict, outcome: str) -> dict | None:
     """Upload what is missing, or apply. None if there is nothing to do, or not known yet."""
+    what = WHAT[notice_type(revision)]
     deadline = find_change(revision, "deadline")
     documents = find_change(revision, "documents")
     changes = [change for change in (documents, deadline) if change]
@@ -125,25 +137,28 @@ def _documents_task(revision: dict, student: dict, outcome: str) -> dict | None:
         # The first rule that kept this student out before, and does not any more. An applicant can
         # also miss a rule that the office excused them from, and that one never kept them out.
         if student["applied"]:
-            field = next(field for field in ELIGIBILITY if was_removed(revision, student, field))
+            field = next(field for field in eligibility(revision) if was_removed(revision, student, field))
         else:
-            field = next(field for field in ELIGIBILITY if not passes(student, field, old_value(revision, field)))
+            field = next(field for field in eligibility(revision) if not passes(student, field, old_value(revision, field)))
+        rule, value = LIMITS.get(field), new_value(revision, field)
         if field == "branches":
             sentences = [f"{student['branch']} students can now apply."]
+        elif value is None:
+            sentences = [f"There is no {rule} any more, so you can apply."]
         else:
-            sentences = [f"The minimum CGPA is now {show_value(field, new_value(revision, field))}, so you can apply."]
+            sentences = [f"The {rule} is now {show_value(field, value)}, so you can apply."]
         source = find_change(revision, field)
         if student["applied"]:  # Removed by an earlier version, and now back in.
             missing = [item for item in needed if item not in student["submitted"]]
-            back = f"The {'list of branches' if field == 'branches' else 'minimum CGPA'} has changed again, so your application counts."
-            time = new_value(revision, "reporting_time")
-            if time and not find_change(revision, "reporting_time"):
+            back = f"The {rule or 'list of branches'} has changed again, so your application counts."
+            time = revision["unchanged"].get("reporting_time")
+            if time:
                 back += f" Report at {show_value('reporting_time', time)}."  # They may have missed this while they were out.
             if not missing:
-                return _task(revision, student, source, [], "info", "You are eligible again", [back])
+                return _task(revision, student, source, [], "info", f"You are eligible {_for(revision)}again", [back])
             title = f"Upload your {join_words(missing)}"
             return _task(revision, student, source, changes, "action", title, [back] + _submit(missing), due)
-        title = "Apply for the placement drive"
+        title = f"Apply for the {what}"
         return _task(revision, student, source, changes, "action", title, sentences + _submit(needed), due)
 
     if not changes:
@@ -157,7 +172,7 @@ def _documents_task(revision: dict, student: dict, outcome: str) -> dict | None:
             return None
         if set(missing) <= set(added):
             count = "one more document" if len(missing) == 1 else f"{len(missing)} more documents"
-            sentences = [f"You have already applied, but the placement drive now needs {count}."]
+            sentences = [f"You have already applied, but the {what} now needs {count}."]
         else:
             sentences = [f"You have already applied, but we still need your {join_words(missing)}."]
         if shift:
@@ -170,8 +185,13 @@ def _documents_task(revision: dict, student: dict, outcome: str) -> dict | None:
         if added:
             sentences.append(f"The {join_words(added)} {'is' if len(added) == 1 else 'are'} now needed.")
         sentences += _submit(needed)
-        title = "Apply for the placement drive"
+        title = f"Apply for the {what}"
     return _task(revision, student, changes[0], changes, "action", title, sentences, due)
+
+
+def _for(revision: dict) -> str:
+    """A student can have more than one notice open, so say which one this is about. Placement is the usual one."""
+    return "" if notice_type(revision) == "placement" else f"for the {WHAT[notice_type(revision)]} "
 
 
 def _submit(documents: list[str]) -> list[str]:
@@ -192,19 +212,84 @@ def _reporting_task(revision: dict, student: dict) -> dict | None:
     return _task(revision, student, change, [change], "info", f"Report at {time}", [sentence])
 
 
+def _exam_tasks(revision: dict, student: dict) -> list[dict]:
+    """Nothing to do, only things to know. Each fact is its own task, so it keeps its own source line."""
+    state = exam_state(revision, student)
+    if state in ("never", "unknown"):
+        return []
+    subject = new_value(revision, "subject")
+    if state == "has":
+        return [task for field in EXAM_FACTS if (task := _exam_fact(revision, student, field, subject))]
+
+    # The first rule that this student meets in only one of the two notices.
+    field = next(
+        field
+        for field in eligibility(revision)
+        if passes(student, field, value_before(revision, field)) != passes(student, field, new_value(revision, field))
+    )
+    change = find_change(revision, field)
+    if state == "left":
+        old_subject = value_before(revision, "subject")
+        title = f"You no longer have the {old_subject} exam" if old_subject else "You no longer have this exam"
+        if field == "subject":
+            why = f"The exam is now about {subject}, and you do not take it."
+        else:
+            why = f"{student['branch']} is not included in the revised notice."
+        return [_task(revision, student, change, [change], "info", title, [why])]
+
+    title = f"You now have the {subject} exam" if subject else "You now have this exam"
+    why = f"The exam is now about {subject}." if field == "subject" else f"{student['branch']} students now have this exam."
+    # The old notice was not for this student, so tell them every fact, not only the changed ones.
+    facts = [_exam_fact(revision, student, name, subject, is_new=True) for name in EXAM_FACTS if name != "subject"]
+    return [_task(revision, student, change, [change], "info", title, [why])] + [task for task in facts if task]
+
+
+def _exam_fact(revision: dict, student: dict, field: str, subject: str | None, is_new: bool = False) -> dict | None:
+    """One fact, for example "Your exam is now in Hall B". None if it did not change or is not clear yet."""
+    change, value = find_change(revision, field), new_value(revision, field)
+    if value is None or (change is None and not is_new):
+        return None
+    before = change["old"]["value"] if change else None
+    if field == "subject" and before and before.lower() == value.lower():
+        return None  # The office said that the subject is still the same.
+
+    name = EXAM_FACTS[field]
+    now = "now " if before and before != value and not is_new else ""
+    shown = show_value(field, value)
+    title = {
+        "subject": f"Your exam is now about {shown}",
+        "exam_time": f"Your exam is {now}on {shown}",
+        "hall": f"Your exam is {now}in {shown}",
+        "reporting_time": f"Report at {shown}",
+    }[field]
+    sentences = [f"This is about your {subject} exam."] if subject and field != "subject" else []
+    if change and was_unclear(change) and field != "subject":
+        sentences.append(f"The notice did not give a clear {name}, so {who_decides(revision)} confirmed this one.")
+    elif now:
+        sentences.append(f"The {name} was {show_value(field, before)} before.")
+    elif not is_new:
+        sentences.append(f"The revised notice gives this {name}.")
+    # A fact that did not change has no change to point to, so take its line from the new notice.
+    source = change or {"id": f"c_{field}", "new": revision["fields"][field]}
+    return _task(revision, student, source, [change] if change else [], "info", title, sentences)
+
+
 def _not_eligible_task(revision: dict, student: dict) -> dict | None:
     # If an earlier version removed this student, that version already gave them this task.
-    if any(was_removed(revision, student, field) for field in ELIGIBILITY):
+    if any(was_removed(revision, student, field) for field in eligibility(revision)):
         return None
-    stopped_by = [field for field in ELIGIBILITY if possible_results(revision, student, field) == {False}]
+    stopped_by = [field for field in eligibility(revision) if possible_results(revision, student, field) == {False}]
     sentences = []
     for field in stopped_by:
         if field == "branches":
             sentences.append(f"{student['branch']} is not included in the revised notice.")
+        elif field == "max_income":
+            limit = show_value(field, new_value(revision, field))
+            sentences.append(f"The family income limit is now {limit}, and yours is above it.")
         else:
             minimum = show_value(field, new_value(revision, field))
             sentences.append(f"The minimum CGPA is now {minimum}, and yours is {show_value(field, student['cgpa'])}.")
     if student["applied"]:
         sentences.append(f"{who_decides(revision).capitalize()} confirmed that this also applies to students who have already applied.")
     changes = [find_change(revision, field) for field in stopped_by]
-    return _task(revision, student, changes[0], changes, "info", "You are no longer eligible", sentences)
+    return _task(revision, student, changes[0], changes, "info", f"You are no longer eligible {_for(revision)}".strip(), sentences)
