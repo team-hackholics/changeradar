@@ -1,6 +1,6 @@
 """Writes the questions for the office, and checks and saves the answers.
 
-No AI is used here. We ask in two cases:
+The questions are written by fixed rules. wording.py may then ask the AI for plainer words. We ask in two cases:
 1. A line in the new notice is vague, so we need the real value.
 2. A new rule could remove a student who has already applied, so the office must decide.
 """
@@ -9,6 +9,7 @@ import re
 from datetime import datetime, timedelta, timezone
 
 import store
+import wording
 from reader import BRANCHES
 from rules import (
     NOTICE_TYPES,  # noqa: F401  (upload.py reads it: we can ask about the same types that rules.py knows)
@@ -55,12 +56,14 @@ def add_questions(revision: dict, students: list[dict]) -> dict:
     This runs again after every answer, so answers we already have are kept.
     """
     students = remember_earlier(revision, students)
-    answers = {question["id"]: question["answer"] for question in revision.get("questions", [])}
+    before = {question["id"]: question for question in revision.get("questions", [])}
+    answers = {question_id: question["answer"] for question_id, question in before.items()}
     revision["questions"] = []
     for change in revision["changes"]:
         questions = _questions_for(revision, change, students)
         for question in questions:
             question["answer"] = answers.get(question["id"])
+            _keep_wording(question, before.get(question["id"]))
         revision["questions"] += questions
         # An approved change stays approved. Only a new question opens it again: someone may
         # apply after the approval, and then the office must say if the new rule removes them.
@@ -68,7 +71,14 @@ def add_questions(revision: dict, students: list[dict]) -> dict:
         if change["status"] != "approved" or is_new:
             waiting = any(question["answer"] is None for question in questions)
             change["status"] = "needs_answer" if waiting else "clear"
+    wording.later(revision)
     return revision
+
+
+def _keep_wording(question: dict, before: dict | None) -> None:
+    """The AI's words stay, as long as the fixed question under them is still the same."""
+    if before and before.get("fixed_text") == question["text"]:
+        question["fixed_text"], question["text"] = question["text"], before["text"]
 
 
 def _questions_for(revision: dict, change: dict, students: list[dict]) -> list[dict]:

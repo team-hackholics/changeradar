@@ -18,6 +18,11 @@
   width: 100%;
 }
 
+.question .worded {
+  color: #5b6780;
+  font-size: 13px;
+}
+
 .question .ask {
   color: var(--navy);
   font-weight: 600;
