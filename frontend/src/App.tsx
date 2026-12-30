@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Navigate, NavLink, Route, Routes } from 'react-router'
+import { Navigate, NavLink, Route, Routes, useNavigate } from 'react-router'
 import { type Account, currentAccount, LOGGED_OUT, logOut } from './api'
 import Ask from './pages/Ask'
 import Changes from './pages/Changes'
@@ -52,6 +52,7 @@ function Icon({ path }: { path: string }) {
 
 export default function App() {
   const [account, setAccount] = useState(currentAccount)
+  const navigate = useNavigate()
 
   useEffect(() => {
     const forget = () => setAccount(null)
@@ -59,13 +60,33 @@ export default function App() {
     return () => window.removeEventListener(LOGGED_OUT, forget)
   }, [])
 
+  // All tabs of a browser share one login. When another tab changes it, this tab follows,
+  // so it never shows the office's pages with a student's login.
+  useEffect(() => {
+    const follow = () => {
+      const now = currentAccount()
+      if (now?.id === account?.id) return // Another tab saved something else, such as the open notice.
+      setAccount(now)
+      navigate('/')
+    }
+    window.addEventListener('storage', follow)
+    return () => window.removeEventListener('storage', follow)
+  }, [account, navigate])
+
+  // The next account may be a different one, so it starts on its own first page.
+  function leave() {
+    logOut()
+    navigate('/')
+  }
+
   const pages = account?.role === 'student' ? studentPages(account) : officePages
 
-  // Without a login, every address shows the Login page. The address stays, so it opens after the login.
+  // Without a login, every address shows the Login page. The address stays, so a shared link opens after the login.
   if (!account) return <Login onLogin={setAccount} />
 
   return (
-    <div className="layout">
+    // The key starts every page again for another account, so nobody sees what the last one had open.
+    <div className="layout" key={account.id}>
       <header className="sidebar">
         <p className="brand">
           <img src="/favicon.svg" alt="" />
@@ -85,7 +106,7 @@ export default function App() {
             {account.name[0]}
           </span>
           <span>{account.name}</span>
-          <button type="button" onClick={logOut}>
+          <button type="button" onClick={leave}>
             Log out
           </button>
         </div>
