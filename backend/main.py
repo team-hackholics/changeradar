@@ -3,6 +3,8 @@
 import logging
 import os
 import shutil
+import threading
+from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
 
@@ -12,9 +14,13 @@ load_dotenv(Path(__file__).resolve().parent / ".env")
 
 from fastapi import Depends, FastAPI, Form, HTTPException, UploadFile  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
+from pydantic import BaseModel  # noqa: E402
 
 import ai  # noqa: E402
+import ask  # noqa: E402
 import auth  # noqa: E402
+import home as home_pages  # noqa: E402
+import noticeboard  # noqa: E402
 import office_routes  # noqa: E402
 import preview  # noqa: E402
 import progress  # noqa: E402
@@ -22,9 +28,19 @@ import reminders  # noqa: E402
 import sample  # noqa: E402
 import store  # noqa: E402
 import upload  # noqa: E402
+import watch  # noqa: E402
+
+
+@asynccontextmanager
+async def _start(_: FastAPI):
+    """The agent looks at the notice page and the deadlines in the background for as long as the app runs."""
+    threading.Thread(target=watch.run_forever, daemon=True).start()
+    threading.Thread(target=reminders.run_forever, daemon=True).start()
+    yield
+
 
 # auth.check runs before every call, also before the ones in office_routes.py.
-app = FastAPI(title="ChangeRadar", dependencies=[Depends(auth.check)])
+app = FastAPI(title="ChangeRadar", lifespan=_start, dependencies=[Depends(auth.check)])
 
 # Websites that may call this backend. On Render, set FRONTEND_URLS to the Vercel link.
 # Use commas between links if there is more than one.
@@ -34,6 +50,7 @@ app.add_middleware(CORSMiddleware, allow_origins=allowed, allow_methods=["*"], a
 
 app.include_router(auth.router)
 app.include_router(office_routes.router)
+app.include_router(noticeboard.router)
 
 MAX_FILE = 10 * 1024 * 1024
 log = logging.getLogger("changeradar")
@@ -84,6 +101,52 @@ def run_reminders(revision_id: str):
 def students():
     """Names for the pages. The marks and submitted documents stay in the backend."""
     return [{"id": student["id"], "name": student["name"]} for student in store.load_students()]
+
+
+@app.get("/api/home")
+def office_home():
+    """What the agent did with each notice, and what it needs from the office."""
+    return home_pages.office()
+
+
+@app.post("/api/watch/check")
+def check_notice_page():
+    """Look at the notice page now, instead of at the next minute."""
+    watch.check()
+    return watch.status()
+
+
+@app.post("/api/watch/demo")
+def put_out_revised_notice():
+    """Only for our made-up notice page: add a revised notice, so everyone can see the agent find it."""
+    if not watch.status()["demo"]:
+        raise HTTPException(409, "The agent is watching a real notice page now.")
+    noticeboard.put_out_revised()
+    return watch.status()
+
+
+@app.get("/api/students/{student_id}/home")
+def student_home(student_id: str):
+    """One student's own details, tasks and approved changes."""
+    try:
+        return home_pages.student(student_id)
+    except KeyError:
+        raise HTTPException(404, "We could not find that student.")
+
+
+class Question(BaseModel):
+    question: str
+
+
+@app.post("/api/students/{student_id}/ask")
+def ask_question(student_id: str, body: Question):
+    """Look up the answer to a student's question in their own approved notices."""
+    try:
+        return ask.answer(student_id, body.question)
+    except KeyError:
+        raise HTTPException(404, "We could not find that student.")
+    except ask.BadQuestion as error:
+        raise HTTPException(400, str(error))
 
 
 @app.get("/api/students/{student_id}/notices")

@@ -52,7 +52,7 @@ def published():
 
 def calls():
     """Every call the backend has, with made-up ids in the address."""
-    ids = {"revision_id": "rev1", "question_id": "q_min_cgpa", "student_id": "asha", "task_id": "rev1:asha:c_documents"}
+    ids = {"revision_id": "rev1", "question_id": "q_min_cgpa", "student_id": "asha", "task_id": "rev1:asha:c_documents", "name": "exam_v1.pdf"}
     for path, methods in main.app.openapi()["paths"].items():
         for method in methods:
             yield method.upper(), path, path.format(**ids)

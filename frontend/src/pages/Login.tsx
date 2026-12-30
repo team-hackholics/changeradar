@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { type Account, getAccounts, logIn } from '../api'
+import './home.css'
 import './login.css'
 
 export default function Login({ onLogin }: { onLogin: (account: Account) => void }) {

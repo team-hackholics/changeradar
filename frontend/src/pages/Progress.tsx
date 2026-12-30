@@ -159,7 +159,9 @@ export default function Progress() {
                   </span>
                   {task.due && task.status !== 'done' && <small>Deadline: {showValue('deadline', task.due)}</small>}
                   {task.reminded_at && task.status === 'todo' && (
-                    <small>Reminded: {showValue('deadline', task.reminded_at)}</small>
+                    <small>
+                      Reminded{task.reminded_by === 'agent' && ' by the agent'}: {showValue('deadline', task.reminded_at)}
+                    </small>
                   )}
                 </li>
               ))}
@@ -177,7 +179,7 @@ export default function Progress() {
       ))}
 
       {revision.log && (
-        <section className="activity">
+        <section className="change activity">
           <h2>Activity</h2>
           {demo && <p>These are the real times, not the demo date.</p>}
           <ol>

@@ -25,10 +25,10 @@ class AlreadyPublished(Exception):
 
 def file_key(*parts: bytes) -> str:
     """The same files, in the same order, always give the same key."""
-    return _join(*(_fingerprint(part) for part in parts))
+    return _join(*(fingerprint(part) for part in parts))
 
 
-def _fingerprint(data: bytes) -> str:
+def fingerprint(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
@@ -36,7 +36,7 @@ def _join(*fingerprints: str) -> str:
     return hashlib.sha256(b"".join(bytes.fromhex(item) for item in fingerprints)).hexdigest()
 
 
-def _read(name: str, data: bytes) -> dict:
+def read_notice(name: str, data: bytes) -> dict:
     try:
         found = reader.extract(reader.read_pdf(data))
     except reader.UnreadableNotice as error:
@@ -47,7 +47,7 @@ def _read(name: str, data: bytes) -> dict:
         raise BadNotice(f"The {name} notice: we found none of the details we look for, such as a deadline or a time.")
     if not found["notice_date"]:
         raise BadNotice(f"The {name} notice: we could not find its date. Every notice needs a date on it.")
-    return {**found, "file": _fingerprint(data)}
+    return {**found, "file": fingerprint(data)}
 
 
 def _describe(name: str, found: dict) -> dict:
@@ -91,6 +91,7 @@ def save_new(
     draft: bool,
     previous_id: str | None,
     owner: str | None = None,
+    found_on_page: bool = False,
 ) -> dict:
     """`old` has the type, fields, title, notice and file of the version we compare with."""
     notice_type = new["notice_type"]
@@ -117,6 +118,8 @@ def save_new(
         revision["files"] = _join(old["file"], new["file"])
     if owner:
         revision["owner"] = owner
+    if found_on_page:
+        revision["found_on_page"] = True  # The agent started this one, not the office.
     with store.lock:
         # Someone may have uploaded the same files while we were reading.
         if saved := store.find_by_file_key(key):
@@ -226,15 +229,23 @@ def _compare_files(key, old_name, old_data, new_name, new_data, draft, owner=Non
 def read_both(old_name: str, old_data: bytes, new_data: bytes) -> tuple[dict, dict]:
     # Read both notices at the same time, because each one waits for the AI.
     with ThreadPoolExecutor(max_workers=2) as pool:
-        old_job = pool.submit(_read, "old", old_data)
-        new_job = pool.submit(_read, "new", new_data)
+        old_job = pool.submit(read_notice, "old", old_data)
+        new_job = pool.submit(read_notice, "new", new_data)
         old, new = old_job.result(), new_job.result()
 
     old["notice"] = _describe(old_name, old)
     return old, new
 
 
-def make_next_revision(previous_id: str, new_name: str, new_data: bytes, draft: bool = False) -> dict:
+def save_pair(old_name: str, old: dict, new_name: str, new: dict) -> dict:
+    """Two notices that the agent found and read. Always a draft."""
+    key = _join(old["file"], new["file"])
+    return save_new(key, {**old, "notice": _describe(old_name, old)}, new, new_name, True, None, found_on_page=True)
+
+
+def make_next_revision(
+    previous_id: str, new_name: str, new_data: bytes, draft: bool = False, found_on_page: bool = False
+) -> dict:
     """Compare a newer version with a notice we already have. Raises KeyError if we do not have it."""
     previous = store.load(previous_id)
     if previous.get("owner"):
@@ -257,7 +268,7 @@ def make_next_revision(previous_id: str, new_name: str, new_data: bytes, draft: 
         "notice": previous["new_notice"],
         "file": previous.get("new_file"),
     }
-    return save_new(key, old, _read("new", new_data), new_name, draft, previous_id)
+    return save_new(key, old, read_notice("new", new_data), new_name, draft, previous_id, found_on_page=found_on_page)
 
 
 def known_fields(revision: dict) -> dict:

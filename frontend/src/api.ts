@@ -37,6 +37,7 @@ export type Outcome = {
 // What a student sees. The backend only sends tasks that this student may see.
 export type Task = {
   id: string
+  reminded_by?: 'office' | 'agent' // Who sent the last reminder. Missing in older ones, which came from the office.
   kind: 'action' | 'info' // Something to do, or something to know.
   status: 'todo' | 'done'
   title: string
@@ -80,17 +81,125 @@ export type StudentProgress = Student & {
     stuck: boolean
     time_left: string | null
     reminded_at: string | null
+    reminded_by: 'office' | 'agent' | null
   }[]
 }
 
+type Clock = { now: string; demo: boolean }
+
+// One of the agent's five steps. `you` means that it waits for the office.
+export type Step = { name: string; state: 'done' | 'now' | 'you' | 'later'; text: string }
+
+export type OfficeNotice = {
+  id: string
+  title: string
+  notice_type: 'placement' | 'scholarship' | 'exam'
+  file_name: string
+  status: 'draft' | 'published'
+  replaced: boolean // A newer version counts now.
+  changes: number
+  questions: number
+  stuck: number
+  needs: 'publish' | 'answer' | 'approve' | 'remind' | null
+  steps: Step[]
+}
+
+// The notice page that the agent looks at by itself.
+export type Watch = {
+  name: string
+  url: string
+  demo: boolean // Our made-up page, where the office can put out a revised notice.
+  every_minutes: number
+  checked_at: string | null
+  files: number
+  notes: string[] // What the agent could not do by itself.
+  found: { id: string; title: string; file_name: string; at: string }[]
+}
+
+// A line of the activity log that the office did not write itself.
+export type NewsItem = { id: string; title: string; at: string; who: string; what: string }
+
+export type OfficeHome = Clock & { notices: OfficeNotice[]; news: NewsItem[]; watch: Watch }
+
+export type StudentHome = Clock & {
+  student: {
+    name: string
+    branch: string
+    cgpa: number
+    applied: boolean
+    submitted: string[]
+    subjects: string[]
+    scholarship: { applied: boolean; submitted: string[] }
+  }
+  tasks: {
+    id: string
+    title: string
+    kind: Task['kind']
+    status: Task['status']
+    notice: string
+    quote: string
+    before: string // The line in the first notice. Empty if it did not mention this.
+    time_left: string | null
+    stuck: boolean
+    due: string | null
+  }[]
+  notices: {
+    id: string
+    title: string
+    notice_type: OfficeNotice['notice_type']
+    own: boolean
+    outcome: Outcome['outcome'] | null
+    reason: string
+    changes: { field: string; old: Side['value']; new: Side['value'] }[]
+  }[]
+}
+
+// What we found for a student's question. The AI only chose what to look up.
+export type AnswerBlock =
+  | {
+      kind: 'detail'
+      notice: string
+      field: string
+      changed: boolean
+      old: Side['value']
+      new: Side['value']
+      confirmed: boolean // The line was unclear, so a person confirmed this.
+      quote: string
+      page: number | null
+      time_left: string | null
+    }
+  | { kind: 'result'; notice: string; outcome: Outcome['outcome']; reason: string }
+  | {
+      kind: 'task'
+      id: string
+      title: string
+      notice: string
+      due: string | null
+      time_left: string | null
+      quote: string
+      can_finish: boolean
+    }
+  | { kind: 'nothing'; notice: string | null }
+
+export type Answer = {
+  chosen_by: 'ai' | 'words' | null
+  lookups: { tool: 'detail' | 'result' | 'changes' | 'tasks' | 'finish'; field: string | null; notice: string | null }[]
+  blocks: AnswerBlock[]
+}
+
 // `demo` is true when the backend uses a made-up date.
-export type Progress = { now: string; demo: boolean; students: StudentProgress[] }
+export type Progress = Clock & { students: StudentProgress[] }
 
 // The notice we are working on, so every page opens the same one. rev1 is the sample.
 const OPEN_KEY = 'changeradar.revision'
 
 export function currentRevisionId(): string {
   return localStorage.getItem(OPEN_KEY) ?? 'rev1'
+}
+
+// The other office pages then open this notice.
+export function openRevision(id: string): void {
+  localStorage.setItem(OPEN_KEY, id)
 }
 
 // Who is logged in on this browser. The token proves it to the backend, which checks it for every call.
@@ -152,6 +261,34 @@ export function getRevision(id: string): Promise<Revision> {
   return call(`/api/revisions/${encodeURIComponent(id)}`)
 }
 
+const NEWS_KEY = 'changeradar.news'
+
+/** The time of the newest line that the office has seen, or null before the first visit. */
+export const lastNews = () => localStorage.getItem(NEWS_KEY)
+
+export function rememberNews(news: NewsItem[]) {
+  if (news[0]) localStorage.setItem(NEWS_KEY, news[0].at)
+}
+
+export function getOfficeHome(): Promise<OfficeHome> {
+  return call('/api/home')
+}
+
+export function checkNoticePage(): Promise<Watch> {
+  return send('/api/watch/check', {})
+}
+
+export function putOutRevisedNotice(): Promise<Watch> {
+  return send('/api/watch/demo', {})
+}
+
+// The made-up page is part of our backend. A real one has its full address.
+export const noticePageLink = (watch: Watch) => (watch.demo ? API_URL + watch.url : watch.url)
+
+export function getStudentHome(studentId: string): Promise<StudentHome> {
+  return call(`/api/students/${encodeURIComponent(studentId)}/home`)
+}
+
 export function getProgress(id: string): Promise<Progress> {
   return call(`/api/revisions/${encodeURIComponent(id)}/progress`)
 }
@@ -185,6 +322,10 @@ export function approveChanges(id: string, changeIds: string[]): Promise<Revisio
 
 export function getTasks(studentId: string): Promise<Task[]> {
   return call(`/api/students/${encodeURIComponent(studentId)}/tasks`)
+}
+
+export function askQuestion(studentId: string, question: string): Promise<Answer> {
+  return send(`/api/students/${encodeURIComponent(studentId)}/ask`, { question })
 }
 
 export function finishTask(taskId: string): Promise<Task> {

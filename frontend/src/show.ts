@@ -1,5 +1,5 @@
 // Turns the values we save into words people read. More than one page can use this.
-import type { Change, Side } from './api'
+import type { Change, Outcome, Side } from './api'
 
 const names: Record<string, string> = {
   deadline: 'Deadline',
@@ -19,12 +19,24 @@ export const statusNames: Record<Change['status'], string> = {
   approved: 'Approved',
 }
 
+export const outcomeNames: Record<Outcome['outcome'], string> = {
+  new_task: 'Changed for you',
+  newly_eligible: 'You can now apply',
+  no_longer_eligible: 'You can no longer apply',
+  not_affected: 'Nothing changes for you',
+  office_must_decide: 'The office is checking',
+}
+
 export function showField(field: string): string {
   return names[field] ?? field
 }
 
 // Notices are in Indian time, even if the computer is set to another time zone.
 const india = { timeZone: 'Asia/Kolkata' } as const
+
+export function showClock(time: string): string {
+  return new Date(time).toLocaleTimeString('en-IN', { ...india, hour: 'numeric', minute: '2-digit' })
+}
 
 export function showValue(field: string, value: Side['value']): string {
   if (value === null) return 'Not clear'

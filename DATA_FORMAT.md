@@ -14,6 +14,7 @@ A full example is in `samples/revision.json`. The four demo students are in `sam
 | `status` | `draft` (the office is only checking the effect), `published`, or `archived` (an old copy of the sample) |
 | `previous_revision_id` | The revision this one follows, or `null` for the first |
 | `owner` | The id of the student who uploaded this notice for themselves. Missing for the office's notices |
+| `found_on_page` | `true` if the agent found the new notice on the notice page by itself. Missing for uploads |
 | `file_key` | A fingerprint of the two files. Uploading the same two files again returns the saved revision, so answers and approvals are not lost |
 | `new_file`, `files` | A fingerprint of the new file, and of the old and new file together. `files` is the same however they were uploaded, so a student's own copy can be matched with the office's. Missing in revisions made before this was added |
 | `old_notice`, `new_notice` | `file_name` and `notice_date`. Every notice must have a date on it. A scan also has `scanned: true`. If both AIs failed and a saved reading of our sample notice was used, it has `saved_reading: true` |
@@ -159,7 +160,7 @@ Check these from top to bottom and stop at the first match. "Could apply" and "c
 | `status` | `waiting_approval`, `todo`, `done` or `cancelled` |
 | `needs_changes` | The task stays hidden until **all** of these changes are `approved` |
 | `replaced_by` | The id of the new task, if a later version replaced this one. Otherwise `null` |
-| `reminded_at` | When the office last sent a reminder. Missing if it never did |
+| `reminded_at`, `reminded_by` | When the last reminder was sent, and by whom: `office` or `agent`. Missing if there was none. An older reminder has no `reminded_by`, and then it was the office |
 | `title`, `detail`, `due`, `page`, `quote` | Shown to the student. `due` can be `null` |
 | `event` | Only for an exam time: `{"name": "Mathematics exam", "starts": "2027-01-18T10:00:00+05:30"}`. "Add to calendar" uses this, or `due` |
 
@@ -238,6 +239,9 @@ Never change a `done` task.
 | Open a revision | `GET /api/revisions/{id}` | | Revision |
 | See who is stuck | `GET /api/revisions/{id}/progress` | | See "Progress" below |
 | Remind stuck students | `POST /api/revisions/{id}/reminders` | | `{"sent": [{"student": "Asha", "title": "..."}], "already": 0}` |
+| Office home page | `GET /api/home` | | See "Home pages" below |
+| A student's home page | `GET /api/students/{id}/home` | | See "Home pages" below |
+| A student asks a question | `POST /api/students/{id}/ask` | `{"question": "Can I still apply?"}` | See "Questions from students" below |
 | List the students | `GET /api/students` | | `[{"id": "asha", "name": "Asha"}]` |
 | Answer a question | `POST /api/revisions/{id}/questions/{question_id}` | `{"answer": "10:00"}` | Revision |
 | Approve changes | `POST /api/revisions/{id}/approve` | `{"change_ids": ["c_deadline"]}` | Revision |
@@ -280,6 +284,36 @@ Each student has an `id`, `name`, `state`, `open_question` and `tasks` (only the
 
 Tasks from earlier versions count too, until they are done or cancelled. Each task also has `reminded_at`.
 
+## Home pages
+
+Both only show what is already saved. `home.py` decides nothing and saves nothing.
+
+- **Office:** `{"now", "demo", "notices": [...]}`, newest first. `needs` is the one thing to do next: `publish`, `answer`, `approve`, `remind` or `null`. `steps` are the agent's five steps (Compare, Decide, Ask, Act, Follow up). Each has a `state`: `done`, `now` (it is busy with it), `you` (it waits for the office) or `later`. `news` has the newest 20 lines of the activity logs that the office did not write itself: `{"id", "title", "at", "who", "what"}`. The browser remembers the newest one it showed, and marks what came after it as new.
+- **Student:** `{"now", "demo", "student", "tasks", "notices"}`. A notice is only here once **every** change in it is approved, so a student never hears about a case that is still open. The family income is never sent.
+
+## Notice page
+
+`watch.py` looks at a notice page every minute, or every 15 minutes if `NOTICE_PAGE` is set to a real one. It reads the first 10 PDFs on it that are on the same website. Two notices are versions of one notice if the type, the title and, for an exam, the subject match. The newest is compared with the version we already have, or with the one before it on the page. The result is always a draft. If two versions have the same date, it does not guess.
+
+The office's home page gets this as `watch`: `{"name", "url", "demo", "every_minutes", "checked_at", "files", "notes", "found": [{"id", "title", "file_name", "at"}]}`. `notes` say what the agent could not do by itself.
+
+- `POST /api/watch/check`: look now.
+- `POST /api/watch/demo`: put a revised exam notice on our made-up page. What was made from it earlier is archived, so everyone can see it found again.
+- `GET /notice-page`: the made-up page itself. It needs no login.
+
+## Questions from students
+
+The AI gets the question and the titles of the approved notices, and chooses up to 4 lookups. Code checks them and does the looking up, so the AI never sees the student's details and never writes the answer.
+
+`{"chosen_by": "ai", "lookups": [{"tool", "field", "notice"}], "blocks": [...]}`. `chosen_by` is `words` when both AIs failed and we matched words in the question, and `null` when there is no notice yet. No `blocks` means that we cannot answer it.
+
+| Block `kind` | Shows |
+|---|---|
+| `detail` | One field, before and now, with its line. `confirmed` means that a person answered it, because the line was unclear |
+| `result` | This student's `outcome` and `reason` |
+| `task` | Something still to do. `can_finish` is `true` when the student said it is done, and the page then shows the button |
+| `nothing` | There is nothing left to do |
+
 ## Activity log
 
 `log` in a revision is a list of `{"at": "...", "who": "Office", "what": "Approved: deadline"}`, oldest first. It is missing in the sample.
@@ -293,7 +327,11 @@ Tasks from earlier versions count too, until they are done or cancelled. Each ta
 
 "Run reminders now" on the Progress page reminds every student who is stuck. The reminder is saved on the task and shown on the Student tasks page. Nothing is sent by email or phone.
 
-- A task gets at most one reminder in 24 hours. `already` counts the tasks that were skipped for this reason.
+- The office can remind each task once in 24 hours. `already` counts the tasks that were skipped for this reason.
+- If the office does nothing with the notice for 10 minutes, the agent reminds the stuck students itself. It does this once for each task, and only if nobody reminded them before.
+- The button still works after that, because a reminder from the agent does not count for the 24 hours.
+- The agent looks once a minute while the app is awake. The free server sleeps after 15 minutes without visitors, so then it happens after the next visit.
+- The agent leaves out notices that a student uploaded.
 - Tasks that are done, cancelled, still hidden or in a draft never get one.
 
 ## Report a mistake

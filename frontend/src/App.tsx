@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react'
-import { Navigate, NavLink, Route, Routes } from 'react-router'
+import { Navigate, NavLink, Route, Routes, useNavigate } from 'react-router'
 import { type Account, currentAccount, LOGGED_OUT, logOut } from './api'
+import Ask from './pages/Ask'
 import Changes from './pages/Changes'
 import Login from './pages/Login'
+import OfficeHome from './pages/OfficeHome'
 import Progress from './pages/Progress'
 import Questions from './pages/Questions'
+import StudentHome from './pages/StudentHome'
 import StudentTasks from './pages/StudentTasks'
 import StudentUpload from './pages/StudentUpload'
 import Upload from './pages/Upload'
@@ -12,6 +15,7 @@ import Upload from './pages/Upload'
 // One line for each page. The menu and the page links are both made from this list,
 // so a new page only has to be added here. The first page of each list is the home page.
 const officePages = [
+  { path: '/home', label: 'Home', element: <OfficeHome /> },
   { path: '/upload', label: 'Upload', element: <Upload /> },
   { path: '/changes', label: 'Changes', element: <Changes /> },
   { path: '/questions', label: 'Questions', element: <Questions /> },
@@ -20,16 +24,20 @@ const officePages = [
 ]
 
 const studentPages = (student: Account) => [
+  { path: '/home', label: 'Home', element: <StudentHome student={student} /> },
+  { path: '/ask', label: 'Ask', element: <Ask student={student} /> },
   { path: '/student-tasks', label: 'My tasks', element: <StudentTasks me={student} /> },
   { path: '/my-notices', label: 'My notices', element: <StudentUpload student={student} /> },
 ]
 
 // The picture next to each name in the menu, drawn on a square of 24 by 24.
 const icons: Record<string, string> = {
+  '/home': 'M4 11l8-7 8 7v9h-5v-6H9v6H4z',
   '/upload': 'M12 16V4m0 0L7 9m5-5 5 5M4 16v4h16v-4',
   '/changes': 'M4 8h14m0 0-4-4m4 4-4 4M20 16H6m0 0 4-4m-4 4 4 4',
   '/questions': 'M9 9a3 3 0 1 1 4 2.8c-.7.3-1 .8-1 1.7M12 17h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',
   '/student-tasks': 'M4 6l1.5 1.5L8 5M4 13l1.5 1.5L8 12M4 20l1.5 1.5L8 19M12 6h8M12 13h8M12 20h8',
+  '/ask': 'M4 5h16v11H10l-5 4v-4H4zM8 9h8M8 12h5',
   '/my-notices': 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
   '/progress': 'M5 20v-7M12 20V4M19 20v-10',
 }
@@ -44,6 +52,7 @@ function Icon({ path }: { path: string }) {
 
 export default function App() {
   const [account, setAccount] = useState(currentAccount)
+  const navigate = useNavigate()
 
   useEffect(() => {
     const forget = () => setAccount(null)
@@ -51,13 +60,33 @@ export default function App() {
     return () => window.removeEventListener(LOGGED_OUT, forget)
   }, [])
 
+  // All tabs of a browser share one login. When another tab changes it, this tab follows,
+  // so it never shows the office's pages with a student's login.
+  useEffect(() => {
+    const follow = () => {
+      const now = currentAccount()
+      if (now?.id === account?.id) return // Another tab saved something else, such as the open notice.
+      setAccount(now)
+      navigate('/')
+    }
+    window.addEventListener('storage', follow)
+    return () => window.removeEventListener('storage', follow)
+  }, [account, navigate])
+
+  // The next account may be a different one, so it starts on its own first page.
+  function leave() {
+    logOut()
+    navigate('/')
+  }
+
   const pages = account?.role === 'student' ? studentPages(account) : officePages
 
-  // Without a login, every address shows the Login page. The address stays, so it opens after the login.
+  // Without a login, every address shows the Login page. The address stays, so a shared link opens after the login.
   if (!account) return <Login onLogin={setAccount} />
 
   return (
-    <div className="layout">
+    // The key starts every page again for another account, so nobody sees what the last one had open.
+    <div className="layout" key={account.id}>
       <header className="sidebar">
         <p className="brand">
           <img src="/favicon.svg" alt="" />
@@ -77,7 +106,7 @@ export default function App() {
             {account.name[0]}
           </span>
           <span>{account.name}</span>
-          <button type="button" onClick={logOut}>
+          <button type="button" onClick={leave}>
             Log out
           </button>
         </div>

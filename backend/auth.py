@@ -21,9 +21,21 @@ import store
 OFFICE = "office"
 VALID_FOR = 24 * 60 * 60  # Seconds. After that, one click logs in again.
 
-EVERYONE = {("GET", "/"), ("GET", "/api/health"), ("GET", "/api/accounts"), ("POST", "/api/login")}
+EVERYONE = {
+    ("GET", "/"),
+    ("GET", "/api/health"),
+    ("GET", "/api/accounts"),
+    ("POST", "/api/login"),
+    ("GET", "/notice-page"),  # The made-up college page, with made-up notices.
+    ("GET", "/notice-page/{name}"),
+}
 # Only the student in the address.
-OWN = {("GET", "/api/students/{student_id}/notices"), ("POST", "/api/students/{student_id}/notices")}
+OWN = {
+    ("GET", "/api/students/{student_id}/home"),
+    ("POST", "/api/students/{student_id}/ask"),
+    ("GET", "/api/students/{student_id}/notices"),
+    ("POST", "/api/students/{student_id}/notices"),
+}
 # The student in the address, or the office, which may look but not finish a task for someone.
 OWN_OR_OFFICE = {("GET", "/api/students/{student_id}/tasks")}
 FINISH = ("POST", "/api/tasks/{task_id}/done")
