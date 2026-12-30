@@ -419,3 +419,20 @@ export function answerReport(report: Report, decision: 'right' | 'wrong', reply:
   const path = `/api/revisions/${encodeURIComponent(report.revision_id)}/reports/${encodeURIComponent(report.student_id)}`
   return send(path, { decision, reply })
 }
+
+// The student list, for the office.
+export type ListedStudent = { id: string; name: string; branch: string; email: string; phone: string }
+
+export function getStudentList(): Promise<{ demo: number; students: ListedStudent[] }> {
+  return call('/api/student-list')
+}
+
+export function uploadStudentList(file: File): Promise<{ added: number; updated: number }> {
+  const form = new FormData()
+  form.append('file', file)
+  return call('/api/student-list', { method: 'POST', body: form })
+}
+
+export function removeStudentList(): Promise<{ removed: number }> {
+  return call('/api/student-list', { method: 'DELETE' })
+}

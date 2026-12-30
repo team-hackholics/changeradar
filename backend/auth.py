@@ -59,7 +59,7 @@ class Login(BaseModel):
 @router.get("/accounts")
 def accounts() -> list[dict]:
     """Everyone who can log in. The marks of the students stay in the backend."""
-    students = [{"id": student["id"], "name": student["name"], "role": "student"} for student in store.load_students()]
+    students = [{"id": student["id"], "name": student["name"], "role": "student"} for student in store.demo_students()]
     return [{"id": OFFICE, "name": "Placement office", "role": OFFICE}, *students]
 
 

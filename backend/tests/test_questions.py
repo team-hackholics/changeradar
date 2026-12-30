@@ -5,7 +5,7 @@ import pytest
 import store
 from questions import BadAnswer, NotAllowed, add_questions, save_answer
 
-STUDENTS = store.load_students()
+STUDENTS = store.demo_students()
 
 
 @pytest.fixture

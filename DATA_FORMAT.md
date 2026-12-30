@@ -420,3 +420,14 @@ These are in `samples/extra_students.json`, with the expected outcome for each b
 ## Rule for changing this file
 
 Do not rename or remove anything without telling the other person first. Adding a new key is fine.
+
+## The student list
+
+The office can add students from a CSV file (`students.py`). The demo students stay in `samples/students.json`.
+
+- Columns: `id`, `name`, `branch`, `cgpa`, `applied`, `family_income`, and optionally `submitted`, `subjects`, `scholarship_applied`, `scholarship_submitted`, `email`, `phone`. A semicolon separates two items in one cell.
+- One bad line stops the whole file. A student with the same `id` as an uploaded one is replaced. At most 200.
+- A new student is included in the notices uploaded from then on.
+- "Remove uploaded students" also takes their outcomes, tasks and reports out of the notices.
+- Saved in one row, `students:list`, of the `revisions` table. `store.load_all()` leaves it out.
+- Calls, all office only: `GET`, `POST` (a `file`) and `DELETE /api/student-list`. The list shows emails and phone numbers partly hidden, because the demo is open to everyone.

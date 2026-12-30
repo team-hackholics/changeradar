@@ -1,0 +1,25 @@
+/* The student list. A wide table scrolls inside its own box on a phone. */
+.students-table {
+  max-width: 100%;
+  margin-top: 12px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 80%);
+}
+
+.students-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.students-table th,
+.students-table td {
+  padding: 10px 14px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.students-table tbody tr {
+  border-top: 1px solid var(--line);
+}

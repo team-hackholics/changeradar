@@ -16,6 +16,7 @@ BACKEND = Path(__file__).resolve().parent
 SAMPLES = BACKEND.parent / "samples"
 DATA = BACKEND / "data"
 TABLE = "revisions"
+STUDENTS_ROW = "students:list"  # The uploaded students. The colon means no web address can ask for it as a notice.
 
 # Hold this while you load a revision, change it and save it: `with store.lock:`.
 # Otherwise two clicks at the same moment can undo each other.
@@ -95,7 +96,7 @@ def load_all() -> list[dict]:
     """Every saved revision, drafts included."""
     table = _table()
     if table is not None:
-        return [row["data"] for row in table.select("data").execute().data]
+        return [row["data"] for row in table.select("data").neq("id", STUDENTS_ROW).execute().data]
     return _all_files()
 
 
@@ -111,5 +112,12 @@ def next_id() -> str:
 
 
 def load_students() -> list[dict]:
+    """The made-up students of the demo, and then the ones the office uploaded."""
+    import students  # Here, because students.py uses this file too.
+
+    return demo_students() + students.added()
+
+
+def demo_students() -> list[dict]:
     """The made-up students used in the demo."""
     return json.loads((SAMPLES / "students.json").read_text(encoding="utf-8"))
