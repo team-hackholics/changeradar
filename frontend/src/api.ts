@@ -113,7 +113,10 @@ export type Watch = {
   found: { id: string; title: string; file_name: string; at: string }[]
 }
 
-export type OfficeHome = Clock & { notices: OfficeNotice[]; watch: Watch }
+// A line of the activity log that the office did not write itself.
+export type NewsItem = { id: string; title: string; at: string; who: string; what: string }
+
+export type OfficeHome = Clock & { notices: OfficeNotice[]; news: NewsItem[]; watch: Watch }
 
 export type StudentHome = Clock & {
   student: {
@@ -253,6 +256,15 @@ async function call<T>(path: string, options?: RequestInit): Promise<T> {
 
 export function getRevision(id: string): Promise<Revision> {
   return call(`/api/revisions/${encodeURIComponent(id)}`)
+}
+
+const NEWS_KEY = 'changeradar.news'
+
+/** The time of the newest line that the office has seen, or null before the first visit. */
+export const lastNews = () => localStorage.getItem(NEWS_KEY)
+
+export function rememberNews(news: NewsItem[]) {
+  if (news[0]) localStorage.setItem(NEWS_KEY, news[0].at)
 }
 
 export function getOfficeHome(): Promise<OfficeHome> {

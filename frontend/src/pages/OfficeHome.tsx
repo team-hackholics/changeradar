@@ -3,13 +3,16 @@ import { Link, useNavigate } from 'react-router'
 import {
   currentRevisionId,
   getOfficeHome,
+  lastNews,
   type OfficeHome as Home,
   type OfficeNotice,
   openRevision,
+  rememberNews,
   startSample,
   type Step,
 } from '../api'
 import { showValue } from '../show'
+import News from './News'
 import NoticePage from './NoticePage'
 import './notices.css'
 import './progress.css'
@@ -53,6 +56,7 @@ export default function OfficeHome() {
   const [error, setError] = useState('')
   const navigate = useNavigate()
 
+  const [since] = useState(lastNews) // Stays the same during this visit.
   const found = useRef<string | undefined>(undefined)
 
   function show(id: string) {
@@ -65,6 +69,7 @@ export default function OfficeHome() {
     // Something new since the last look, so show it at once.
     if (found.current !== undefined && latest && latest !== found.current) show(latest)
     found.current = latest
+    rememberNews(now.news)
     setHome(now)
   }, [])
 
@@ -191,29 +196,32 @@ export default function OfficeHome() {
           <p className="promise">The AI only reads the notices. Fixed rules decide who is affected, and you approve every change.</p>
         </section>
 
-        <section className="change">
-          <h2>Your notices</h2>
-          <p>Choose one to see its steps.</p>
-          <ul className="picks">
-            {notices.map((item) => (
-              <li key={item.id}>
-                <button
-                  type="button"
-                  aria-pressed={item.id === notice.id}
-                  onClick={() => show(item.id)}
-                >
-                  <span className="kind">{typeNames[item.notice_type]}</span>
-                  <strong>{item.title}</strong>
-                  <small>
-                    {item.file_name},{' '}
-                    {item.replaced ? 'replaced by a newer version' : item.needs ? 'needs you' : 'up to date'}
-                  </small>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <Link to="/upload">Upload another notice</Link>
-        </section>
+        <div className="stack">
+          <section className="change">
+            <h2>Your notices</h2>
+            <p>Choose one to see its steps.</p>
+            <ul className="picks">
+              {notices.map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    aria-pressed={item.id === notice.id}
+                    onClick={() => show(item.id)}
+                  >
+                    <span className="kind">{typeNames[item.notice_type]}</span>
+                    <strong>{item.title}</strong>
+                    <small>
+                      {item.file_name},{' '}
+                      {item.replaced ? 'replaced by a newer version' : item.needs ? 'needs you' : 'up to date'}
+                    </small>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <Link to="/upload">Upload another notice</Link>
+          </section>
+          <News news={home.news} since={since} onShow={show} />
+        </div>
       </div>
     </div>
   )
