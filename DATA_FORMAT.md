@@ -283,7 +283,7 @@ Tasks from earlier versions count too, until they are done or cancelled. Each ta
 
 Both only show what is already saved. `home.py` decides nothing and saves nothing.
 
-- **Office:** `{"now", "demo", "notices": [...]}`, newest first. `needs` is the one thing to do next: `publish`, `answer`, `approve`, `remind` or `null`. `steps` are the agent's five steps (Compare, Decide, Ask, Act, Follow up). Each has a `state`: `done`, `now` (it is busy with it), `you` (it waits for the office) or `later`.
+- **Office:** `{"now", "demo", "notices": [...]}`, newest first. `needs` is the one thing to do next: `publish`, `answer`, `approve`, `remind` or `null`. `steps` are the agent's five steps (Compare, Decide, Ask, Act, Follow up). Each has a `state`: `done`, `now` (it is busy with it), `you` (it waits for the office) or `later`. `news` has the newest 20 lines of the activity logs that the office did not write itself: `{"id", "title", "at", "who", "what"}`. The browser remembers the newest one it showed, and marks what came after it as new.
 - **Student:** `{"now", "demo", "student", "tasks", "notices"}`. A notice is only here once **every** change in it is approved, so a student never hears about a case that is still open. The family income is never sent.
 
 ## Notice page

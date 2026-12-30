@@ -57,6 +57,7 @@ flowchart LR
 - Compare a third version too, and replace only the tasks it changed
 - Turn scholarship and exam notices into tasks too
 - Show the agent's five steps on the home page, with the one thing it needs from the office next
+- Tell the office what the agent and the students did since the last visit
 - Show who is stuck, and remind them in the app with one click
 - Keep an activity log of who did what, and when
 - Answer a student's question, such as "Can I still apply?", with the source line. The AI chooses what to look up, and code looks it up, so the AI never sees the student's details

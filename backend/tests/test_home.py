@@ -176,3 +176,31 @@ def test_only_the_newest_version_and_never_an_old_sample():
 
 def test_a_student_who_does_not_exist():
     assert client.get("/api/students/nobody/home").status_code == 404
+
+
+def test_the_news_is_what_others_did():
+    assert call("GET", "home")["news"] == []
+    revision = upload()
+    finish(revision)
+    task = mine("asha")["tasks"][0]["id"]
+    call("POST", f"tasks/{task}/done")
+    news = call("GET", "home")["news"]
+    assert [(line["who"], line["what"]) for line in news] == [
+        ("Asha", "Finished: Upload your semester 5 marksheet"),
+        ("ChangeRadar", "Found 5 changes and asked 2 questions"),
+    ]
+    assert (news[0]["id"], news[0]["title"]) == (revision["id"], "Campus placement drive")
+
+
+def test_a_students_own_notice_is_not_news():
+    upload(to="students/asha/notices")
+    assert call("GET", "home")["news"] == []
+
+
+def test_only_the_newest_news():
+    revision = store.load(upload()["id"])
+    revision["log"] += [{"at": f"2099-01-01T10:00:{number:02}+05:30", "who": "Asha", "what": str(number)} for number in range(30)]
+    store.save(revision)
+    news = call("GET", "home")["news"]
+    assert len(news) == 20
+    assert news[0]["what"] == "29"
