@@ -1,14 +1,34 @@
 import { type FormEvent, useEffect, useState } from 'react'
-import { getStudentList, type ListedStudent, removeStudentList, uploadStudentList } from '../api'
+import {
+  getStudentList,
+  type ListedStudent,
+  newStudentPassword,
+  removeStudentList,
+  type StudentLogin,
+  uploadStudentList,
+} from '../api'
 import './notices.css'
 import './questions.css'
 import './students.css'
+
+// A file to hand out. A name that starts like a formula gets a ' in front, so a spreadsheet does not run it.
+function download(logins: StudentLogin[]) {
+  const cell = (text: string) => `"${text.replace(/^[=+\-@]/, "'$&").replaceAll('"', '""')}"`
+  const rows = [['id', 'name', 'password'], ...logins.map((login) => [login.id, login.name, login.password])]
+  const file = new Blob([rows.map((row) => row.map(cell).join(',')).join('\r\n')], { type: 'text/csv' })
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(file)
+  link.download = 'student-logins.csv'
+  link.click()
+  URL.revokeObjectURL(link.href)
+}
 
 export default function Students() {
   const [list, setList] = useState<{ demo: number; students: ListedStudent[] } | null>(null)
   const [busy, setBusy] = useState(false)
   const [asking, setAsking] = useState(false) // "Remove" was clicked once.
   const [message, setMessage] = useState({ text: '', failed: false })
+  const [logins, setLogins] = useState<StudentLogin[]>([]) // New passwords. They cannot be shown a second time.
 
   useEffect(() => {
     getStudentList()
@@ -16,7 +36,7 @@ export default function Students() {
       .catch((error: Error) => setMessage({ text: error.message, failed: true }))
   }, [])
 
-  // Both buttons use this: change the list, say what happened, then read the list again.
+  // Every button uses this: change the list, say what happened, then read the list again.
   async function change(work: () => Promise<string>) {
     setBusy(true)
     setMessage({ text: '', failed: false })
@@ -35,8 +55,9 @@ export default function Students() {
     const form = event.currentTarget
     const file = new FormData(form).get('file') as File
     change(async () => {
-      const { added, updated } = await uploadStudentList(file)
+      const { added, updated, logins: made } = await uploadStudentList(file)
       form.reset()
+      if (made.length > 0) setLogins(made)
       return `Added ${added} and updated ${updated}.`
     })
   }
@@ -72,6 +93,38 @@ export default function Students() {
 
       {message.text && <p role={message.failed ? 'alert' : 'status'}>{message.text}</p>}
 
+      {logins.length > 0 && (
+        <section className="note">
+          <h2>New passwords</h2>
+          <p>Give each student theirs now. They are not shown again after you leave this page.</p>
+          <div className="students-table">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Name</th>
+                  <th>Password</th>
+                </tr>
+              </thead>
+              <tbody>
+                {logins.map((login) => (
+                  <tr key={login.id}>
+                    <td>{login.id}</td>
+                    <td>{login.name}</td>
+                    <td>
+                      <code>{login.password}</code>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <button type="button" className="second" onClick={() => download(logins)}>
+            Download these logins
+          </button>
+        </section>
+      )}
+
       {list && (
         <>
           <h2>Uploaded students</h2>
@@ -93,6 +146,7 @@ export default function Students() {
                   <th>Branch</th>
                   <th>Email</th>
                   <th>Phone</th>
+                  <th>Login</th>
                 </tr>
               </thead>
               <tbody>
@@ -103,6 +157,20 @@ export default function Students() {
                     <td>{student.branch}</td>
                     <td>{student.email || '–'}</td>
                     <td>{student.phone || '–'}</td>
+                    <td>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() =>
+                          change(async () => {
+                            setLogins([await newStudentPassword(student.id)])
+                            return `Made a new password for ${student.name}. The old one no longer works.`
+                          })
+                        }
+                      >
+                        New password<span className="hidden"> for {student.name}</span>
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -117,7 +185,13 @@ export default function Students() {
                   <button
                     type="button"
                     disabled={busy}
-                    onClick={() => change(async () => `Removed ${(await removeStudentList()).removed} students.`)}
+                    onClick={() =>
+                      change(async () => {
+                        const { removed } = await removeStudentList()
+                        setLogins([])
+                        return `Removed ${removed} students.`
+                      })
+                    }
                   >
                     Yes, remove {count}
                   </button>

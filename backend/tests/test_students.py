@@ -1,11 +1,13 @@
 """The office's student list: reading the file, saving it, and what uploaded students then get."""
 
+import base64
 import copy
 import json
 
 import pytest
 from fastapi.testclient import TestClient
 
+import auth
 import main
 import store
 import students
@@ -27,8 +29,9 @@ def notice():
 
 
 def test_the_example_file_is_read_and_saved():
-    assert send(EXAMPLE).json() == {"added": 5, "updated": 0}
-    assert send(EXAMPLE).json() == {"added": 0, "updated": 5}
+    first = send(EXAMPLE).json()
+    assert (first["added"], first["updated"], len(first["logins"])) == (5, 0, 5)
+    assert send(EXAMPLE).json() == {"added": 0, "updated": 5, "logins": []}
     assert [student["id"] for student in store.load_students()][:5] == ["asha", "rohan", "meera", "kabir", "cs101"]
     isha = students.added()[0]
     assert isha["submitted"] == ["resume"] and isha["subjects"] == ["Mathematics", "Operating Systems"]
@@ -138,3 +141,91 @@ def test_in_supabase_the_list_is_one_row_that_is_not_a_notice(monkeypatch):
         store.load("students:list")
     monkeypatch.setattr(students, "_remote", None)  # As after a restart.
     assert len(students.added()) == 5
+
+
+# Passwords. These tests use the real login check.
+
+
+@pytest.fixture
+def real_login(monkeypatch):
+    monkeypatch.delitem(main.app.dependency_overrides, auth.check, raising=False)
+    monkeypatch.setattr(students, "_wrong", {})
+
+
+def log_in(account, password=""):
+    return client.post("/api/login", json={"account": account, "password": password})
+
+
+def as_who(account, password=""):
+    return {"Authorization": f"Bearer {log_in(account, password).json()['token']}"}
+
+
+def test_each_uploaded_student_gets_a_password_that_only_they_can_use(real_login):
+    office = as_who("office")
+    reply = client.post("/api/student-list", files={"file": ("l.csv", EXAMPLE, "text/csv")}, headers=office)
+    passwords = {login["id"]: login["password"] for login in reply.json()["logins"]}
+    assert len(set(passwords.values())) == 5 and all(len(password) == 10 for password in passwords.values())
+    assert passwords["cs101"] not in (store.DATA / "students.json").read_text(encoding="utf-8")
+
+    # One click only for the demo accounts, and the public list has no uploaded names.
+    assert [account["id"] for account in client.get("/api/accounts").json()] == ["office", "asha", "rohan", "meera", "kabir"]
+    assert log_in("cs101").status_code == 404
+    assert log_in("cs101", passwords["it102"]).status_code == 401
+    assert log_in("nobody", "x").status_code == 401
+    isha = as_who(" CS101 ", passwords["cs101"].capitalize())
+    assert client.get("/api/students/cs101/home", headers=isha).status_code == 200
+    assert client.get("/api/students/it102/home", headers=isha).status_code == 403
+    assert client.get("/api/student-list", headers=isha).status_code == 403
+    assert client.post("/api/student-list/it102/password", headers=isha).status_code == 403
+
+
+def test_uploading_again_keeps_the_password_and_a_new_one_replaces_it(real_login):
+    first = students.add(students.read_list(EXAMPLE))["logins"][0]["password"]
+    assert students.add(students.read_list(EXAMPLE))["logins"] == []
+    assert log_in("cs101", first).status_code == 200
+    second = client.post("/api/student-list/cs101/password", headers=as_who("office")).json()["password"]
+    assert log_in("cs101", first).status_code == 401 and log_in("cs101", second).status_code == 200
+    assert client.post("/api/student-list/asha/password", headers=as_who("office")).status_code == 404
+
+
+def test_five_wrong_passwords_lock_the_account_for_a_while(real_login, monkeypatch):
+    password = students.add(students.read_list(EXAMPLE))["logins"][0]["password"]
+    assert [log_in("cs101", "wrong").status_code for _ in range(6)] == [401] * 5 + [429]
+    assert log_in("cs101", password).status_code == 429
+    later = students.time.monotonic() + students.WAIT + 1
+    monkeypatch.setattr(students.time, "monotonic", lambda: later)
+    assert log_in("cs101", password).status_code == 200
+
+
+def test_a_removed_student_is_logged_out(real_login):
+    password = students.add(students.read_list(EXAMPLE))["logins"][0]["password"]
+    isha = as_who("cs101", password)
+    students.remove_all()
+    assert client.get("/api/students/cs101/home", headers=isha).status_code == 401
+    assert log_in("cs101", password).status_code == 401
+
+
+def test_a_new_password_or_a_new_list_ends_the_old_login(real_login):
+    def opens(token):
+        return client.get("/api/students/cs101/home", headers=token).status_code
+
+    first = students.add(students.read_list(EXAMPLE))["logins"][0]["password"]
+    before = as_who("cs101", first)
+    students.add(students.read_list(EXAMPLE))  # The same list again keeps the password and the login.
+    assert opens(before) == 200
+
+    second = students.new_password("cs101")["password"]
+    assert opens(before) == 401
+    after = as_who("cs101", second)
+    assert opens(after) == 200
+
+    students.remove_all()
+    students.add(students.read_list(EXAMPLE))  # The same id, maybe for another person.
+    assert opens(after) == 401
+
+
+def test_a_demo_login_made_before_stamps_still_works(real_login):
+    content = json.dumps(["asha", 2**40]).encode()
+    data = base64.urlsafe_b64encode(content).decode()
+    token = {"Authorization": f"Bearer {data}.{auth._sign(data)}"}
+    assert client.get("/api/students/asha/home", headers=token).status_code == 200

@@ -228,8 +228,8 @@ export function getAccounts(): Promise<Account[]> {
   return call('/api/accounts')
 }
 
-export async function logIn(accountId: string): Promise<Account> {
-  const login = await send<Login>('/api/login', { account: accountId })
+export async function logIn(accountId: string, password = ''): Promise<Account> {
+  const login = await send<Login>('/api/login', { account: accountId, password })
   localStorage.setItem(LOGIN_KEY, JSON.stringify(login))
   return login.account
 }
@@ -427,7 +427,9 @@ export function getStudentList(): Promise<{ demo: number; students: ListedStuden
   return call('/api/student-list')
 }
 
-export function uploadStudentList(file: File): Promise<{ added: number; updated: number }> {
+export type StudentLogin = { id: string; name: string; password: string }
+
+export function uploadStudentList(file: File): Promise<{ added: number; updated: number; logins: StudentLogin[] }> {
   const form = new FormData()
   form.append('file', file)
   return call('/api/student-list', { method: 'POST', body: form })
@@ -435,4 +437,8 @@ export function uploadStudentList(file: File): Promise<{ added: number; updated:
 
 export function removeStudentList(): Promise<{ removed: number }> {
   return call('/api/student-list', { method: 'DELETE' })
+}
+
+export function newStudentPassword(studentId: string): Promise<StudentLogin> {
+  return send(`/api/student-list/${studentId}/password`, {})
 }

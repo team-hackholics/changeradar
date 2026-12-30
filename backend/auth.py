@@ -1,6 +1,5 @@
-"""Login with made-up accounts: one for the office, and one for each student in samples/students.json.
-
-There are no passwords, because everyone who tries the demo may use every account. The login decides
+"""Login. The demo accounts (the office, and each student in samples/students.json) open with one click,
+because everyone who tries the demo may use them. A student the office uploaded needs a password. The login decides
 what each account can see and do. `check` runs before every call, and refuses what is not in the lists below,
 so a new call is for the office only until someone adds it here.
 """
@@ -17,6 +16,7 @@ from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel
 
 import store
+import students
 
 OFFICE = "office"
 VALID_FOR = 24 * 60 * 60  # Seconds. After that, one click logs in again.
@@ -54,21 +54,34 @@ _random = secrets.token_bytes(32)
 
 class Login(BaseModel):
     account: str
+    password: str = ""  # Only the students that the office uploaded have one.
 
 
 @router.get("/accounts")
 def accounts() -> list[dict]:
-    """Everyone who can log in. The marks of the students stay in the backend."""
-    students = [{"id": student["id"], "name": student["name"], "role": "student"} for student in store.demo_students()]
-    return [{"id": OFFICE, "name": "Placement office", "role": OFFICE}, *students]
+    """The demo accounts, which anyone may open. The marks of the students stay in the backend."""
+    demo = [{"id": student["id"], "name": student["name"], "role": "student"} for student in store.demo_students()]
+    return [{"id": OFFICE, "name": "Placement office", "role": OFFICE}, *demo]
 
 
 @router.post("/login")
 def login(body: Login) -> dict:
     account = next((account for account in accounts() if account["id"] == body.account), None)
+    if not account and body.password:
+        account = _uploaded_account(body)
     if not account:
         raise HTTPException(404, "We could not find that account.")
     return {"token": make_token(account["id"]), "account": account}
+
+
+def _uploaded_account(body: Login) -> dict:
+    try:
+        student = students.check_password(body.account, body.password)
+    except students.TooManyTries:
+        raise HTTPException(429, "Too many wrong tries. Please wait 15 minutes, or ask the office.") from None
+    if not student:
+        raise HTTPException(401, "The ID or the password is not right.")
+    return {"id": student["id"], "name": student["name"], "role": "student"}
 
 
 def check(request: Request) -> None:
@@ -99,20 +112,24 @@ def _owner(revision_id: str) -> str:
 
 
 # The token says who is logged in and until when. Its signature proves that we made it.
+# For an uploaded student it also has a stamp of the password, so it ends with a new password or a removal.
 
 
 def make_token(account_id: str) -> str:
-    data = base64.urlsafe_b64encode(json.dumps([account_id, int(time.time()) + VALID_FOR]).encode()).decode()
+    content = [account_id, int(time.time()) + VALID_FOR, students.stamp(account_id)]
+    data = base64.urlsafe_b64encode(json.dumps(content).encode()).decode()
     return f"{data}.{_sign(data)}"
 
 
 def read_token(token: str) -> str | None:
-    """The account id, or None if the token is missing, changed or too old."""
+    """The account id, or None if the token is missing, changed, too old or from before a new password."""
     data, _, signature = token.partition(".")
     if not hmac.compare_digest(_sign(data).encode(), signature.encode()):
         return None
-    account_id, until = json.loads(base64.urlsafe_b64decode(data))
-    return account_id if time.time() < until else None
+    account_id, until, *stamp = json.loads(base64.urlsafe_b64decode(data))  # Older tokens have no stamp.
+    if time.time() >= until or (stamp[0] if stamp else "") != students.stamp(account_id):
+        return None
+    return account_id
 
 
 def _sign(data: str) -> str:

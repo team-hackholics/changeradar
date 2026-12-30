@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { type FormEvent, useEffect, useState } from 'react'
 import { type Account, getAccounts, logIn } from '../api'
 import './home.css'
 import './login.css'
@@ -14,15 +14,22 @@ export default function Login({ onLogin }: { onLogin: (account: Account) => void
       .catch((problem: Error) => setError(problem.message))
   }, [])
 
-  async function choose(account: Account) {
+  async function enter(id: string, password?: string) {
     setBusy(true)
     setError('')
     try {
-      onLogin(await logIn(account.id)) // This page is gone after this.
+      onLogin(await logIn(id, password)) // This page is gone after this.
     } catch (problem) {
       setError((problem as Error).message)
       setBusy(false)
     }
+  }
+
+  // For a student the office uploaded.
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    enter(String(form.get('id')).trim().toLowerCase(), String(form.get('password')))
   }
 
   const groups = [
@@ -59,7 +66,7 @@ export default function Login({ onLogin }: { onLogin: (account: Account) => void
 
       <main>
         <h1>Try the demo</h1>
-        <p>These are made-up accounts, so there is no password. Start with the office, then see what a student gets.</p>
+        <p>The demo accounts are made up and need no password. Start with the office, then see what a student gets.</p>
         {error && <p role="alert">{error}</p>}
         {!error && accounts.length === 0 && <p>Loading… This can take a minute if the server was asleep.</p>}
         {accounts.length > 0 &&
@@ -71,7 +78,7 @@ export default function Login({ onLogin }: { onLogin: (account: Account) => void
                 {accounts
                   .filter((account) => account.role === group.role)
                   .map((account) => (
-                    <button type="button" key={account.id} disabled={busy} onClick={() => choose(account)}>
+                    <button type="button" key={account.id} disabled={busy} onClick={() => enter(account.id)}>
                       <span className="avatar" aria-hidden="true">
                         {account.name[0]}
                       </span>
@@ -84,6 +91,23 @@ export default function Login({ onLogin }: { onLogin: (account: Account) => void
               </div>
             </section>
           ))}
+        {accounts.length > 0 && (
+          <form className="own-login" onSubmit={submit}>
+            <h2>Your own account</h2>
+            <p>For students that the office added from a list.</p>
+            <label>
+              Student ID
+              <input name="id" required autoComplete="username" autoCapitalize="none" disabled={busy} />
+            </label>
+            <label>
+              Password
+              <input name="password" type="password" required autoComplete="current-password" disabled={busy} />
+            </label>
+            <button type="submit" disabled={busy}>
+              Log in
+            </button>
+          </form>
+        )}
       </main>
     </div>
   )

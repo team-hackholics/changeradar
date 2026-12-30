@@ -431,3 +431,11 @@ The office can add students from a CSV file (`students.py`). The demo students s
 - "Remove uploaded students" also takes their outcomes, tasks and reports out of the notices.
 - Saved in one row, `students:list`, of the `revisions` table. `store.load_all()` leaves it out.
 - Calls, all office only: `GET`, `POST` (a `file`) and `DELETE /api/student-list`. The list shows emails and phone numbers partly hidden, because the demo is open to everyone.
+
+**Passwords.** Each newly uploaded student gets a random password of 10 letters and numbers. The office sees it once. We save only a salted fingerprint (scrypt).
+
+- They log in with their id and password: `POST /api/login` with `{"account", "password"}`. The demo accounts still open with one click, and `GET /api/accounts` lists only those.
+- Five wrong passwords lock that id for 15 minutes (`429`).
+- `POST /api/student-list/{id}/password` makes a new password (office only).
+- A new password or a removal ends that student's old login straight away. Uploading the same list again does not.
+- This keeps uploaded students apart from each other. It does not keep their data from the office account, which anyone can open in this demo, so use made-up students only.

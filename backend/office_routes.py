@@ -208,3 +208,11 @@ def upload_student_list(file: UploadFile):
 @router.delete("/student-list")
 def remove_student_list():
     return {"removed": students.remove_all()}
+
+
+@router.post("/student-list/{student_id}/password")
+def new_password(student_id: str):
+    try:
+        return students.new_password(student_id)
+    except KeyError:
+        raise HTTPException(404, "We could not find that student in the uploaded list.")
