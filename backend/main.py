@@ -1,5 +1,6 @@
 """Starts the ChangeRadar backend."""
 
+import json
 import logging
 import os
 import shutil
@@ -12,8 +13,9 @@ from dotenv import load_dotenv
 
 load_dotenv(Path(__file__).resolve().parent / ".env")
 
-from fastapi import Depends, FastAPI, Form, HTTPException, UploadFile  # noqa: E402
+from fastapi import Depends, FastAPI, Form, HTTPException, Request, UploadFile  # noqa: E402
 from fastapi.middleware.cors import CORSMiddleware  # noqa: E402
+from fastapi.responses import Response  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
 import ai  # noqa: E402
@@ -21,6 +23,7 @@ import ask  # noqa: E402
 import auth  # noqa: E402
 import home as home_pages  # noqa: E402
 import noticeboard  # noqa: E402
+import languages  # noqa: E402
 import office_routes  # noqa: E402
 import preview  # noqa: E402
 import progress  # noqa: E402
@@ -51,6 +54,21 @@ app.add_middleware(CORSMiddleware, allow_origins=allowed, allow_methods=["*"], a
 app.include_router(auth.router)
 app.include_router(office_routes.router)
 app.include_router(noticeboard.router)
+
+
+@app.middleware("http")
+async def translate_for_student(request: Request, call_next):
+    """A student's page asks for Hindi ("hi") or Marathi ("mr"). The saved notice stays in English."""
+    response = await call_next(request)
+    language = request.headers.get("accept-language")
+    if language not in languages.LANGUAGES or not response.headers.get("content-type", "").startswith("application/json"):
+        return response
+    answer = json.loads(b"".join([part async for part in response.body_iterator]))
+    text = json.dumps(languages.translate_answer(answer, language), ensure_ascii=False)
+    # The other headers stay, because they allow the website to read the answer.
+    kept = {name: value for name, value in response.headers.items() if name != "content-length"}
+    return Response(text.encode(), response.status_code, kept)
+
 
 MAX_FILE = 10 * 1024 * 1024
 log = logging.getLogger("changeradar")
