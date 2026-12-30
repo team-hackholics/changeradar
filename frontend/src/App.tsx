@@ -24,6 +24,24 @@ const studentPages = (student: Account) => [
   { path: '/my-notices', label: 'My notices', element: <StudentUpload student={student} /> },
 ]
 
+// The picture next to each name in the menu, drawn on a square of 24 by 24.
+const icons: Record<string, string> = {
+  '/upload': 'M12 16V4m0 0L7 9m5-5 5 5M4 16v4h16v-4',
+  '/changes': 'M4 8h14m0 0-4-4m4 4-4 4M20 16H6m0 0 4-4m-4 4 4 4',
+  '/questions': 'M9 9a3 3 0 1 1 4 2.8c-.7.3-1 .8-1 1.7M12 17h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0',
+  '/student-tasks': 'M4 6l1.5 1.5L8 5M4 13l1.5 1.5L8 12M4 20l1.5 1.5L8 19M12 6h8M12 13h8M12 20h8',
+  '/my-notices': 'M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6',
+  '/progress': 'M5 20v-7M12 20V4M19 20v-10',
+}
+
+function Icon({ path }: { path: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={icons[path]} />
+    </svg>
+  )
+}
+
 export default function App() {
   const [account, setAccount] = useState(currentAccount)
 
@@ -33,43 +51,46 @@ export default function App() {
     return () => window.removeEventListener(LOGGED_OUT, forget)
   }, [])
 
-  const pages = !account ? [] : account.role === 'office' ? officePages : studentPages(account)
+  const pages = account?.role === 'student' ? studentPages(account) : officePages
+
+  // Without a login, every address shows the Login page. The address stays, so it opens after the login.
+  if (!account) return <Login onLogin={setAccount} />
 
   return (
     <div className="layout">
       <header className="sidebar">
-        <p className="brand">ChangeRadar</p>
-        {account && (
-          <div className="account">
-            <span>{account.name}</span>
-            <button type="button" onClick={logOut}>
-              Log out
-            </button>
-          </div>
-        )}
+        <p className="brand">
+          <img src="/favicon.svg" alt="" />
+          ChangeRadar
+        </p>
         <nav aria-label="Main menu">
           {/* NavLink marks the open page with the class "active", which index.css highlights. */}
           {pages.map((page) => (
             <NavLink key={page.path} to={page.path}>
+              <Icon path={page.path} />
               {page.label}
             </NavLink>
           ))}
         </nav>
+        <div className="account">
+          <span className="avatar" aria-hidden="true">
+            {account.name[0]}
+          </span>
+          <span>{account.name}</span>
+          <button type="button" onClick={logOut}>
+            Log out
+          </button>
+        </div>
       </header>
 
       <main>
-        {/* Without a login, every address shows the Login page. The address stays, so it opens after the login. */}
-        {!account ? (
-          <Login onLogin={setAccount} />
-        ) : (
-          <Routes>
-            {pages.map((page) => (
-              <Route key={page.path} path={page.path} element={page.element} />
-            ))}
-            {/* The home address, or an address that is not for this account, opens the first page. */}
-            <Route path="*" element={<Navigate to={pages[0].path} replace />} />
-          </Routes>
-        )}
+        <Routes>
+          {pages.map((page) => (
+            <Route key={page.path} path={page.path} element={page.element} />
+          ))}
+          {/* The home address, or an address that is not for this account, opens the first page. */}
+          <Route path="*" element={<Navigate to={pages[0].path} replace />} />
+        </Routes>
       </main>
     </div>
   )
