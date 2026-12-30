@@ -1,11 +1,10 @@
 import { type FormEvent, useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link } from 'react-router'
 import {
   answerQuestion,
   approveChanges,
   type Change,
   getOwnNotices,
-  getStudents,
   type Question,
   type Revision,
   type Student,
@@ -22,10 +21,10 @@ const statuses: Record<Change['status'], string> = {
   approved: 'Confirmed',
 }
 
-type CardProps = { revision: Revision; student: Student; onSaved: (revision: Revision) => void }
+type CardProps = { revision: Revision; onSaved: (revision: Revision) => void }
 
 // One uploaded notice. The student answers and confirms here, in place of the office.
-function OwnNotice({ revision, student, onSaved }: CardProps) {
+function OwnNotice({ revision, onSaved }: CardProps) {
   const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState<Question | null>(null)
   const [problem, setProblem] = useState({ place: '', message: '' })
@@ -73,7 +72,7 @@ function OwnNotice({ revision, student, onSaved }: CardProps) {
       {revision.replaced && (
         <p className="scan-note">
           The office has now decided about this notice, so its answer counts instead of yours.{' '}
-          <Link to={`/student-tasks?student=${student.id}`}>See your tasks</Link>
+          <Link to="/student-tasks">See your tasks</Link>
         </p>
       )}
 
@@ -88,7 +87,7 @@ function OwnNotice({ revision, student, onSaved }: CardProps) {
             <p aria-live="polite">
               {confirmed === changes.length ? (
                 <>
-                  You confirmed everything. <Link to={`/student-tasks?student=${student.id}`}>See your tasks</Link>
+                  You confirmed everything. <Link to="/student-tasks">See your tasks</Link>
                 </>
               ) : (
                 <>
@@ -236,50 +235,19 @@ function OwnNotices({ student }: { student: Student }) {
       {error && <p role="alert">{error}</p>}
 
       {notices.map((revision) => (
-        <OwnNotice key={revision.id} revision={revision} student={student} onSaved={keep} />
+        <OwnNotice key={revision.id} revision={revision} onSaved={keep} />
       ))}
     </>
   )
 }
 
-export default function StudentUpload() {
-  const [students, setStudents] = useState<Student[]>([])
-  const [error, setError] = useState('')
-  // The same address style as the Student tasks page: /my-notices?student=asha
-  const [params, setParams] = useSearchParams()
-
-  useEffect(() => {
-    getStudents()
-      .then(setStudents)
-      .catch((problem: Error) => setError(problem.message))
-  }, [])
-
-  const chosen = students.find((student) => student.id === params.get('student')) ?? students[0]
-
+export default function StudentUpload({ student }: { student: Student }) {
   return (
     <>
       <h1>My notices</h1>
       <p>Got a revised notice that your office has not put here yet? Upload both versions and see what changes for you.</p>
-      {error && <p role="alert">{error}</p>}
-      {!error && !chosen && <p>Loading…</p>}
-      {chosen && (
-        <>
-          <div className="question">
-            <label>
-              <span className="ask">Student</span>
-              <select value={chosen.id} onChange={(event) => setParams({ student: event.target.value })}>
-                {students.map((student) => (
-                  <option key={student.id} value={student.id}>
-                    {student.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <p>There is no login yet, so choose a student. Only this student gets tasks from the notice.</p>
-          </div>
-          <OwnNotices key={chosen.id} student={chosen} />
-        </>
-      )}
+      <p>Other students cannot see what you upload here.</p>
+      <OwnNotices key={student.id} student={student} />
     </>
   )
 }

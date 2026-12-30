@@ -45,6 +45,37 @@ h1 {
   color: white;
 }
 
+.account {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding: 0 12px;
+  color: white;
+}
+
+.account button {
+  flex: none;
+  padding: 6px 10px;
+  border: 1px solid #8593a8;
+  border-radius: 8px;
+  background: transparent;
+  color: white;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.account button:hover {
+  background: rgb(255 255 255 / 10%);
+}
+
+.account button:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 2px;
+}
+
 .sidebar nav {
   display: flex;
   flex-direction: column;

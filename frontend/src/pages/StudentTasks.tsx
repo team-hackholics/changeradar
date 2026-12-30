@@ -48,7 +48,7 @@ function TaskCard({ task, busy, error, onDone }: CardProps) {
 
 // The tasks of one student. It starts again from nothing for each student (see `key` below),
 // so one student's tasks can never appear under another student's name.
-function TaskList({ student }: { student: Student }) {
+function TaskList({ student, canFinish }: { student: Student; canFinish: boolean }) {
   const [tasks, setTasks] = useState<Task[] | null>(null)
   const [loadError, setLoadError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -79,7 +79,7 @@ function TaskList({ student }: { student: Student }) {
   const actions = tasks.filter((task) => task.kind === 'action')
   // Something to know has no button, because there is nothing to finish.
   const groups = [
-    { name: 'To do', list: actions.filter((task) => task.status === 'todo'), canFinish: true },
+    { name: 'To do', list: actions.filter((task) => task.status === 'todo'), canFinish },
     { name: 'Good to know', list: tasks.filter((task) => task.kind === 'info'), canFinish: false },
     { name: 'Done', list: actions.filter((task) => task.status === 'done'), canFinish: false },
   ]
@@ -112,7 +112,8 @@ function TaskList({ student }: { student: Student }) {
   )
 }
 
-export default function StudentTasks() {
+// The office can look at every student's tasks, but only the student can finish them.
+function ChooseStudent() {
   const [students, setStudents] = useState<Student[]>([])
   const [error, setError] = useState('')
   // The chosen student is kept in the address, like /student-tasks?student=asha,
@@ -127,29 +128,39 @@ export default function StudentTasks() {
 
   const chosen = students.find((student) => student.id === params.get('student')) ?? students[0]
 
+  if (error) return <p role="alert">{error}</p>
+  if (!chosen) return <p>Loading…</p>
   return (
     <>
+      <div className="question">
+        <label>
+          <span className="ask">Student</span>
+          <select value={chosen.id} onChange={(event) => setParams({ student: event.target.value })}>
+            {students.map((student) => (
+              <option key={student.id} value={student.id}>
+                {student.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <TaskList key={chosen.id} student={chosen} canFinish={false} />
+    </>
+  )
+}
+
+// `me` is the student who is logged in. Without it, this is the office.
+export default function StudentTasks({ me }: { me?: Student }) {
+  return me ? (
+    <>
+      <h1>My tasks</h1>
+      <TaskList key={me.id} student={me} canFinish />
+    </>
+  ) : (
+    <>
       <h1>Student tasks</h1>
-      <p>There is no login yet, so choose a student to see what they see.</p>
-      {error && <p role="alert">{error}</p>}
-      {!error && !chosen && <p>Loading…</p>}
-      {chosen && (
-        <>
-          <div className="question">
-            <label>
-              <span className="ask">Student</span>
-              <select value={chosen.id} onChange={(event) => setParams({ student: event.target.value })}>
-                {students.map((student) => (
-                  <option key={student.id} value={student.id}>
-                    {student.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-          <TaskList key={chosen.id} student={chosen} />
-        </>
-      )}
+      <p>Choose a student to see what they see. Only the student can mark a task as done.</p>
+      <ChooseStudent />
     </>
   )
 }
