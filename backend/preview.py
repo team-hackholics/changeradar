@@ -4,6 +4,7 @@ A draft is a normal revision that students cannot see. The office looks at its e
 then publishes it. Publishing does not approve anything.
 """
 
+import activity
 import store
 
 
@@ -31,4 +32,5 @@ def publish(revision_id: str) -> dict:
             return revision
         check_earlier(revision)
         revision["status"] = "published"
+        activity.add(revision, activity.office(revision), "Published the notice")
         return store.save(revision)

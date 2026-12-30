@@ -170,6 +170,21 @@ export default function Progress() {
           )}
         </section>
       ))}
+
+      {revision.log && (
+        <section className="activity">
+          <h2>Activity</h2>
+          {demo && <p>These are the real times, not the demo date.</p>}
+          <ol>
+            {[...revision.log].reverse().map((entry, index) => (
+              <li key={revision.log!.length - index}>
+                <strong>{entry.who}</strong> {entry.what}
+                <small>{showValue('deadline', entry.at)}</small>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
     </>
   )
 }

@@ -122,6 +122,29 @@
   font-weight: 600;
 }
 
+.activity {
+  max-width: 900px;
+  margin-top: 32px;
+}
+
+.activity ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.activity li {
+  padding: 10px 0;
+  border-top: 1px solid #d8e0ea;
+  overflow-wrap: anywhere;
+}
+
+.activity small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+
 @media (max-width: 600px) {
   .counts {
     grid-template-columns: 1fr 1fr;

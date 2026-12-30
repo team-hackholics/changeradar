@@ -8,6 +8,7 @@ Every change is made inside `with store.lock:`, so two clicks can't undo each ot
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
+import activity
 import questions
 import store
 import tasks
@@ -35,6 +36,7 @@ def answer_question(revision_id: str, question_id: str, body: Answer):
             raise HTTPException(400, str(error))
         except questions.NotAllowed as error:
             raise HTTPException(409, str(error))
+        activity.answered(revision, question)
         return _work_out_again(revision)
 
 
@@ -46,10 +48,12 @@ def approve(revision_id: str, body: Approval):
             raise HTTPException(400, "Please choose at least one change.")
         for change_id in body.change_ids:
             _find(revision["changes"], change_id, "change")
+        before = {change["id"] for change in revision["changes"] if change["status"] == "approved"}
         try:
             tasks.approve_changes(revision, body.change_ids)
         except questions.NotAllowed as error:
             raise HTTPException(409, str(error))
+        activity.approved(revision, before)
         return store.save(revision)
 
 
@@ -79,6 +83,7 @@ def finish_task(task_id: str):
             tasks.mark_done(task)
         except questions.NotAllowed as error:
             raise HTTPException(409, str(error))
+        activity.add(revision, activity.student(task["student_id"]), f"Finished: {task['title']}")
         store.save(revision)
         return task
 

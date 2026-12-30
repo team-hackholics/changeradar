@@ -4,6 +4,7 @@ import hashlib
 import importlib
 from concurrent.futures import ThreadPoolExecutor
 
+import activity
 import compare
 import preview
 import reader
@@ -103,7 +104,9 @@ def _save_new(
         if saved := store.find_by_file_key(key):
             return saved
         revision["id"] = store.next_id()
-        return store.save(run_office_steps(revision))
+        revision = run_office_steps(revision)
+        activity.uploaded(revision)
+        return store.save(revision)
 
 
 def make_revision(old_name: str, old_data: bytes, new_name: str, new_data: bytes, draft: bool = False) -> dict:
