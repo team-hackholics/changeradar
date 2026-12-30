@@ -29,6 +29,7 @@ export type Question = {
   answer_type: 'yes_no' | 'time' | 'datetime' | 'number' | 'text'
   answer: string | number | null
   text: string
+  fixed_text?: string // The question as the rules wrote it. `text` differs when the AI reworded it.
 }
 
 export type Outcome = {

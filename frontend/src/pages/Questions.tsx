@@ -30,6 +30,11 @@ type AnswerProps = {
 export function AnswerBox({ question, change, busy, editing, onEdit, onAnswer }: AnswerProps) {
   const { answer, answer_type: type } = question
 
+  // Say so when the AI chose the words. The line from the notice is shown above, to check them against.
+  const worded = question.fixed_text && question.fixed_text !== question.text && (
+    <small className="worded">Worded by AI</small>
+  )
+
   // After approval, students may have seen the result, so the answer can no longer change.
   if (change.status === 'approved') {
     const shown = type === 'yes_no' ? (answer === 'yes' ? 'Yes' : 'No') : showValue(change.field, answer)
@@ -98,6 +103,7 @@ export function AnswerBox({ question, change, busy, editing, onEdit, onAnswer }:
     <form className="question" onSubmit={submit}>
       <label>
         <span className="ask">{question.text}</span>
+        {worded}
         <input name="answer" required disabled={busy} defaultValue={saved} {...inputs[type]} />
       </label>
       <div className="buttons">
