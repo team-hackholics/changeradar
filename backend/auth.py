@@ -21,7 +21,14 @@ import store
 OFFICE = "office"
 VALID_FOR = 24 * 60 * 60  # Seconds. After that, one click logs in again.
 
-EVERYONE = {("GET", "/"), ("GET", "/api/health"), ("GET", "/api/accounts"), ("POST", "/api/login")}
+EVERYONE = {
+    ("GET", "/"),
+    ("GET", "/api/health"),
+    ("GET", "/api/accounts"),
+    ("POST", "/api/login"),
+    ("GET", "/notice-page"),  # The made-up college page, with made-up notices.
+    ("GET", "/notice-page/{name}"),
+}
 # Only the student in the address.
 OWN = {
     ("GET", "/api/students/{student_id}/home"),

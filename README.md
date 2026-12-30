@@ -50,6 +50,7 @@ flowchart LR
 ## What it can do
 
 - Read placement, scholarship and exam notices, as normal PDFs or as scans
+- Watch a notice page, and compare a revised notice with its earlier version without a click. The result is a draft, so the office still publishes and approves it. The demo watches a made-up page, and `NOTICE_PAGE` sets a real one. Our free server sleeps when nobody uses it, and then the agent does not look
 - Show the office who is affected before anything is published
 - Ask about unclear lines, and never guess them
 - Give each student their tasks, with the reason and the source line

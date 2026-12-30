@@ -164,14 +164,14 @@ def test_a_second_newer_version_is_refused_before_the_ai_is_asked(monkeypatch, d
 def test_two_uploads_at_the_same_moment(monkeypatch):
     first = office()
     approve(first)
-    read = upload._read
+    read = upload.read_notice
 
     def slow(name, data):
-        monkeypatch.setattr(upload, "_read", read)
+        monkeypatch.setattr(upload, "read_notice", read)
         newer(first)  # Someone else is faster.
         return read(name, data)
 
-    monkeypatch.setattr(upload, "_read", slow)
+    monkeypatch.setattr(upload, "read_notice", slow)
     newer(first, OTHER_V3, "other.pdf", code=409)
 
 
