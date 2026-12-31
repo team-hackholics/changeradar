@@ -1,0 +1,117 @@
+/* The menu on a phone is a panel that slides in from the left. On a computer nothing changes: "contents" means
+   that the box around the menu is not there, so index.css lays out its parts as before. */
+
+.menu {
+  display: contents;
+}
+
+.menu-button,
+.menu-close,
+.menu-shade {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .sidebar .menu-button,
+  .sidebar .menu-close {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-color: rgb(255 255 255 / 35%);
+    background: rgb(255 255 255 / 10%);
+    box-shadow: none;
+    color: white;
+  }
+
+  .sidebar .menu-button {
+    grid-row: 1;
+    grid-column: 2;
+  }
+
+  .sidebar .menu-close {
+    align-self: flex-end;
+  }
+
+  .sidebar :is(.menu-button, .menu-close) .icon {
+    width: 24px;
+    height: 24px;
+  }
+
+  .sidebar .brand {
+    align-self: center;
+  }
+
+  .sidebar .menu {
+    position: fixed;
+    z-index: 30;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: min(82vw, 300px);
+    padding: 14px 14px 20px;
+    overflow-y: auto;
+    border-radius: 0 22px 22px 0;
+    background: var(--dark);
+    box-shadow: var(--shadow-dark);
+    /* Hidden, not only moved away, so the keyboard cannot reach a closed menu. */
+    visibility: hidden;
+    transform: translateX(-100%);
+    transition:
+      transform 0.2s,
+      visibility 0s 0.2s;
+  }
+
+  .sidebar .menu.open {
+    visibility: visible;
+    transform: none;
+    transition: transform 0.2s;
+  }
+
+  .sidebar .menu nav {
+    flex: none;
+    flex-flow: column nowrap;
+  }
+
+  .sidebar .menu nav a {
+    padding: 12px 14px;
+  }
+
+  .sidebar .menu nav .icon {
+    display: block;
+    flex: none;
+  }
+
+  .sidebar .menu .languages {
+    flex: none;
+    margin-top: auto;
+  }
+
+  .sidebar .menu .account {
+    margin-top: auto;
+    padding: 16px 6px 0;
+    border-top: 1px solid rgb(255 255 255 / 14%);
+  }
+
+  .sidebar .menu .languages + .account {
+    margin-top: 0;
+  }
+
+  .sidebar .menu .account .avatar {
+    display: grid;
+  }
+
+  /* The dim page behind the open menu. A tap on it closes the menu. */
+  .sidebar .menu-shade {
+    position: fixed;
+    z-index: 25;
+    inset: 0;
+    display: block;
+    background: rgb(9 22 40 / 55%);
+  }
+}
