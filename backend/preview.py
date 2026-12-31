@@ -6,6 +6,7 @@ then publishes it. Publishing does not approve anything.
 
 import activity
 import store
+from tasks import show_ready_tasks
 
 
 class CannotPublish(Exception):
@@ -53,5 +54,6 @@ def publish(revision_id: str) -> dict:
         check_no_newer(revision["previous_revision_id"])
         check_earlier(revision)
         revision["status"] = "published"
+        show_ready_tasks(revision)  # Only what did not change, such as a form deadline that is the same as before.
         activity.add(revision, activity.office(revision), "Published the notice")
         return store.save(revision)

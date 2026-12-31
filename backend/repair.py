@@ -7,7 +7,7 @@ keep them, replace them with a new one, or cancel them. A finished task is never
 
 import store
 from progress import published_versions
-from rules import as_they_are_now, exam_state, find_change, join_words, new_value, notice_type
+from rules import as_they_are_now, exam_state, find_change, join_words, new_value, notice_type, work_id
 
 OPEN = ("todo", "waiting_approval")
 
@@ -83,9 +83,9 @@ def _not_needed(revision: dict, student: dict, old: dict, visible: list[dict]) -
 
 def _topic(task: dict) -> str:
     """What a task is about. A student needs at most one open task about each."""
-    if task["kind"] == "action":
-        return "work"  # Apply, or upload what is missing.
-    change_id = task["id"].split(":")[-1]
+    change_id = work_id(task)
+    if task["kind"] == "action":  # Apply, upload what is missing, or fill the exam form. Paying the exam fee is separate.
+        return "c_fee" if change_id == "c_fee" else "work"
     return change_id if change_id in ("c_reporting_time", "c_exam_time", "c_hall") else "eligibility"
 
 

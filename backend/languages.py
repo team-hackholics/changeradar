@@ -101,6 +101,12 @@ TEXTS = {
         ),
         ("The {fact} was {value} before.", "पहले {fact}: {value}।", "आधी {fact}: {value}."),
         ("The revised notice gives this {fact}.", "यह जानकारी बदले हुए नोटिस से है: {fact}।", "ही माहिती बदललेल्या नोटीसमधून आहे: {fact}."),
+        ("Fill the exam form", "परीक्षा फ़ॉर्म भरें", "परीक्षा अर्ज भरा"),
+        ("Pay the exam fee", "परीक्षा शुल्क भरें", "परीक्षा शुल्क भरा"),
+        ("Fill it on the college’s own site, not here.", "इसे कॉलेज की अपनी वेबसाइट पर भरें, यहाँ नहीं।", "हा कॉलेजच्या स्वतःच्या वेबसाइटवर भरा, इथे नाही."),
+        ("Pay it on the college’s own site, not here.", "इसे कॉलेज की अपनी वेबसाइट पर भरें, यहाँ नहीं।", "हे कॉलेजच्या स्वतःच्या वेबसाइटवर भरा, इथे नाही."),
+        ("The fee is {any}.", "शुल्क {any} है।", "शुल्क {any} आहे."),
+        ("Only the office can mark the fee as paid.", "शुल्क भरा गया है, यह केवल कॉलेज ऑफिस दर्ज कर सकता है।", "शुल्क भरल्याची नोंद फक्त कॉलेज ऑफिस करू शकते."),
         ("This is about your {any} exam.", "यह आपकी {any} परीक्षा के बारे में है।", "हे तुमच्या {any} परीक्षेबद्दल आहे."),
         (
             "The exam is now about {any}, and you do not take it.",
@@ -216,6 +222,8 @@ TEXTS = {
         ("What is the new limit, in rupees a year?", "नई सीमा क्या है, साल के कितने रुपये?", "नवीन मर्यादा किती आहे, वर्षाला किती रुपये?"),
         ("Which subject is the exam about?", "परीक्षा किस विषय की है?", "परीक्षा कोणत्या विषयाची आहे?"),
         ("When does the exam start?", "परीक्षा कब शुरू होगी?", "परीक्षा कधी सुरू होईल?"),
+        ("What is the exam fee, in rupees?", "परीक्षा शुल्क कितने रुपये है?", "परीक्षा शुल्क किती रुपये आहे?"),
+        ("What is the last date and time for the exam form?", "परीक्षा फ़ॉर्म की अंतिम तारीख और समय क्या है?", "परीक्षा अर्जाची शेवटची तारीख आणि वेळ काय आहे?"),
         ("Where is the exam?", "परीक्षा कहाँ है?", "परीक्षा कुठे आहे?"),
         (
             "Does the new {rule} apply to students who have already applied?",
@@ -266,6 +274,7 @@ TEXTS = {
         ("Please give a date and a time, for example 2027-01-10T17:00.", "तारीख और समय दोनों दें।", "तारीख आणि वेळ दोन्ही द्या."),
         ("Please write where the exam is, for example Hall B.", "लिखें कि परीक्षा कहाँ है, जैसे Hall B।", "परीक्षा कुठे आहे ते लिहा, उदाहरणार्थ Hall B."),
         ("Please give the limit in rupees a year, for example 250000.", "साल की सीमा रुपयों में लिखें, जैसे 250000।", "वर्षाची मर्यादा रुपयांत लिहा, उदाहरणार्थ 250000."),
+        ("Please give the exam fee in whole rupees, for example 1200.", "परीक्षा शुल्क पूरे रुपयों में लिखें, जैसे 1200।", "परीक्षा शुल्क पूर्ण रुपयांत लिहा, उदाहरणार्थ 1200."),
         ("Please give a CGPA from 0 to 10, for example 7.5.", "0 से 10 के बीच CGPA लिखें, जैसे 7.5।", "0 ते 10 मधील CGPA लिहा, उदाहरणार्थ 7.5."),
         ("Please write at least one item.", "कम से कम एक चीज़ लिखें।", "किमान एक गोष्ट लिहा."),
         ("Use commas between items.", "चीज़ों के बीच कॉमा लगाएँ।", "गोष्टींमध्ये स्वल्पविराम द्या."),
@@ -322,6 +331,7 @@ TEXTS = {
         ("nothing changes for this student", "आपके लिए कुछ नहीं बदला", "तुमच्यासाठी काहीही बदललेले नाही"),
         ("the new list of documents is not clear yet", "दस्तावेज़ों की नई सूची अभी साफ़ नहीं है", "कागदपत्रांची नवीन यादी अजून स्पष्ट नाही"),
         ("the new deadline is not clear yet", "नई अंतिम तारीख अभी साफ़ नहीं है", "नवीन शेवटची तारीख अजून स्पष्ट नाही"),
+        ("the exam form is still to be filled", "परीक्षा फ़ॉर्म भरना अभी बाकी है", "परीक्षा अर्ज भरणे अजून बाकी आहे"),
         ("fewer documents are needed", "अब कम दस्तावेज़ चाहिए", "आता कमी कागदपत्रे लागतील"),
         ("there is now a deadline", "अब एक अंतिम तारीख है", "आता एक शेवटची तारीख आहे"),
         ("the deadline is {shift}", "अंतिम तारीख अब {shift} है", "शेवटची तारीख आता {shift} आहे"),
@@ -398,6 +408,8 @@ TEXTS = {
         ("exam time", "परीक्षा का समय", "परीक्षेची वेळ"),
         ("reporting time", "पहुँचने का समय", "पोहोचण्याची वेळ"),
         ("hall", "हॉल", "हॉल"),
+        ("form deadline", "फ़ॉर्म की अंतिम तारीख", "अर्जाची शेवटची तारीख"),
+        ("exam fee", "परीक्षा शुल्क", "परीक्षा शुल्क"),
         ("time", "समय", "वेळ"),
     ],
     "fact_in": [
@@ -405,6 +417,8 @@ TEXTS = {
         ("exam time", "परीक्षा के समय में", "परीक्षेच्या वेळेत"),
         ("reporting time", "पहुँचने के समय में", "पोहोचण्याच्या वेळेत"),
         ("hall", "हॉल में", "हॉलमध्ये"),
+        ("form deadline", "फ़ॉर्म की अंतिम तारीख में", "अर्जाच्या शेवटच्या तारखेत"),
+        ("exam fee", "परीक्षा शुल्क में", "परीक्षा शुल्कात"),
     ],
     "rule": [
         ("minimum CGPA", "न्यूनतम CGPA", "किमान CGPA"),
@@ -424,6 +438,7 @@ TEXTS = {
         ("subject", "विषय", "विषय"),
         ("exam time", "परीक्षा का समय", "परीक्षेची वेळ"),
         ("hall", "हॉल", "हॉल"),
+        ("exam fee", "परीक्षा शुल्क", "परीक्षा शुल्क"),
     ],
 }
 

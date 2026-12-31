@@ -26,7 +26,7 @@ Return exactly this shape, with at most 4 lookups, the most useful one first:
 {"lookups": [{"tool": "...", "notice": "n1" or null, "field": "..." or null}]}
 
 The tools:
-- detail: one detail of a notice, before and now. Needs a field: deadline, documents, branches, min_cgpa, reporting_time, max_income, subject, exam_time or hall.
+- detail: one detail of a notice, before and now. Needs a field: deadline, documents, branches, min_cgpa, reporting_time, max_income, subject, exam_time, hall or fee. For an exam, the deadline is the last date for the exam form and the fee.
 - result: whether this student is affected or can apply, and why.
 - changes: everything that changed in a notice.
 - tasks: what this student still has to do. The notice can be null, for all notices.
@@ -41,7 +41,7 @@ Rules:
 """
 
 # For when both AIs are busy: words in the question, and what to look up for them.
-DONE = r"\b(i|i have|i've|i already|i have already) (sent|uploaded|submitted|applied|finished|did|done)\b"
+DONE = r"\b(i|i have|i've|i already|i have already) (sent|uploaded|submitted|applied|finished|filled|paid|did|done)\b"
 WORDS = [
     (r"can i|eligible|allowed|affect(s|ed)?|qualify", "result", None),
     (r"deadline|last date|due|by when|still apply|how long", "detail", "deadline"),
@@ -49,6 +49,7 @@ WORDS = [
     (r"branch(es)?", "detail", "branches"),
     (r"cgpa|marks|grades?", "detail", "min_cgpa"),
     (r"income", "detail", "max_income"),
+    (r"fees?", "detail", "fee"),
     (r"hall|where|venue|room", "detail", "hall"),
     (r"report|reach", "detail", "reporting_time"),
     (r"exams?", "detail", "exam_time"),
@@ -65,6 +66,7 @@ WORDS_HINDI_MARATHI = [
     (r"ब्रांच|शाखा", "detail", "branches"),
     (r"सीजीपीए|न्यूनतम|किमान", "detail", "min_cgpa"),
     (r"आय की|आमदनी|उत्पन्न", "detail", "max_income"),
+    (r"शुल्क|फीस|फ़ीस|(?<!\S)फी(?!\S)", "detail", "fee"),
     (r"हॉल|कहाँ|कहां|कुठे", "detail", "hall"),
     (r"पहुँच|पहुंच|पोहोच", "detail", "reporting_time"),
     (r"परीक्ष", "detail", "exam_time"),
@@ -196,8 +198,8 @@ def _tasks(page: dict, revision: dict | None, finish: bool) -> list[dict]:
     ]
     if not open_tasks:
         return [{"kind": "nothing", "notice": revision["title"] if revision else None}]
-    keep = ("id", "title", "notice", "due", "time_left", "quote")
-    return [{"kind": "task", "can_finish": finish, **{key: task[key] for key in keep}} for task in open_tasks]
+    keep = ("id", "title", "notice", "due", "time_left", "quote", "confirmed_by")
+    return [{"kind": "task", "can_finish": finish and not task["confirmed_by"], **{key: task[key] for key in keep}} for task in open_tasks]
 
 
 def _same_notice(task: dict, revision: dict) -> bool:

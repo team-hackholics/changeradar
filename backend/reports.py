@@ -16,7 +16,7 @@ import extra_rules
 import store
 from progress import INDIA
 from questions import NotAllowed, show_value
-from rules import add_outcomes, as_they_are_now, eligibility, find_change, join_words, new_value, passes
+from rules import add_outcomes, as_they_are_now, eligibility, find_change, join_words, new_value, notice_type, passes
 
 LONGEST = 300  # Letters, for the student and for the office.
 KINDS = {"details": "my details are wrong", "notice": "the notice was read wrong", "other": "something else"}
@@ -113,10 +113,10 @@ def check_again(revision: dict, student_id: str) -> dict:
 
 
 def _has_finished(revision: dict, student_id: str) -> bool:
-    return any(
-        task["student_id"] == student_id and task["kind"] == "action" and task["status"] == "done"
-        for task in revision["tasks"]
-    )
+    """An exam can have two tasks, the form and the fee. Then both must be done."""
+    theirs = [task for task in revision["tasks"] if task["student_id"] == student_id and task["kind"] == "action"]
+    statuses = {task["status"] for task in theirs}
+    return "done" in statuses and "todo" not in statuses
 
 
 def _with_finished(revision: dict, student_id: str, reason: str) -> str:
@@ -126,7 +126,7 @@ def _with_finished(revision: dict, student_id: str, reason: str) -> str:
 
 def _with_sent(revision: dict, student: dict) -> dict:
     """The student may have finished the task of this notice too. Then its documents are in."""
-    if not _has_finished(revision, student["id"]):
+    if notice_type(revision) == "exam" or not _has_finished(revision, student["id"]):
         return student
     sent = student["submitted"] + (new_value(revision, "documents") or [])
     return {**student, "applied": True, "submitted": list(dict.fromkeys(sent))}
