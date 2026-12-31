@@ -197,7 +197,7 @@ export type Answer = {
 // `demo` is true when the backend uses a made-up date.
 export type Progress = Clock & { students: StudentProgress[] }
 
-// The notice we are working on, so every page opens the same one. rev1 is the sample.
+// The notice we are working on, so every page opens the same one. On a new device, Home chooses it.
 const OPEN_KEY = 'changeradar.revision'
 
 export function currentRevisionId(): string {
