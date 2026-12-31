@@ -13,6 +13,7 @@ const names: Record<string, Text> = {
   subject: 'Subject',
   exam_time: 'Exam time',
   hall: 'Hall',
+  fee: 'Exam fee',
   x_active_backlogs: 'Rule: active backlogs',
   x_study_year: 'Rule: year of study',
   x_class_10: 'Rule: class 10 marks',
@@ -62,10 +63,13 @@ export function showValue(field: string, value: Side['value']): string {
   if (field === 'reporting_time') {
     return new Date(`2000-01-01T${value}:00+05:30`).toLocaleTimeString(locale, { ...india, timeStyle: 'short' })
   }
-  if (field === 'max_income') return t('{money} a year', { money: `₹${Number(value).toLocaleString('en-IN')}` })
+  if (field === 'max_income') return t('{money} a year', { money: showRupees(value) })
+  if (field === 'fee') return showRupees(value)
   if (field === 'min_cgpa') return showCgpa(Number(value))
   return String(value)
 }
+
+const showRupees = (value: string | number) => `₹${Number(value).toLocaleString('en-IN')}`
 
 // 7.0, 7.5 and 7.25. Never rounded to 7.3, because that could look like enough.
 export const showCgpa = (value: number) => value.toFixed(2).replace(/0$/, '')
@@ -80,6 +84,7 @@ const fieldIcons: Record<string, IconName> = {
   subject: 'book',
   exam_time: 'calendar',
   hall: 'place',
+  fee: 'rupee',
 }
 
 /** The icon of one detail of a notice. Every other rule gets the same one. */

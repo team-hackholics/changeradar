@@ -1,14 +1,16 @@
-import { useEffect, useState } from 'react'
+import { type ChangeEvent, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import {
   currentRevisionId,
   getProgress,
   getRevision,
+  type PaidList,
   runReminders,
   type Progress as ProgressData,
   type Revision,
   revisionToOpen,
   type StudentProgress,
+  uploadPaidList,
 } from '../api'
 import { CardHead, Note } from '../cards'
 import { Avatar, Icon, type IconName } from '../icons'
@@ -37,13 +39,23 @@ const taskNames: Record<StudentProgress['tasks'][number]['status'], string> = {
   done: 'Done',
 }
 
+// What the paid list did, in one line.
+function describe({ paid, already, no_fee, unknown }: PaidList): string {
+  const parts = [paid.length > 0 ? `Marked as paid: ${paid.join(', ')}.` : 'Nobody new was marked as paid.']
+  if (already.length > 0) parts.push(`Already paid: ${already.join(', ')}.`)
+  if (no_fee.length > 0) parts.push(`No open fee: ${no_fee.join(', ')}.`)
+  if (unknown.length > 0) parts.push(`We do not know these ids: ${unknown.join(', ')}.`)
+  return parts.join(' ')
+}
+
 export default function Progress() {
   const [revision, setRevision] = useState<Revision | null>(null)
   const [progress, setProgress] = useState<ProgressData | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(true)
   const [checks, setChecks] = useState(0)
-  const [reminded, setReminded] = useState('')
+  const [message, setMessage] = useState('')
+  const paidList = useRef<HTMLInputElement>(null)
 
   // Runs when the page opens, and again after each click on "Check again".
   // Both calls start together, and the page is drawn once both have answered.
@@ -64,15 +76,31 @@ export default function Progress() {
     setChecks(checks + 1)
   }
 
+  async function markPaid(event: ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget
+    const file = input.files?.[0]
+    if (!file) return
+    setBusy(true)
+    setMessage('')
+    try {
+      setMessage(describe(await uploadPaidList(currentRevisionId(), file)))
+      checkAgain()
+    } catch (problem) {
+      setError((problem as Error).message)
+      setBusy(false)
+    }
+    input.value = '' // So the same file can be chosen again.
+  }
+
   async function remind() {
     setBusy(true)
-    setReminded('')
+    setMessage('')
     try {
       const { sent, already } = await runReminders(currentRevisionId())
       const names = [...new Set(sent.map((item) => item.student))].join(', ')
-      if (names) setReminded(`Reminded ${names}. They see it on their tasks page.`)
-      else if (already) setReminded('Everyone who is stuck was already reminded in the last 24 hours.')
-      else setReminded('Nobody is stuck, so no reminder was needed.')
+      if (names) setMessage(`Reminded ${names}. They see it on their tasks page.`)
+      else if (already) setMessage('Everyone who is stuck was already reminded in the last 24 hours.')
+      else setMessage('Nobody is stuck, so no reminder was needed.')
       checkAgain()
     } catch (problem) {
       setError((problem as Error).message)
@@ -101,6 +129,9 @@ export default function Progress() {
   }
 
   const { students, demo, now } = progress
+  const hasFee = students.some(({ tasks }) =>
+    tasks.some((task) => task.confirmed_by === 'office' && task.status !== 'waiting_approval'),
+  )
   const count = (state: StudentProgress['state']) => students.filter((student) => student.state === state).length
 
   return (
@@ -148,12 +179,26 @@ export default function Progress() {
             Run reminders now
           </button>
         )}
+        {revision.status === 'published' && hasFee && (
+          <>
+            <button type="button" className="second" disabled={busy} onClick={() => paidList.current?.click()}>
+              <Icon name="upload" />
+              Upload paid list
+            </button>
+            <input ref={paidList} type="file" accept=".csv,text/csv" aria-label="Paid list (CSV)" hidden onChange={markPaid} />
+          </>
+        )}
         <button type="button" className="refresh" disabled={busy} onClick={checkAgain}>
           <Icon name="refresh" />
           {busy ? 'Checking…' : 'Check again'}
         </button>
       </div>
-      <p aria-live="polite">{reminded}</p>
+      {revision.status === 'published' && hasFee && (
+        <p>
+          <small>The paid list is a CSV file with an “id” column: the students who have paid on the college’s own site.</small>
+        </p>
+      )}
+      <p aria-live="polite">{message}</p>
       {error && <p role="alert">{error}</p>}
 
       {students.map((student) => (

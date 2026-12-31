@@ -91,6 +91,7 @@ const words = {
   Subject: ['विषय', 'विषय'],
   'Exam time': ['परीक्षा का समय', 'परीक्षेची वेळ'],
   Hall: ['हॉल', 'हॉल'],
+  'Exam fee': ['परीक्षा शुल्क', 'परीक्षा शुल्क'],
   'Rule: active backlogs': ['नियम: बाकी बैकलॉग', 'नियम: बाकी बॅकलॉग'],
   'Rule: year of study': ['नियम: पढ़ाई का साल', 'नियम: शिक्षणाचे वर्ष'],
   'Rule: class 10 marks': ['नियम: कक्षा 10 के अंक', 'नियम: इयत्ता 10 चे गुण'],
@@ -113,6 +114,10 @@ const words = {
   'you have not finished this yet.': ['आपने यह अभी पूरा नहीं किया है।', 'तुम्ही हे अजून पूर्ण केलेले नाही.'],
   'Sent {date}': ['भेजा गया: {date}', 'पाठवले: {date}'],
   'From the notice, page {page}': ['नोटिस से, पेज {page}', 'नोटीसमधून, पान {page}'],
+  'The office confirms this after you have paid.': [
+    'आपके शुल्क भरने के बाद कॉलेज ऑफिस इसकी पुष्टि करता है।',
+    'तुम्ही शुल्क भरल्यानंतर कॉलेज ऑफिस याची खात्री करते.',
+  ],
   'Mark as done': ['पूरा हुआ, ऐसा चुनें', 'पूर्ण झाले म्हणून नोंदवा'],
   'Add to calendar': ['कैलेंडर में जोड़ें', 'कॅलेंडरमध्ये जोडा'],
   'Nothing for {name} right now. A task appears here after the office approves a change that affects them.': [
@@ -297,6 +302,7 @@ const words = {
   'Your answer: {value}': ['आपका जवाब: {value}', 'तुमचे उत्तर: {value}'],
   'Change answer': ['जवाब बदलें', 'उत्तर बदला'],
   'For example 250000': ['जैसे 250000', 'उदाहरणार्थ 250000'],
+  'For example 1200': ['जैसे 1200', 'उदाहरणार्थ 1200'],
   'Use commas between items': ['चीज़ों के बीच कॉमा लगाएँ', 'गोष्टींमध्ये स्वल्पविराम द्या'],
   'Save answer': ['जवाब सेव करें', 'उत्तर जतन करा'],
 } satisfies Record<string, [hindi: string, marathi: string]>

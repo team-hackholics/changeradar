@@ -43,6 +43,12 @@ function TaskCard({ task, busy, error, onDone, onCalendar }: CardProps) {
           </blockquote>
         </div>
       )}
+      {task.confirmed_by === 'office' && task.status === 'todo' && (
+        <p className="with-icon">
+          <Icon name="info" />
+          {t('The office confirms this after you have paid.')}
+        </p>
+      )}
       {(onDone || onCalendar) && (
         <div className="question">
           <div className="buttons">
@@ -131,7 +137,7 @@ function TaskList({ student, isMe, onFinished }: { student: Student; isMe: boole
                   task={task}
                   busy={busy}
                   error={problem.taskId === task.id ? problem.message : undefined}
-                  onDone={group.canFinish ? () => markDone(task) : undefined}
+                  onDone={group.canFinish && !task.confirmed_by ? () => markDone(task) : undefined}
                   onCalendar={isMe && task.status === 'todo' && hasDate(task) ? () => addToCalendar(task) : undefined}
                 />
               ))}

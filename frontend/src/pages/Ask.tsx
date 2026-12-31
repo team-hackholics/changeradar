@@ -81,6 +81,7 @@ function Block({ block }: { block: AnswerBlock }) {
             </>
           )
         )}
+        {block.confirmed_by === 'office' && <p>{t('The office confirms this after you have paid.')}</p>}
         {error && <p role="alert">{error}</p>}
       </div>
     )
