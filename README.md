@@ -141,7 +141,7 @@ flowchart LR
 
 ## Test results
 
-Run with the real AI on 30 December 2026. The notices are made up, and the right answers were worked out by hand.
+Run with the real AI on 30 December 2026, before the agent learned to read the form deadline and the exam fee on 31 December. We have not run them again since. The notices are made up, and the right answers were worked out by hand.
 
 | Test | Result |
 |---|---|
@@ -184,7 +184,7 @@ uvicorn main:app --reload
 
 On Mac or Linux, use `source .venv/bin/activate` and `cp`.
 
-Put your own Gemini or Groq key in `backend/.env`. Emails need a free Brevo account, and are off without one. You can leave the Supabase lines empty: notices are then saved in `backend/data/`. Without any AI key, only the two sample notices work, from a saved reading.
+Put your own Gemini or Groq key in `backend/.env`. Emails need a free Brevo account, and are off without one. You can leave the Supabase lines empty: notices are then saved in `backend/data/`. Without any AI key, only the sample notices work, from a saved reading.
 
 **Website**, in a second window:
 
