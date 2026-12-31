@@ -6,9 +6,9 @@
 
 An AI agent that reads a revised college notice, finds what changed,<br/>and gives each student their own tasks, with the line from the notice as proof.
 
-**[Open the app](https://changeradar.vercel.app)** · **[Watch the video](VIDEO_LINK)** · [Try it in 2 minutes](#try-it-in-2-minutes) · [How it works](#how-it-works) · [Test results](#test-results) · [Run it yourself](#run-it-on-your-own-pc)
+**[Open the app](https://changeradar.vercel.app)** · **[Watch the video](https://drive.google.com/file/d/1OC7WZgoDOYChcodgECQL_CXE7yoasGag/view)** · [Try it in 2 minutes](#try-it-in-2-minutes) · [How it works](#how-it-works) · [Test results](#test-results) · [Run it yourself](#run-it-on-your-own-pc)
 
-<a href="VIDEO_LINK"><img src="docs/images/video.jpg" alt="Watch the ChangeRadar video, 3 minutes 56 seconds" width="820"></a>
+<a href="https://drive.google.com/file/d/1OC7WZgoDOYChcodgECQL_CXE7yoasGag/view"><img src="docs/images/video.jpg" alt="Watch the ChangeRadar video, 3 minutes 56 seconds" width="820"></a>
 
 </div>
 
