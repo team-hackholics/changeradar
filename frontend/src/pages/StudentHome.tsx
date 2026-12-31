@@ -3,7 +3,7 @@ import { Link } from 'react-router'
 import { getStudentHome, type Student, type StudentHome as Home, t } from '../api'
 import { CardHead } from '../cards'
 import { Icon, type IconName } from '../icons'
-import { outcomeNames, showField, showValue } from '../show'
+import { outcomeNames, showField, showValue, showCgpa } from '../show'
 import './notices.css'
 import './progress.css'
 import './home.css'
@@ -69,7 +69,7 @@ export default function StudentHome({ student: me }: { student: Student }) {
     yes ? t('Applied. Submitted: {list}', { list: done(submitted) }) : t('Not applied')
   const details: { name: string; icon: IconName; value: string }[] = [
     { name: t('Branch'), icon: 'layers', value: student.branch },
-    { name: t('CGPA'), icon: 'award', value: student.cgpa.toFixed(1) },
+    { name: t('CGPA'), icon: 'award', value: showCgpa(student.cgpa) },
     { name: t('Subjects'), icon: 'book', value: student.subjects.join(', ') },
     { name: t('Placement drive'), icon: 'building', value: applied(student.applied, student.submitted) },
     { name: t('Scholarship'), icon: 'rupee', value: applied(student.scholarship.applied, student.scholarship.submitted) },
