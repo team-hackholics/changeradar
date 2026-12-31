@@ -74,20 +74,37 @@ def added() -> list[dict]:
 # Reading the file
 
 
-def read_list(data: bytes) -> list[dict]:
-    """The students in a CSV file. All of them or none: one bad line stops the whole file."""
+def _open_file(data: bytes, needed: list[str]) -> csv.DictReader:
+    """A CSV file whose first line names at least these columns."""
     if len(data) > MOST_BYTES:
         raise BadList(f"This file is too big. Please upload at most {MOST_STUDENTS} students.")
     try:
         text = data.decode("utf-8-sig")  # Excel puts an invisible mark at the start.
     except UnicodeDecodeError:
         raise BadList("Please save the file as “CSV UTF-8” and upload it again.") from None
+    reader = csv.DictReader(io.StringIO(text, newline=""))
+    columns = [str(name).strip().lower() for name in reader.fieldnames or []]
+    if missing := [name for name in needed if name not in columns]:
+        raise BadList(f"The first line must name the columns. These are missing: {', '.join(missing)}.")
+    reader.fieldnames = columns
+    return reader
+
+
+def read_ids(data: bytes) -> list[str]:
+    """Only the "id" column of a CSV file. The other columns are not used and not saved."""
     try:
-        reader = csv.DictReader(io.StringIO(text, newline=""))
-        columns = [str(name).strip().lower() for name in reader.fieldnames or []]
-        if missing := [name for name in NEEDED if name not in columns]:
-            raise BadList(f"The first line must name the columns. These are missing: {', '.join(missing)}.")
-        reader.fieldnames = columns
+        ids = [(row["id"] or "").strip().lower() for row in _open_file(data, ["id"])]
+    except csv.Error:
+        raise BadList("We could not read this file. Please upload a CSV file.") from None
+    if not (ids := list(dict.fromkeys(item for item in ids if item))):
+        raise BadList("The file has no student ids.")
+    return ids
+
+
+def read_list(data: bytes) -> list[dict]:
+    """The students in a CSV file. All of them or none: one bad line stops the whole file."""
+    try:
+        reader = _open_file(data, NEEDED)
         found, problems, seen = [], [], set()
         for row in reader:
             row = {name: (value or "").strip() for name, value in row.items() if name}

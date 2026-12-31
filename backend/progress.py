@@ -94,6 +94,7 @@ def _student(student: dict, versions: list[dict], now: datetime) -> dict:
                 "title": task["title"],
                 "status": task["status"],
                 "due": task["due"],
+                "confirmed_by": task.get("confirmed_by"),
                 "stuck": is_stuck(task, now),
                 "time_left": time_left(task["due"], now) if task["due"] and task["status"] == "todo" else None,
                 "reminded_at": task.get("reminded_at"),

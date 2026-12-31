@@ -31,7 +31,7 @@ function NoticeCard({ notice }: { notice: Notice }) {
         <tbody>
           {notice.changes.map((change) => (
             <tr key={change.field}>
-              <th scope="row">{showField(change.field)}</th>
+              <th scope="row">{showField(change.field, notice.notice_type)}</th>
               <td>{showValue(change.field, change.old)}</td>
               <td>{showValue(change.field, change.new)}</td>
             </tr>

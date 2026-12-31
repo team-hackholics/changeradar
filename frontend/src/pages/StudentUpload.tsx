@@ -117,7 +117,7 @@ function OwnNotice({ revision, onSaved }: CardProps) {
 
       {changes.map((change) => (
         <section className="change" key={change.id}>
-          <CardHead icon={fieldIcon(change.field)} title={showField(change.field)}>
+          <CardHead icon={fieldIcon(change.field)} title={showField(change.field, revision.notice_type)}>
             {affected && <span className={`status ${change.status}`}>{t(statuses[change.status])}</span>}
           </CardHead>
           <BeforeNow
@@ -155,7 +155,7 @@ function OwnNotice({ revision, onSaved }: CardProps) {
           {affected && ready.includes(change) && (
             <div className="question">
               <button type="button" disabled={busy} onClick={() => confirm(change.id, [change])}>
-                {t('Confirm')}<span className="hidden"> {showField(change.field)}</span>
+                {t('Confirm')}<span className="hidden"> {showField(change.field, revision.notice_type)}</span>
               </button>
             </div>
           )}

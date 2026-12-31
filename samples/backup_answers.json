@@ -1,5 +1,115 @@
 {
-  "b548e7cd09151c3e7266426115e92bc2d39e4df1e15065d8f070c0330261e2fb": {
+  "b9b59fc2e980be0c16c4272a3479625c50d0225f248696c9f7cda262032ddc3b": {
+    "notice_type": "exam",
+    "notice_date": "2027-01-04",
+    "title": "Semester exam form",
+    "fields": {
+      "subject": {
+        "value": "Mathematics",
+        "page": 1,
+        "quote": "Subject: Mathematics",
+        "vague": false
+      },
+      "exam_time": {
+        "value": "2027-02-08T10:00:00+05:30",
+        "page": 1,
+        "quote": "Exam: 8 February 2027, 10:00 AM",
+        "vague": false
+      },
+      "hall": {
+        "value": "Hall A",
+        "page": 1,
+        "quote": "Venue: Hall A",
+        "vague": false
+      },
+      "branches": {
+        "value": [
+          "Computer",
+          "IT",
+          "Electronics",
+          "Mechanical"
+        ],
+        "page": 1,
+        "quote": "For: Computer, IT, Electronics, Mechanical",
+        "vague": false
+      },
+      "reporting_time": {
+        "value": "09:30",
+        "page": 1,
+        "quote": "Report by 9:30 AM.",
+        "vague": false
+      },
+      "deadline": {
+        "value": "2027-01-20T17:00:00+05:30",
+        "page": 1,
+        "quote": "Last date for the form and the fee: 20 January 2027, 5:00 PM",
+        "vague": false
+      },
+      "fee": {
+        "value": 1200,
+        "page": 1,
+        "quote": "Exam fee: Rs 1,200",
+        "vague": false
+      }
+    },
+    "other_rules": []
+  },
+  "976655736a21db893826b572f1ecfad9ababd1cbfe0b52d9cb0c35a117358bda": {
+    "notice_type": "exam",
+    "notice_date": "2027-01-08",
+    "title": "Semester exam form",
+    "fields": {
+      "subject": {
+        "value": "Mathematics",
+        "page": 1,
+        "quote": "Subject: Mathematics",
+        "vague": false
+      },
+      "exam_time": {
+        "value": "2027-02-08T10:00:00+05:30",
+        "page": 1,
+        "quote": "Exam: 8 February 2027, 10:00 AM",
+        "vague": false
+      },
+      "hall": {
+        "value": "Hall A",
+        "page": 1,
+        "quote": "Venue: Hall A",
+        "vague": false
+      },
+      "branches": {
+        "value": [
+          "Computer",
+          "IT",
+          "Electronics",
+          "Mechanical"
+        ],
+        "page": 1,
+        "quote": "For: Computer, IT, Electronics, Mechanical",
+        "vague": false
+      },
+      "reporting_time": {
+        "value": "09:30",
+        "page": 1,
+        "quote": "Report by 9:30 AM.",
+        "vague": false
+      },
+      "deadline": {
+        "value": "2027-01-15T17:00:00+05:30",
+        "page": 1,
+        "quote": "Last date for the form and the fee: 15 January 2027, 5:00 PM",
+        "vague": false
+      },
+      "fee": {
+        "value": 1200,
+        "page": 1,
+        "quote": "Exam fee: Rs 1,200",
+        "vague": false
+      }
+    },
+    "other_rules": []
+  },
+  "76de15febd18eded46811196344b0d3fbfc6bd1a7d2a01c1123e45bf8a086f6c": {
     "notice_type": "exam",
     "notice_date": "2027-01-02",
     "title": "Semester exam",
@@ -36,11 +146,13 @@
         "page": 1,
         "quote": "Report by 9:30 AM.",
         "vague": false
-      }
+      },
+      "deadline": null,
+      "fee": null
     },
     "other_rules": []
   },
-  "7f2239540e6257db7f1f5ed211b6a3cfce041e04043f11b0540a9d71a74f12ca": {
+  "7726768569083841c0adcf0c36acf01c1354231469056cd84b26b0da49244748": {
     "notice_type": "exam",
     "notice_date": "2027-01-05",
     "title": "Semester exam",
@@ -78,11 +190,23 @@
         "page": 1,
         "quote": "Report by 1:30 PM.",
         "vague": false
+      },
+      "deadline": {
+        "value": null,
+        "page": 1,
+        "quote": null,
+        "vague": false
+      },
+      "fee": {
+        "value": null,
+        "page": 1,
+        "quote": null,
+        "vague": false
       }
     },
     "other_rules": []
   },
-  "a7e3e4073b92e69a0de89e43048b7eee2b9c77e12f443cb2cf80292f426286b5": {
+  "6662fa27e8f7f9e006e2048e4f5f2380393c26361f957a10bf74a3f91d440555": {
     "notice_type": "placement",
     "notice_date": "2027-01-04",
     "title": "Summer internship drive",
@@ -126,7 +250,7 @@
     },
     "other_rules": []
   },
-  "74a613de675750839e45010a5fa9294f5a329d6bc7d09a564b28ae4f7176cf80": {
+  "fe341864503fd8930841fb6c7a13f1ec18d9d6bd0e019cce223f5b77511595aa": {
     "notice_type": "placement",
     "notice_date": "2027-01-07",
     "title": "Summer internship drive",
@@ -181,10 +305,10 @@
       }
     ]
   },
-  "3482ba317fc3923b8ee1eccf1303e8be8487c50f0abd0cfaf86d080ebc2f735d": {
+  "bfc6b13b23aaba7be6dd939f20f2dd7605071d09f693949cbf99b89e93c32e38": {
     "notice_type": "placement",
     "notice_date": "2027-01-02",
-    "title": "campus placement drive",
+    "title": "Campus placement drive",
     "fields": {
       "deadline": {
         "value": "2027-01-14T17:00:00+05:30",
@@ -224,7 +348,7 @@
     },
     "other_rules": []
   },
-  "42e34895d995c0a8179b1c04450e8c446f408f08902b4e1ac6f2ab0b493117c4": {
+  "bc33cbc69171efd1b3881a0a2cea0cde25d69ab3b9a9d486baea791433be5baf": {
     "notice_type": "placement",
     "notice_date": "2027-01-05",
     "title": "Campus placement drive",
@@ -269,7 +393,7 @@
     },
     "other_rules": []
   },
-  "c227557bad457750502a19c8a730f643081ee49c2ea564091f924d58081de256": {
+  "20c0e13e208c7e5e41f140e6fe882279b8566e7cfff724d6c787434d00ada062": {
     "notice_type": "placement",
     "notice_date": "2027-01-07",
     "title": "Campus placement drive",
@@ -315,7 +439,7 @@
     },
     "other_rules": []
   },
-  "ad83bf68655311bf6b6bedceb38d1b96ac5c255aff37414be9c13436b1925d32": {
+  "61952be9a97e58631b592e692a7cb93674016aa529a57fcaa185c1de83de2ccd": {
     "notice_type": "scholarship",
     "notice_date": "2027-01-02",
     "title": "Merit scholarship 2027",
@@ -359,7 +483,7 @@
     },
     "other_rules": []
   },
-  "b01e6ef62c55492c542cc67b130884e14e8c99a3ad92522fc1df6fb71a1978a6": {
+  "9e9dd27c8a22d8116ca8ee10cd816df066eb1a075db208d7cae452013c58bd0a": {
     "notice_type": "scholarship",
     "notice_date": "2027-01-05",
     "title": "Merit scholarship 2027",

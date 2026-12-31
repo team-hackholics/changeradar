@@ -96,7 +96,9 @@ export function AnswerBox({ question, change, busy, editing, onEdit, onAnswer }:
     number:
       change.field === 'max_income'
         ? { type: 'number', min: 1000, step: 1, placeholder: t('For example 250000') }
-        : { type: 'number', min: 0, max: 10, step: 0.01 },
+        : change.field === 'fee'
+          ? { type: 'number', min: 1, step: 1, placeholder: t('For example 1200') }
+          : { type: 'number', min: 0, max: 10, step: 0.01 },
     text: { type: 'text', placeholder: isList ? t('Use commas between items') : '' },
   }
   // A saved date looks like 2027-01-10T17:00:00+05:30. The calendar box wants only the first 16 letters.
@@ -261,7 +263,7 @@ export default function Questions() {
 
       {changes.map((change) => (
         <section className="change" key={change.id}>
-          <CardHead icon={fieldIcon(change.field)} title={showField(change.field)}>
+          <CardHead icon={fieldIcon(change.field)} title={showField(change.field, revision.notice_type)}>
             <span className={`status ${change.status}`}>{statusNames[change.status]}</span>
           </CardHead>
           <BeforeNow
@@ -298,7 +300,7 @@ export default function Questions() {
             <div className="question">
               <button type="button" disabled={busy} onClick={() => approve(change.id, [change])}>
                 <Icon name="check" />
-                Approve<span className="hidden"> {showField(change.field)}</span>
+                Approve<span className="hidden"> {showField(change.field, revision.notice_type)}</span>
               </button>
             </div>
           )}

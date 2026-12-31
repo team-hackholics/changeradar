@@ -162,6 +162,15 @@ def _income(line: str, value: int) -> bool:
     return value in numbers or bool(in_lakh)
 
 
+def _fee(line: str, value: int) -> bool:
+    """The line must have one amount only. With a late fee next to it, a person has to say which one counts."""
+    line = line.replace(",", "")
+    amounts = re.findall(r"(?:₹|\b(?:rs|inr|rupees)\.?)\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)\s*(?:/-|rupees\b)", line, re.I)
+    if amounts:
+        return {float(before or after) for before, after in amounts} == {value}
+    return _numbers(_DATES_AND_TIMES.sub(" ", line)) == {value}
+
+
 def _numbers(text: str) -> set[float]:
     return {float(number) for number in re.findall(r"\d+(?:\.\d+)?", text)}
 
@@ -175,6 +184,8 @@ def is_in_line(line: str, field: str, value, notice_date: date | None = None) ->
         return value in _numbers(line)
     if field == "max_income":
         return _income(line, value)
+    if field == "fee":
+        return _fee(line, value)
     if field == "branches":
         return _branches(line, value)
     if field == "documents":

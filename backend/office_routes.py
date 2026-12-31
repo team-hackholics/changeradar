@@ -9,6 +9,7 @@ from fastapi import APIRouter, HTTPException, UploadFile
 from pydantic import BaseModel
 
 import activity
+import fees
 import questions
 import repair
 import reports
@@ -107,6 +108,24 @@ def finish_task(task_id: str):
         store.save(revision)
         _work_out_later(revision)  # A newer version must not ask for this work again.
         return task
+
+
+@router.post("/revisions/{revision_id}/paid")
+def upload_paid_list(revision_id: str, file: UploadFile):
+    """A CSV with the ids of the students who have paid. Only the office can use this, as auth.py lets nobody else."""
+    try:
+        ids = students.read_ids(file.file.read(students.MOST_BYTES + 1))
+    except students.BadList as problem:
+        raise HTTPException(400, str(problem))
+    with store.lock:
+        _load(revision_id)
+        try:
+            result, changed = fees.mark_paid(revision_id, ids)
+        except questions.NotAllowed as error:
+            raise HTTPException(409, str(error))
+        for version in changed:
+            _work_out_later(version)  # A newer version must not ask for the fee again.
+        return result
 
 
 @router.get("/students/{student_id}/reports")

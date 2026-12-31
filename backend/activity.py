@@ -12,7 +12,7 @@ from progress import INDIA
 from questions import show_value
 
 APP = "ChangeRadar"
-PLACEMENT = {"deadline", "documents", "branches", "min_cgpa", "reporting_time"}  # What show_value can write.
+SHOWN = {"deadline", "documents", "branches", "min_cgpa", "reporting_time", "fee"}  # What show_value can write.
 FIELDS = {
     "deadline": "deadline",
     "documents": "documents",
@@ -23,6 +23,7 @@ FIELDS = {
     "subject": "subject",
     "exam_time": "exam time",
     "hall": "hall",
+    "fee": "exam fee",
 }
 
 
@@ -72,7 +73,7 @@ def answered(revision: dict, question: dict) -> None:
     value = change["resolved_value"]
     if question["answer_type"] == "yes_no":
         answer = str(question["answer"]).capitalize()
-    elif value is not None and change["field"] in PLACEMENT:
+    elif value is not None and change["field"] in SHOWN:
         answer = show_value(change["field"], value)
     else:
         answer = str(question["answer"])

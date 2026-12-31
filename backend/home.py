@@ -247,6 +247,7 @@ def _student_task(task: dict, revision: dict, now: datetime) -> dict:
         "time_left": progress.time_left(task["due"], now) if open_with_date else None,
         "stuck": progress.is_stuck(task, now),
         "due": task["due"],
+        "confirmed_by": task.get("confirmed_by"),
     }
 
 

@@ -10,8 +10,11 @@ from rules import (
     as_they_are_now,
     deadline_shift,
     eligibility,
+    exam_fee,
     exam_state,
     find_change,
+    form_deadline,
+    has_finished,
     is_unclear,
     join_words,
     new_value,
@@ -40,7 +43,7 @@ def add_tasks(revision: dict, students: list[dict]) -> dict:
     # A task that a student may have seen is never rewritten. Only hidden ones can still change.
     seen = {task["id"]: task for task in revision.get("tasks", []) if task["status"] != "waiting_approval"}
     revision["tasks"] = [seen.pop(task["id"], task) for task in tasks] + list(seen.values())
-    _show_ready_tasks(revision)
+    show_ready_tasks(revision)
     return revision
 
 
@@ -53,10 +56,12 @@ def approve_changes(revision: dict, change_ids: list[str]) -> None:
         raise NotAllowed("Please answer the question first.")
     for change in chosen:
         change["status"] = "approved"
-    _show_ready_tasks(revision)
+    show_ready_tasks(revision)
 
 
-def mark_done(task: dict) -> None:
+def mark_done(task: dict, by_office: bool = False) -> None:
+    if task.get("confirmed_by") == "office" and not by_office:
+        raise NotAllowed("Only the office can mark the fee as paid.")
     if task["status"] == "cancelled":  # The page was still open when a newer version was approved.
         raise NotAllowed("A newer notice changed this task. Please refresh the page to see your tasks now.")
     if task["status"] != "todo":
@@ -64,7 +69,7 @@ def mark_done(task: dict) -> None:
     task["status"] = "done"
 
 
-def _show_ready_tasks(revision: dict) -> None:
+def show_ready_tasks(revision: dict) -> None:
     if revision["status"] != "published":
         return
     approved = {change["id"] for change in revision["changes"] if change["status"] == "approved"}
@@ -218,13 +223,14 @@ def _reporting_task(revision: dict, student: dict) -> dict | None:
 
 
 def _exam_tasks(revision: dict, student: dict) -> list[dict]:
-    """Nothing to do, only things to know. Each fact is its own task, so it keeps its own source line."""
+    """Things to know, and then the form and the fee. Each fact is its own task, so it keeps its own source line."""
     state = exam_state(revision, student)
     if state in ("never", "unknown"):
         return []
     subject = new_value(revision, "subject")
     if state == "has":
-        return [task for field in EXAM_FACTS if (task := _exam_fact(revision, student, field, subject))]
+        facts = [_exam_fact(revision, student, field, subject) for field in EXAM_FACTS]
+        return [task for task in facts if task] + _form_tasks(revision, student, subject)
 
     # The first rule that this student meets in only one of the two notices.
     field = next(
@@ -246,7 +252,7 @@ def _exam_tasks(revision: dict, student: dict) -> list[dict]:
     why = f"The exam is now about {subject}." if field == "subject" else f"{student['branch']} students now have this exam."
     # The old notice was not for this student, so tell them every fact, not only the changed ones.
     facts = [_exam_fact(revision, student, name, subject, is_new=True) for name in EXAM_FACTS if name != "subject"]
-    return [_task(revision, student, change, [change], "info", title, [why])] + [task for task in facts if task]
+    return [_task(revision, student, change, [change], "info", title, [why])] + [task for task in facts if task] + _form_tasks(revision, student, subject)
 
 
 def _exam_fact(revision: dict, student: dict, field: str, subject: str | None, is_new: bool = False) -> dict | None:
@@ -274,12 +280,63 @@ def _exam_fact(revision: dict, student: dict, field: str, subject: str | None, i
         sentences.append(f"The {name} was {show_value(field, before)} before.")
     elif not is_new:
         sentences.append(f"The revised notice gives this {name}.")
-    # A fact that did not change has no change to point to, so take its line from the new notice.
-    source = change or {"id": f"c_{field}", "new": revision["fields"][field]}
-    task = _task(revision, student, source, [change] if change else [], "info", title, sentences)
+    task = _task(revision, student, _source(revision, field), [change] if change else [], "info", title, sentences)
     if field == "exam_time":  # "Add to calendar" needs the date itself. A deadline already has it in `due`.
         task["event"] = {"name": f"{subject} exam" if subject else "Exam", "starts": value}
     return task
+
+
+def _source(revision: dict, field: str) -> dict:
+    """A detail that did not change has no change to point to, so take its line from the new notice."""
+    return find_change(revision, field) or {"id": f"c_{field}", "new": revision["fields"][field]}
+
+
+def _form_tasks(revision: dict, student: dict, subject: str | None) -> list[dict]:
+    """Fill the exam form, and pay the fee. Also when neither changed, because the student still has to do both.
+
+    The app never takes the form or the money. The student does both on the college's own site.
+    """
+    due = form_deadline(revision)
+    if not due:
+        return []
+    about = [f"This is about your {subject} exam."] if subject else []
+    deadline, fee = find_change(revision, "deadline"), find_change(revision, "fee")
+    tasks = []
+    if _is_needed(revision, student, "c_deadline", [deadline]):
+        changes = [deadline] if deadline else []
+        sentences = about + _why(revision, "deadline") + ["Fill it on the college’s own site, not here."]
+        tasks.append(_task(revision, student, _source(revision, "deadline"), changes, "action", "Fill the exam form", sentences, due))
+
+    if (amount := exam_fee(revision)) and _is_needed(revision, student, "c_fee", [deadline, fee]):
+        changes = [change for change in (deadline, fee) if change]
+        sentences = about + [f"The fee is {show_value('fee', amount)}."] + _why(revision, "fee")
+        sentences.append("Pay it on the college’s own site, not here.")
+        task = _task(revision, student, _source(revision, "fee"), changes, "action", "Pay the exam fee", sentences, due)
+        if not revision.get("owner"):  # In their own copy there is no office, and that copy never counts as a payment.
+            task["confirmed_by"] = "office"  # The student cannot finish this one. See fees.py.
+        tasks.append(task)
+    return tasks
+
+
+def _is_needed(revision: dict, student: dict, work: str, changes: list[dict | None]) -> bool:
+    """Not if it was finished in an earlier version, or if the open task from there is still right."""
+    still_open = work in revision.get("earlier", {}).get("open", {}).get(student["id"], [])
+    return not has_finished(revision, student, work) and (any(changes) or not still_open)
+
+
+def _why(revision: dict, field: str) -> list[str]:
+    """What is new about the form deadline or the fee, in one sentence. Nothing if it is the same as before."""
+    change = find_change(revision, field)
+    if change is None:
+        return []
+    if was_unclear(change):
+        name = {"deadline": "form deadline", "fee": "exam fee"}[field]
+        return [f"The notice did not give a clear {name}, so {who_decides(revision)} confirmed this one."]
+    if field == "deadline":
+        shift = deadline_shift(change)
+        return [f"The deadline is {shift}."] if shift else []
+    before = change["old"]["value"]
+    return [f"The exam fee was {show_value(field, before)} before."] if before else []
 
 
 def _not_eligible_task(revision: dict, student: dict) -> dict | None:

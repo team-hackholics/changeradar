@@ -53,6 +53,7 @@ export type Task = {
   quote: string
   reminded_at?: string // When the office last sent a reminder.
   event?: { name: string; starts: string } // Only for an exam time, to put it in a calendar.
+  confirmed_by?: 'office' // Only for the exam fee. The student cannot mark it as done.
 }
 
 export type Student = { id: string; name: string }
@@ -88,6 +89,7 @@ export type StudentProgress = Student & {
     time_left: string | null
     reminded_at: string | null
     reminded_by: 'office' | 'agent' | null
+    confirmed_by: 'office' | null // Only for the exam fee.
   }[]
 }
 
@@ -185,6 +187,7 @@ export type AnswerBlock =
       time_left: string | null
       quote: string
       can_finish: boolean
+      confirmed_by: 'office' | null // Only for the exam fee.
     }
   | { kind: 'nothing'; notice: string | null }
 
@@ -449,6 +452,16 @@ export function getWaitingReports(): Promise<Report[]> {
 export function answerReport(report: Report, decision: 'right' | 'wrong', reply: string): Promise<Report> {
   const path = `/api/revisions/${encodeURIComponent(report.revision_id)}/reports/${encodeURIComponent(report.student_id)}`
   return send(path, { decision, reply })
+}
+
+// The names of the students, and the ids that we do not know.
+export type PaidList = { paid: string[]; already: string[]; no_fee: string[]; unknown: string[] }
+
+// The app never takes money. The office tells it who has paid the exam fee.
+export function uploadPaidList(id: string, file: File): Promise<PaidList> {
+  const form = new FormData()
+  form.append('file', file)
+  return call(`/api/revisions/${encodeURIComponent(id)}/paid`, { method: 'POST', body: form })
 }
 
 // The student list, for the office.
