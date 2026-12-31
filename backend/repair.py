@@ -63,9 +63,11 @@ def _repair(revision: dict, student: dict, old: dict) -> bool:
 def _replaces(revision: dict, new: dict, old: dict) -> bool:
     """Is this new task the newer form of the old one?"""
     if _topic(old) == "eligibility":
-        # "You are no longer eligible" goes as soon as any new task shows that they are back in.
+        # "You are no longer eligible" goes as soon as any new task shows that they are back in. That can also
+        # be work to do, when the office corrected their details and no rule changed.
         # "You now have the Mathematics exam" goes when the exam is about another subject.
-        return _came_or_left(revision, new["student_id"]) == "came" or new["id"].endswith(":c_subject")
+        back = new["kind"] == "action" and old["title"].startswith("You are no longer eligible")
+        return back or _came_or_left(revision, new["student_id"]) == "came" or new["id"].endswith(":c_subject")
     return _topic(new) == _topic(old)
 
 

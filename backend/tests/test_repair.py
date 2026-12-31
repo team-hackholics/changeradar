@@ -237,6 +237,16 @@ def test_back_in_replaces_the_bad_news(second):
     assert saved("rev1:rohan:c_min_cgpa")["replaced_by"] == "rev2:rohan:c_min_cgpa"
 
 
+def test_corrected_details_also_replace_the_bad_news(second, monkeypatch):
+    """The office had Rohan's CGPA wrong. No rule changes, but with 7.6 he has work to do, not bad news."""
+    corrected = [{**student, "cgpa": 7.6} if student["id"] == "rohan" else student for student in store.load_students()]
+    monkeypatch.setattr(store, "load_students", lambda: corrected)
+    next_version(second, 2, deadline=LATER)
+    approve("rev2", "c_deadline")
+    assert sees("rohan") == {"rev2:rohan:c_deadline": "todo"}
+    assert saved("rev1:rohan:c_min_cgpa")["replaced_by"] == "rev2:rohan:c_deadline"
+
+
 def test_nobody_is_told_that_they_are_out_and_when_to_report(second):
     next_version(second, 2, min_cgpa=7.0, reporting_time="11:00", deadline=LATER)
     approve("rev2", "c_min_cgpa", "c_reporting_time")  # Not the deadline, so there is nothing to upload yet.
