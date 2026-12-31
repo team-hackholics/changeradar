@@ -204,6 +204,15 @@ export function currentRevisionId(): string {
   return localStorage.getItem(OPEN_KEY) ?? 'rev1'
 }
 
+// The same, but it asks the backend for the newest notice when this browser has not opened one yet.
+export async function revisionToOpen(): Promise<string> {
+  if (!localStorage.getItem(OPEN_KEY)) {
+    const [newest] = (await getOfficeHome()).notices
+    if (newest) openRevision(newest.id)
+  }
+  return currentRevisionId()
+}
+
 // The other office pages then open this notice.
 export function openRevision(id: string): void {
   localStorage.setItem(OPEN_KEY, id)

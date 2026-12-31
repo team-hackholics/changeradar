@@ -4,11 +4,11 @@ import {
   answerQuestion,
   approveChanges,
   type Change,
-  currentRevisionId,
   getRevision,
   getStudents,
   type Question,
   type Revision,
+  revisionToOpen,
   type Student,
   t,
 } from '../api'
@@ -149,7 +149,8 @@ export default function Questions() {
 
   // Runs once, when the page opens. It asks for the notice that was uploaded last.
   useEffect(() => {
-    getRevision(currentRevisionId())
+    revisionToOpen()
+      .then(getRevision)
       .then(setRevision)
       .catch((error: Error) => setLoadError(error.message))
     getStudents()

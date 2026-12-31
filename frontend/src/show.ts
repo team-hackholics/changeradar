@@ -51,7 +51,7 @@ export function showClock(time: string): string {
 export function showValue(field: string, value: Side['value']): string {
   const locale = locales[currentLanguage()]
   if (value === null) return t(isExtraRule(field) ? 'No such rule' : 'Not clear')
-  if (Array.isArray(value)) return value.join(', ')
+  if (Array.isArray(value)) return value.join(', ') || t('None')
   if (typeof value === 'object') return value.text
   if (field === 'deadline' || field === 'exam_time') {
     const moment = new Date(value)
@@ -63,9 +63,12 @@ export function showValue(field: string, value: Side['value']): string {
     return new Date(`2000-01-01T${value}:00+05:30`).toLocaleTimeString(locale, { ...india, timeStyle: 'short' })
   }
   if (field === 'max_income') return t('{money} a year', { money: `₹${Number(value).toLocaleString('en-IN')}` })
-  if (field === 'min_cgpa') return Number(value).toFixed(1)
+  if (field === 'min_cgpa') return showCgpa(Number(value))
   return String(value)
 }
+
+// 7.0, 7.5 and 7.25. Never rounded to 7.3, because that could look like enough.
+export const showCgpa = (value: number) => value.toFixed(2).replace(/0$/, '')
 
 const fieldIcons: Record<string, IconName> = {
   deadline: 'calendar',
