@@ -51,7 +51,7 @@ export function showClock(time: string): string {
 export function showValue(field: string, value: Side['value']): string {
   const locale = locales[currentLanguage()]
   if (value === null) return t(isExtraRule(field) ? 'No such rule' : 'Not clear')
-  if (Array.isArray(value)) return value.join(', ')
+  if (Array.isArray(value)) return value.join(', ') || t('None')
   if (typeof value === 'object') return value.text
   if (field === 'deadline' || field === 'exam_time') {
     const moment = new Date(value)
