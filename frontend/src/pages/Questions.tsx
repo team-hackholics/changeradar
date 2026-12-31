@@ -263,7 +263,7 @@ export default function Questions() {
 
       {changes.map((change) => (
         <section className="change" key={change.id}>
-          <CardHead icon={fieldIcon(change.field)} title={showField(change.field)}>
+          <CardHead icon={fieldIcon(change.field)} title={showField(change.field, revision.notice_type)}>
             <span className={`status ${change.status}`}>{statusNames[change.status]}</span>
           </CardHead>
           <BeforeNow
@@ -300,7 +300,7 @@ export default function Questions() {
             <div className="question">
               <button type="button" disabled={busy} onClick={() => approve(change.id, [change])}>
                 <Icon name="check" />
-                Approve<span className="hidden"> {showField(change.field)}</span>
+                Approve<span className="hidden"> {showField(change.field, revision.notice_type)}</span>
               </button>
             </div>
           )}

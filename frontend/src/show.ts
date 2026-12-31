@@ -1,6 +1,6 @@
 // Turns the values we save into words people read. More than one page can use this.
 import type { IconName } from './icons'
-import { type Change, currentLanguage, type Outcome, type Side, t } from './api'
+import { type Change, currentLanguage, type Outcome, type Revision, type Side, t } from './api'
 import { locales, type Text } from './languages'
 
 const names: Record<string, Text> = {
@@ -37,7 +37,9 @@ export const outcomeNames: Record<Outcome['outcome'], Text> = {
   office_must_decide: 'The office is checking',
 }
 
-export function showField(field: string): string {
+// An exam has two dates, so its deadline gets a longer name.
+export function showField(field: string, noticeType?: Revision['notice_type']): string {
+  if (field === 'deadline' && noticeType === 'exam') return t('Form deadline')
   if (names[field]) return t(names[field])
   return isExtraRule(field) ? t('Other rule') : field
 }

@@ -35,6 +35,12 @@ function TaskCard({ task, busy, error, onDone, onCalendar }: CardProps) {
         </p>
       )}
       <p>{task.detail}</p>
+      {task.confirmed_by === 'office' && task.status === 'todo' && (
+        <p className="with-icon">
+          <Icon name="info" />
+          {t('The office confirms this after you have paid.')}
+        </p>
+      )}
       {task.quote && (
         <div className="side">
           <blockquote>
@@ -42,12 +48,6 @@ function TaskCard({ task, busy, error, onDone, onCalendar }: CardProps) {
             {task.page !== null && <cite>{t('From the notice, page {page}', { page: task.page })}</cite>}
           </blockquote>
         </div>
-      )}
-      {task.confirmed_by === 'office' && task.status === 'todo' && (
-        <p className="with-icon">
-          <Icon name="info" />
-          {t('The office confirms this after you have paid.')}
-        </p>
       )}
       {(onDone || onCalendar) && (
         <div className="question">

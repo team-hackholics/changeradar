@@ -83,6 +83,7 @@ const words = {
 
   // The details of a notice
   Deadline: ['अंतिम तारीख', 'शेवटची तारीख'],
+  'Form deadline': ['फ़ॉर्म की अंतिम तारीख', 'अर्जाची शेवटची तारीख'],
   Documents: ['दस्तावेज़', 'कागदपत्रे'],
   Branches: ['ब्रांच', 'शाखा'],
   'Minimum CGPA': ['न्यूनतम CGPA', 'किमान CGPA'],

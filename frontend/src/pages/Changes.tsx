@@ -88,7 +88,7 @@ export default function Changes() {
       )}
       {revision.changes.map((change) => (
         <section className="change" key={change.id}>
-          <CardHead icon={fieldIcon(change.field)} title={showField(change.field)}>
+          <CardHead icon={fieldIcon(change.field)} title={showField(change.field, revision.notice_type)}>
             <span className={`status ${change.status}`}>{statusNames[change.status]}</span>
           </CardHead>
           <div className="sides">
