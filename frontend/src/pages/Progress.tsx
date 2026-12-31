@@ -7,6 +7,7 @@ import {
   runReminders,
   type Progress as ProgressData,
   type Revision,
+  revisionToOpen,
   type StudentProgress,
 } from '../api'
 import { CardHead, Note } from '../cards'
@@ -47,8 +48,8 @@ export default function Progress() {
   // Runs when the page opens, and again after each click on "Check again".
   // Both calls start together, and the page is drawn once both have answered.
   useEffect(() => {
-    const id = currentRevisionId()
-    Promise.all([getRevision(id), getProgress(id)])
+    revisionToOpen()
+      .then((id) => Promise.all([getRevision(id), getProgress(id)]))
       .then(([notice, students]) => {
         setRevision(notice)
         setProgress(students)

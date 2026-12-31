@@ -57,10 +57,11 @@ function nextStep(notice: OfficeNotice) {
   }
 }
 
-// The page opens on something that needs the office. The notice from the other pages comes first.
+// The page opens on the notice from the other pages, so the menu always opens what Home shows.
+// Without one, it opens on something that needs the office.
 function firstToShow(notices: OfficeNotice[]): string | null {
-  const last = notices.find((item) => item.id === currentRevisionId())
-  return (last?.needs ? last : (notices.find((item) => item.needs) ?? notices[0]))?.id ?? null
+  const last = notices.find((item) => item.id === currentRevisionId() && !item.replaced)
+  return (last ?? notices.find((item) => item.needs) ?? notices[0])?.id ?? null
 }
 
 export default function OfficeHome() {
@@ -85,26 +86,32 @@ export default function OfficeHome() {
     found.current = latest
     const first = firstToShow(now.notices)
     // On a new device, or when the sample was started again, the other pages would open an old copy.
-    if (first && !now.notices.some((item) => item.id === currentRevisionId())) openRevision(first)
+    if (first) openRevision(first)
     setPicked((before) => before ?? first)
     rememberNews(now.news)
     setHome(now)
   }, [])
 
   useEffect(() => {
-    getOfficeHome()
-      .then(take)
-      .catch((problem: Error) => setError(problem.message))
+    let left = false // A late answer must not change the open notice after the office went to another page.
+    const look = () => getOfficeHome().then((now) => left || take(now))
+    look().catch((problem: Error) => setError(problem.message))
     const timer = setInterval(() => {
       if (document.hidden) return
-      getOfficeHome()
-        .then(take)
-        .catch(() => {}) // The next look tries again.
+      look().catch(() => {}) // The next look tries again.
     }, LOOK_AGAIN)
-    return () => clearInterval(timer)
+    return () => {
+      left = true
+      clearInterval(timer)
+    }
   }, [take])
 
   const load = () => getOfficeHome().then(take)
+
+  function showChanges(id: string) {
+    openRevision(id)
+    navigate('/changes')
+  }
 
   async function trySample() {
     setBusy(true)
@@ -147,7 +154,7 @@ export default function OfficeHome() {
             {error && <p role="alert">{error}</p>}
           </div>
         </section>
-        <NoticePage watch={home.watch} onChange={load} onShow={show} />
+        <NoticePage watch={home.watch} onChange={load} onShow={showChanges} />
       </div>
     )
   }
@@ -198,7 +205,7 @@ export default function OfficeHome() {
         </p>
       )}
 
-      <NoticePage watch={home.watch} onChange={load} onShow={show} />
+      <NoticePage watch={home.watch} onChange={load} onShow={showChanges} />
 
       <div className="columns">
         <section className="change" aria-live="polite">

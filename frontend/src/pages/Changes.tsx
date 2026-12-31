@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { currentRevisionId, getRevision, type Revision, type Side } from '../api'
+import { getRevision, type Revision, revisionToOpen, type Side } from '../api'
 import { CardHead } from '../cards'
 import { fieldIcon, showField, showValue, statusNames } from '../show'
 import DraftEffect from './DraftEffect'
@@ -34,7 +34,8 @@ export default function Changes() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    getRevision(currentRevisionId())
+    revisionToOpen()
+      .then(getRevision)
       .then(setRevision)
       .catch((problem: Error) => setError(problem.message))
   }, [])
