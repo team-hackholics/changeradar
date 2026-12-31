@@ -83,7 +83,10 @@ export default function OfficeHome() {
     // Something new since the last look, so show it at once.
     if (found.current !== undefined && latest && latest !== found.current) show(latest)
     found.current = latest
-    setPicked((before) => before ?? firstToShow(now.notices))
+    const first = firstToShow(now.notices)
+    // On a new device, or when the sample was started again, the other pages would open an old copy.
+    if (first && !now.notices.some((item) => item.id === currentRevisionId())) openRevision(first)
+    setPicked((before) => before ?? first)
     rememberNews(now.news)
     setHome(now)
   }, [])
