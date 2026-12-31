@@ -9,6 +9,7 @@ from itertools import product
 
 import extra_rules
 import store
+from progress import published_versions
 
 # upload.py only sends us these. Other types keep empty outcomes, because nothing is better than a wrong one.
 NOTICE_TYPES = {"placement", "scholarship", "exam"}
@@ -47,11 +48,15 @@ def remember_earlier(revision: dict, students: list[dict]) -> list[dict]:
     1. Which applicants each rule had stopped, for example {"min_cgpa": {"rohan": "no_longer_eligible"}}.
        It is kept for each rule, so relaxing the CGPA rule lets Rohan back in, but a new deadline does not.
     2. What students have sent since, for example {"finished": {"asha": ["resume", "semester 5 marksheet"]}}.
+       For an exam: which work is finished, for example {"finished": {"asha": ["c_deadline"]}} for the form.
+    3. For an exam, the work that is still open in an earlier version, in the same shape as "finished".
     """
     if not revision.get("previous_revision_id"):
         return as_they_are_now(revision, students)
     previous = store.load(revision["previous_revision_id"])
     revision["earlier"] = {field: {} for field in eligibility(revision)} | {"finished": _finished(previous)}
+    if notice_type(revision) == "exam":
+        revision["earlier"]["open"] = _open(previous)
     students = as_they_are_now(revision, students)
     for field in eligibility(revision):
         for student in students:
@@ -66,13 +71,34 @@ def _finished(previous: dict) -> dict[str, list[str]]:
     """Everyone who finished a task in the previous version or one before it, and the documents they sent.
 
     A task asks for everything that is still missing, so finishing it means all documents are in.
+    An exam has no documents. There it is the end of the task's id: c_deadline is the form, and c_fee the fee.
     """
     finished = dict(previous.get("earlier", {}).get("finished", {}))
     for task in previous["tasks"]:
         if task["kind"] == "action" and task["status"] == "done":
-            sent = finished.get(task["student_id"], []) + (new_value(previous, "documents") or [])
-            finished[task["student_id"]] = list(dict.fromkeys(sent))
+            sent = [work_id(task)] if notice_type(previous) == "exam" else new_value(previous, "documents") or []
+            finished[task["student_id"]] = list(dict.fromkeys(finished.get(task["student_id"], []) + sent))
     return finished
+
+
+def _open(previous: dict) -> dict[str, list[str]]:
+    """Who still has to fill the exam form or pay the fee, in the previous version or one before it."""
+    found = {}
+    for version in published_versions(previous):
+        for task in version["tasks"]:
+            if task["kind"] == "action" and task["status"] in ("todo", "waiting_approval"):
+                found.setdefault(task["student_id"], []).append(work_id(task))
+    return found
+
+
+def work_id(task: dict) -> str:
+    """The last part of rev1:asha:c_deadline."""
+    return task["id"].split(":")[-1]
+
+
+def has_finished(revision: dict, student: dict, work: str) -> bool:
+    """In an earlier version of this exam notice. `work` is c_deadline for the form, or c_fee."""
+    return work in revision.get("earlier", {}).get("finished", {}).get(student["id"], [])
 
 
 def as_they_are_now(revision: dict, students: list[dict]) -> list[dict]:
@@ -186,7 +212,7 @@ def passes(student: dict, field: str, value) -> bool:
 
 def _decide_exam(revision: dict, student: dict) -> dict:
     state = exam_state(revision, student)
-    news = _exam_news(revision) if state == "has" else []
+    news = _exam_news(revision, student) if state == "has" else []
     if state == "unknown":
         outcome = "office_must_decide"
     elif state in ("joined", "left") or news:
@@ -243,9 +269,24 @@ def _exam_results(revision: dict, student: dict, field: str) -> set[bool]:
     return {True, False} if unclear else {passes(student, field, new_value(revision, field))}
 
 
-def _exam_news(revision: dict) -> list[str]:
-    """What changed for everyone who has this exam, one sentence for each kind of news."""
+def form_deadline(revision: dict) -> str | None:
+    """The last date for the exam form and the fee. None if the notice has none, or if it is not clear yet."""
+    change = find_change(revision, "deadline")
+    return None if change and is_unclear(change) else new_value(revision, "deadline")
+
+
+def exam_fee(revision: dict) -> int | None:
+    change = find_change(revision, "fee")
+    return None if change and is_unclear(change) else new_value(revision, "fee")
+
+
+def _exam_news(revision: dict, student: dict) -> list[str]:
+    """What changed for a student who has this exam, one sentence for each kind of news."""
     names = {"subject": "subject", "exam_time": "exam time", "hall": "hall", "reporting_time": "reporting time"}
+    form_done = has_finished(revision, student, "c_deadline")
+    if not form_done or (new_value(revision, "fee") and not has_finished(revision, student, "c_fee")):
+        names["deadline"] = "form deadline"  # It does not matter to a student who has done both.
+    names["fee"] = "exam fee"
     changed, confirmed, unclear = [], [], []
     for field, name in names.items():
         change = find_change(revision, field)
@@ -263,6 +304,8 @@ def _exam_news(revision: dict) -> list[str]:
         end = {"has": "changed", "was": f"confirmed by {who_decides(revision)}", "is": "not clear yet"}[one]
         if group:
             news.append(f"the {join_words(group)} {one if len(group) == 1 else many} {end}")
+    if not news and form_deadline(revision) and not form_done:
+        news.append("the exam form is still to be filled")
     return news
 
 
@@ -339,6 +382,8 @@ def _unchanged_value(revision: dict, field: str):
     except KeyError:
         if extra_rules.is_extra(field):
             return None  # This version did not have the rule yet.
+        if notice_type(revision) == "exam" and field in ("deadline", "fee"):
+            return None  # An exam notice from before we read these two.
         # Stop here. Guessing could give a student the wrong outcome.
         raise ValueError(f"{field} is not in the changes, and its value is missing from 'unchanged'.") from None
 

@@ -40,6 +40,7 @@ FIELDS = {
     "subject": ("subject", "text", "Which subject is the exam about?"),
     "exam_time": ("exam time", "datetime", "When does the exam start?"),
     "hall": ("hall", "text", "Where is the exam?"),
+    "fee": ("exam fee", "number", "What is the exam fee, in rupees?"),
 }
 
 
@@ -179,6 +180,8 @@ def _value_text(revision: dict, change: dict) -> str:
     name, _, ask = FIELDS[change["field"]]
     if change["field"] == "branches" and notice_type(revision) == "exam":
         ask = "Which branches have this exam?"  # Nobody applies for an exam.
+    if change["field"] == "deadline" and notice_type(revision) == "exam":
+        ask = "What is the last date and time for the exam form?"
     old, new = change["old"], change["new"]
 
     if old["value"]:
@@ -210,6 +213,8 @@ def show_value(field: str, value) -> str:
         return str(float(value))
     if field == "max_income":
         return f"{show_rupees(value)} a year"
+    if field == "fee":
+        return show_rupees(value)
     return value if isinstance(value, str) else join_words(value)
 
 
@@ -300,6 +305,12 @@ def _read_value(field: str, answer_type: str, answer):
         if not 1000 <= number < 1e9:
             raise BadAnswer("Please give the limit in rupees a year, for example 250000.")
         return round(number)
+
+    if field == "fee":
+        amount = text.replace(",", "")
+        if not re.fullmatch(r"\d{1,6}(\.0+)?", amount) or float(amount) == 0:
+            raise BadAnswer("Please give the exam fee in whole rupees, for example 1200.")
+        return round(float(amount))
 
     if answer_type == "number":
         try:

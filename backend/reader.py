@@ -1,4 +1,4 @@
-"""Reads a notice PDF and returns its five fields and any other rules, each with its source line.
+"""Reads a notice PDF and returns its fields and any other rules, each with its source line.
 
 The AI only reads. Code then checks every source line is really in the PDF,
 and checks every value has the right shape. Anything doubtful is marked vague.
@@ -15,16 +15,16 @@ import extra_rules
 import in_line
 import scan
 
-# Every type has five fields. The pages show changes in this order.
+# The fields of each type. The pages show changes in this order. For an exam, the deadline is for its form and fee.
 FIELDS = {
     "placement": ["deadline", "documents", "branches", "min_cgpa", "reporting_time"],
     "scholarship": ["deadline", "documents", "branches", "min_cgpa", "max_income"],
-    "exam": ["subject", "exam_time", "hall", "branches", "reporting_time"],
+    "exam": ["subject", "exam_time", "hall", "branches", "reporting_time", "deadline", "fee"],
 }
 BRANCHES = {name.lower(): name for name in in_line.BRANCHES}
 INDIA = timezone(timedelta(hours=5, minutes=30))
 # These can only be read from a line that actually contains a number.
-NEEDS_DIGIT = {"deadline", "min_cgpa", "reporting_time", "max_income", "exam_time"}
+NEEDS_DIGIT = {"deadline", "min_cgpa", "reporting_time", "max_income", "exam_time", "fee"}
 
 
 MAX_SCANNED = 5  # pages, because each one is slow to read
@@ -58,10 +58,10 @@ Return exactly this shape:
 Return only the fields of that notice type:
 - placement: deadline, documents, branches, min_cgpa, reporting_time
 - scholarship: deadline, documents, branches, min_cgpa, max_income
-- exam: subject, exam_time, hall, branches, reporting_time
+- exam: subject, exam_time, hall, branches, reporting_time, deadline, fee
 
 The value of each field:
-- deadline: "YYYY-MM-DDTHH:MM:00+05:30", the last date and time to apply or submit. If it has no year, work it out from the notice date.
+- deadline: "YYYY-MM-DDTHH:MM:00+05:30", the last date and time to apply or submit. If it has no year, work it out from the notice date. For an exam it is the last date to fill the exam form and pay the fee, never the exam time itself.
 - documents: ["resume", "id card"], every document that applicants must submit, in lower case, without "a" or "the". One line often names more than one: leave none out, and keep the full name of each, such as "semester 3 marksheet".
 - branches: ["Computer"], the branches it is for. For "all branches", list Computer, IT, Electronics and Mechanical.
 - min_cgpa: 7.0
@@ -70,13 +70,14 @@ The value of each field:
 - subject: "Mathematics", the subject of the exam, copied from the notice.
 - exam_time: "YYYY-MM-DDTHH:MM:00+05:30", when the exam starts. If it has no year, work it out from the notice date.
 - hall: "Hall A", where the exam is, copied from the notice.
+- fee: 1200, the exam fee in rupees, without any late fee.
 
 Rules:
 - notice_type: null if it is not clearly one of the three.
 - title: the name of the drive, scholarship or exam, copied from the notice.
 - quote: copy the whole line or sentence from the notice, word for word. If a date and its time are on two lines, one after the other, copy both.
 - If the line is unclear (for example "in the morning" or "soon"), set "value": null and "vague": true.
-- Do the same if a date has no time, if an income is not for a year, or if there is more than one subject, exam time or hall.
+- Do the same if a date has no time, if an income is not for a year, or if there is more than one subject, exam time, hall or exam fee.
 - If the notice says nothing about a field, set that field to null.
 
 other_rules are for placement and scholarship notices only. List every other condition that a student must meet to be allowed to apply:
@@ -192,6 +193,10 @@ def _clean(field: str, value):
     if field == "max_income":
         if isinstance(value, bool) or not float(value) > 0:
             raise ValueError("income out of range")
+        return round(float(value))
+    if field == "fee":
+        if isinstance(value, bool) or not float(value) > 0 or float(value) != round(float(value)):
+            raise ValueError("fee out of range")
         return round(float(value))
     if field in {"subject", "hall"}:
         if not isinstance(value, str) or not value.strip():
