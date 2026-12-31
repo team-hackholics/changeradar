@@ -155,6 +155,25 @@ def test_only_the_deadline_changed(revision):
     assert result(revision, "dev")["reason"] == "Can still apply, but the deadline is 4 days earlier."
 
 
+@pytest.mark.parametrize("field", ["deadline", "documents"])
+def test_the_office_confirms_what_was_there_before(revision, field):
+    """The new notice left it out, and the office says that it stays the same. So nobody hears that it moved."""
+    keep_only(revision, field)
+    same = change(revision, field)
+    same.update(new={"value": None, "quote": None, "page": None, "vague": True}, resolved_value=same["old"]["value"])
+    revision["questions"] = []
+    assert outcome(revision, "dev") == "not_affected"  # Can apply, but has not done it yet.
+    assert outcome(revision, "asha") == "not_affected"
+
+
+def test_corrected_details_count_more_than_an_earlier_removal(revision):
+    keep_only(revision, "deadline")
+    revision["unchanged"]["min_cgpa"] = 7.5
+    revision["earlier"] = {"min_cgpa": {"rohan": "no_longer_eligible"}}
+    assert outcome(revision, "rohan") == "no_longer_eligible"  # Still 7.2.
+    assert outcome(revision, {**EVERYONE["rohan"], "cgpa": 9.0}) == "newly_eligible"
+
+
 def test_only_the_branches_changed(revision):
     keep_only(revision, "branches")
     assert outcome(revision, "dev") == "not_affected"

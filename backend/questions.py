@@ -251,7 +251,7 @@ def save_answer(revision: dict, question: dict, answer) -> None:
             if other["change_id"] == change["id"] and other["answer_type"] == "yes_no":
                 other["answer"] = None
     change["resolved_value"] = value
-    question["answer"] = shown or (", ".join(value) if isinstance(value, list) else value)
+    question["answer"] = shown or ((", ".join(value) or "none") if isinstance(value, list) else value)
 
 
 def _read_subject(change: dict, answer) -> str:
@@ -313,6 +313,8 @@ def _read_value(field: str, answer_type: str, answer):
     items = list(dict.fromkeys(" ".join(item.split()).lower() for item in text.split(",") if item.strip()))
     if not items:
         raise BadAnswer("Please write at least one item. Use commas between items.")
+    if field == "documents" and items == ["none"]:
+        return []  # No documents are needed, so nobody has to upload "none".
     if field != "branches":
         return items
     # A spelling mistake here would remove a whole branch, so accept only branches we know.

@@ -9,7 +9,9 @@ from fastapi.testclient import TestClient
 import ai
 import main
 import reader
+import sample
 import store
+import upload as uploads  # This file has its own upload().
 
 client = TestClient(main.app)
 V1, V2 = ((store.SAMPLES / f"notice_v{number}.pdf").read_bytes() for number in (1, 2))
@@ -133,3 +135,11 @@ def test_nothing_is_lost_if_the_ai_fails(monkeypatch):
     monkeypatch.setattr(ai, "ask_json", lambda *args, **kwargs: broken(""))
     start(code=503)
     assert status("rev1") == "published" and len(tasks("asha")) == 1
+
+
+def test_a_clear_message_if_the_ai_misreads_our_own_sample(monkeypatch):
+    def wrong(*args, **kwargs):
+        raise uploads.BadNotice("This does not look like a notice.")
+
+    monkeypatch.setattr(sample, "start", wrong)
+    assert "try again" in start(code=503)["detail"]

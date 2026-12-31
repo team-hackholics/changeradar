@@ -160,6 +160,14 @@ def test_an_exam_report_says_what_the_office_confirmed():
     }  # fmt: skip
 
 
+def test_a_student_without_subjects_can_report_an_exam(monkeypatch):
+    """The column with the subjects is optional in the student list."""
+    everyone = [{**student, "subjects": []} if student["id"] == "asha" else student for student in store.load_students()]
+    monkeypatch.setattr(store, "load_students", lambda: everyone)
+    revision = approve(exam(hall=fact("Hall B", "Venue: Hall B")))
+    assert check(report(revision, "asha", "details", "I take Mathematics."), "subject")["yours"] == "none"
+
+
 def test_only_the_exam_time_has_an_event():
     approve(exam(hall=fact("Hall B", "Venue: Hall B"), exam_time=fact("2027-01-19T10:00:00+05:30", "Exam: 19 January 2027")))
     tasks = client.get("/api/students/asha/tasks").json()

@@ -94,6 +94,7 @@ def test_a_yes_or_no_never_changes_the_value(revision):
         ("deadline", "2027-01-10T11:30:00Z", "2027-01-10T17:00:00+05:30", "2027-01-10T17:00:00+05:30"),
         ("min_cgpa", "7.5", 7.5, 7.5),
         ("documents", "Resume,  semester 5  marksheet, resume,", "resume, semester 5 marksheet", ["resume", "semester 5 marksheet"]),
+        ("documents", "None", "none", []),
         ("branches", "computer, it", "Computer, IT", ["Computer", "IT"]),
     ],
 )

@@ -205,7 +205,7 @@ def _check_student(student_id: str) -> None:
         raise HTTPException(404, "We could not find that student.")
 
 
-def _ai_problem(error: ai.AIError) -> HTTPException:
+def _ai_problem(error: Exception) -> HTTPException:
     log.warning("AI could not read a notice: %s", error)
     return HTTPException(503, "The AI could not read the notices just now. Please try again in a minute.")
 
@@ -247,7 +247,7 @@ def start_sample():
     """Open our two sample notices as a new draft, so everyone can try the app from the start."""
     try:
         return sample.start()
-    except ai.AIError as error:
+    except (ai.AIError, upload.BadNotice) as error:  # Our own files are fine, so the AI misread them.
         raise _ai_problem(error)
 
 

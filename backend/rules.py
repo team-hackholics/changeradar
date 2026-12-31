@@ -146,7 +146,8 @@ def possible_results(revision: dict, student: dict, field: str) -> set[bool]:
     change = find_change(revision, field)
     if change is None:
         # The rule is the same as before, so for someone who applied, so is the result.
-        if student["applied"]:
+        # Unless the office corrected their details, and now they do meet it.
+        if student["applied"] and not passes(student, field, new_value(revision, field)):
             return _earlier_results(revision, student, field)
         return {passes(student, field, new_value(revision, field))}
     if is_unclear(change):
@@ -361,6 +362,12 @@ def _news(revision: dict, student: dict) -> list[str]:
     documents = find_change(revision, "documents")
     reporting = find_change(revision, "reporting_time")
     news = []
+    # The new notice can leave these out. If the office then confirms what was there before, nothing is new.
+    if deadline and not is_unclear(deadline) and new_value(revision, "deadline") == deadline["old"]["value"]:
+        deadline = None
+    if documents and not is_unclear(documents):
+        if set(new_value(revision, "documents")) == set(documents["old"]["value"] or []):
+            documents = None
 
     if documents and is_unclear(documents):
         news.append("the new list of documents is not clear yet")
@@ -390,8 +397,8 @@ def _deadline_news(change: dict) -> str:
 
 
 def deadline_shift(change: dict) -> str | None:
-    """For example "4 days earlier". None if the old notice had no deadline."""
-    if change["old"]["value"] is None:
+    """For example "4 days earlier". None if the old notice had no deadline, or the office confirmed the same one."""
+    if change["old"]["value"] in (None, change["resolved_value"]):
         return None
     old = datetime.fromisoformat(change["old"]["value"])
     new = datetime.fromisoformat(change["resolved_value"] or change["new"]["value"])
@@ -514,5 +521,7 @@ def show_rupees(amount: float) -> str:
 
 
 def join_words(parts: list[str]) -> str:
-    """["a", "b", "c"] becomes "a, b and c"."""
+    """["a", "b", "c"] becomes "a, b and c", and an empty list becomes "none"."""
+    if not parts:
+        return "none"
     return parts[0] if len(parts) == 1 else f"{', '.join(parts[:-1])} and {parts[-1]}"
