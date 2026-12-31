@@ -161,10 +161,43 @@ def test_the_reply_can_have_any_shape(monkeypatch):
         assert question(f"Question {number}")["blocks"] == []
 
 
-def test_at_most_four_lookups_and_nothing_twice(ai_says):
+def test_nothing_is_looked_up_twice(ai_says):
     finish(upload())
-    ai_says(*[look("detail", field=field) for field in ("deadline", "deadline", "documents", "branches", "min_cgpa", "reporting_time")])
-    assert [block["field"] for block in question("Everything?")["blocks"]] == ["deadline", "documents", "branches", "min_cgpa"]
+    ai_says(*[look("detail", field=field) for field in ("deadline", "deadline", "documents", "branches")])
+    assert [block["field"] for block in question("Everything?")["blocks"]] == ["deadline", "documents", "branches"]
+
+
+def test_can_i_apply_always_shows_the_result(ai_says):
+    """With only a deadline as the answer, Kabir would think that he can apply for the placement drive."""
+    finish(upload())
+    finish(upload("scholarship"))
+    ai_says(look("detail", "n1", "deadline"), look("detail", "n2", "deadline"))
+    blocks = question("Can I still apply?", "kabir")["blocks"]
+    assert [(block["notice"], block.get("outcome", "deadline")) for block in blocks] == [
+        ("Merit scholarship 2027", "newly_eligible"),
+        ("Merit scholarship 2027", "deadline"),
+        ("Campus placement drive", "not_affected"),
+        ("Campus placement drive", "deadline"),
+    ]
+    assert [block["kind"] for block in question("What is the last date?", "kabir")["blocks"]] == ["detail", "detail"]
+
+
+@pytest.mark.parametrize("text", ["What changed?", "क्या बदला है?", "काय बदलले आहे?"])
+def test_the_words_help_when_the_ai_finds_nothing(ai_says, text):
+    finish(upload())
+    ai_says()
+    reply = question(text)
+    assert reply["chosen_by"] == "words"
+    assert [block["field"] for block in reply["blocks"]] == ["deadline", "documents", "branches", "min_cgpa", "reporting_time"]
+    assert question("Who won the cricket match?")["blocks"] == []
+
+
+def test_with_many_notices_the_results_come_first():
+    notices = {f"n{number}": {"notice_type": "placement"} for number in range(1, 9)}
+    chosen = [look(tool, key, field) for key in notices for tool, field in (("detail", "deadline"), ("result", None))]
+    kept = ask._checked(chosen, notices)
+    assert len(kept) == ask.MOST
+    assert [item["notice"] for item in kept if item["tool"] == "result"] == list(notices)
 
 
 @pytest.mark.parametrize(

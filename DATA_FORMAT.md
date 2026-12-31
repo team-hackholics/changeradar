@@ -353,9 +353,9 @@ The office's home page gets this as `watch`: `{"name", "url", "demo", "every_min
 
 ## Questions from students
 
-The AI gets the question and the titles of the approved notices, and chooses up to 4 lookups. Code checks them and does the looking up, so the AI never sees the student's details and never writes the answer.
+The AI gets the question and the titles of the approved notices, and chooses up to 12 lookups. Code checks them and does the looking up, so the AI never sees the student's details and never writes the answer.
 
-`{"chosen_by": "ai", "lookups": [{"tool", "field", "notice"}], "blocks": [...]}`. `chosen_by` is `words` when both AIs failed and we matched words in the question, and `null` when there is no notice yet. No `blocks` means that we cannot answer it.
+`{"chosen_by": "ai", "lookups": [{"tool", "field", "notice"}], "blocks": [...]}`. `chosen_by` is `words` when both AIs failed, or found nothing, and we matched words in the question, and `null` when there is no notice yet. No `blocks` means that we cannot answer it.
 
 | Block `kind` | Shows |
 |---|---|

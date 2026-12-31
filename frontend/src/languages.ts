@@ -218,9 +218,9 @@ const words = {
     'AI ने आपका सवाल पढ़ा और तय किया कि क्या देखना है। उसने आपकी जानकारी नहीं देखी।',
     'AI ने तुमचा प्रश्न वाचला आणि काय पाहायचे ते ठरवले. त्याने तुमची माहिती पाहिली नाही.',
   ],
-  'The AI was busy, so I matched the words in your question.': [
-    'AI व्यस्त था, इसलिए आपके सवाल के शब्दों से मिलान किया गया।',
-    'AI व्यस्त होते, म्हणून तुमच्या प्रश्नातील शब्द जुळवले.',
+  'The AI could not help this time, so I matched the words in your question.': [
+    'इस बार AI मदद नहीं कर पाया, इसलिए मैंने आपके सवाल के शब्दों से खोजा।',
+    'या वेळी AI मदत करू शकला नाही, म्हणून मी तुमच्या प्रश्नातील शब्दांवरून शोधले.',
   ],
   'Looked up: {what}': ['देखा: {what}', 'पाहिले: {what}'],
   'Every line above comes from an approved notice, not from the AI.': [

@@ -50,8 +50,6 @@ function Block({ block }: { block: AnswerBlock }) {
   if (block.kind === 'result') {
     return (
       <div className="found">
-        <small>{block.notice}</small>
-        <h3>{t(outcomeNames[block.outcome])}</h3>
         <p>{block.reason}</p>
       </div>
     )
@@ -59,8 +57,7 @@ function Block({ block }: { block: AnswerBlock }) {
   if (block.kind === 'task') {
     return (
       <div className="found">
-        <small>{block.notice}</small>
-        <h3>{block.title}</h3>
+        <h4>{block.title}</h4>
         {block.due && (
           <p>
             {t('Due {date}', { date: showValue('deadline', block.due) })}
@@ -88,13 +85,11 @@ function Block({ block }: { block: AnswerBlock }) {
   }
   return (
     <div className="found">
-      <small>
-        {block.notice}: {showField(block.field)}
-      </small>
-      <h3>
+      <small>{showField(block.field)}</small>
+      <h4>
         {showValue(block.field, block.new)}
         {block.time_left && <span className="status needs_answer">{block.time_left}</span>}
-      </h3>
+      </h4>
       <p>
         {block.changed ? t('Before: {value}', { value: showValue(block.field, block.old) }) : t('This did not change.')}
         {block.confirmed && ` ${t('The line was unclear, so it was confirmed by a person.')}`}
@@ -111,6 +106,24 @@ function Block({ block }: { block: AnswerBlock }) {
   )
 }
 
+// Everything about one notice, with what it means for the student at the top.
+function AboutNotice({ notice, blocks }: { notice: string | null; blocks: AnswerBlock[] }) {
+  const result = blocks.find((block) => block.kind === 'result')
+  return (
+    <section className="about">
+      {notice && (
+        <div className="about-top">
+          <h3>{notice}</h3>
+          {result && <span className={`status ${result.outcome}`}>{t(outcomeNames[result.outcome])}</span>}
+        </div>
+      )}
+      {blocks.map((block, index) => (
+        <Block key={index} block={block} />
+      ))}
+    </section>
+  )
+}
+
 function Reply({ answer }: { answer: Answer }) {
   if (answer.blocks.length === 0) {
     return (
@@ -121,18 +134,21 @@ function Reply({ answer }: { answer: Answer }) {
       </p>
     )
   }
+  const notices = [...new Set(answer.blocks.map((block) => block.notice))]
   return (
     <>
-      {answer.blocks.map((block, index) => (
-        <Block key={index} block={block} />
-      ))}
+      <div className="abouts">
+        {notices.map((notice) => (
+          <AboutNotice key={notice} notice={notice} blocks={answer.blocks.filter((block) => block.notice === notice)} />
+        ))}
+      </div>
       <details>
         <summary>{t('How I found this')}</summary>
         <ol>
           <li>
             {answer.chosen_by === 'ai'
               ? t('The AI read your question and chose what to look up. It did not see your details.')
-              : t('The AI was busy, so I matched the words in your question.')}
+              : t('The AI could not help this time, so I matched the words in your question.')}
           </li>
           {answer.lookups.map((lookup, index) => (
             <li key={index}>{t('Looked up: {what}', { what: showLookup(lookup) })}</li>

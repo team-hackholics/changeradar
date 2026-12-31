@@ -55,8 +55,42 @@
   margin-bottom: 14px;
 }
 
+/* One card for each notice in the answer. */
+.abouts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  align-items: start;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.about {
+  padding: 18px 20px 6px;
+  border: 1px solid rgb(11 116 104 / 18%);
+  border-radius: 18px;
+  background: linear-gradient(rgb(255 255 255 / 95%), rgb(237 247 245 / 90%));
+  box-shadow: var(--shadow-low);
+}
+
+.about-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+}
+
+.about-top h3 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
 .found {
-  padding: 14px 0 16px;
+  padding: 12px 0;
+}
+
+.found + .found {
   border-top: 1px solid rgb(20 35 63 / 10%);
 }
 
@@ -65,13 +99,14 @@
   font-size: 0.875rem;
 }
 
-.found h3 {
+.found h4 {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 12px;
   margin: 2px 0 6px;
-  font-size: 1.25rem;
+  color: var(--navy);
+  font-size: 1.125rem;
 }
 
 .answer details {
