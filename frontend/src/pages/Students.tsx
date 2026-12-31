@@ -177,7 +177,9 @@ export default function Students() {
                         disabled={busy}
                         onClick={() =>
                           change(async () => {
-                            setLogins([await newStudentPassword(student.id)])
+                            const made = await newStudentPassword(student.id)
+                            // The others stay, because nobody can look them up again.
+                            setLogins((all) => [...all.filter((login) => login.id !== made.id), made])
                             return `Made a new password for ${student.name}. The old one no longer works.`
                           })
                         }
