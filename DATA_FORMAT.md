@@ -81,7 +81,7 @@ Nothing here changes placement notices. Each step only runs for the types in its
 | `notice_type` | Fields |
 |---|---|
 | `scholarship` | `deadline`, `documents`, `branches`, `min_cgpa` and `max_income` (number, rupees a year) |
-| `exam` | `subject` (text), `exam_time` (date and time), `hall` (text), `branches` and `reporting_time` |
+| `exam` | `subject` (text), `exam_time` (date and time), `hall` (text), `branches`, `reporting_time`, `deadline` (the last date for the exam form and the fee) and `fee` (whole number, rupees) |
 
 Made-up student details that only these notices use:
 
@@ -103,13 +103,24 @@ Made-up student details that only these notices use:
 | An open question about the subject or branches could change this | `office_must_decide` | None yet |
 | Anyone else | `not_affected` | None |
 
-- For exams, `new_task` means the student has something to know.
+- For exams, `new_task` means the student has something to know, or still has to fill the exam form.
 - Each fact is its own task, so it keeps its own source line. The task ids end with `c_exam_time`, `c_hall`, `c_reporting_time`, `c_branches` or `c_subject`. A third version replaces only the facts it changed.
 - `subject` identifies the exam. Compare it without looking at capital letters. If it differs, its change is always vague and `needs_answer`, and the office is asked if both notices are about the same exam (`q_subject`). If not, nobody is affected.
 - If the new subject is unclear, the office types it first (`q_subject_value`). Only subjects that a student takes, or the one in the old notice, are accepted. A spelling mistake would mean that nobody hears about the exam.
-- One exam notice covers one subject, one time and one hall. If it has more, that field is vague.
+- One exam notice covers one subject, one time, one hall and one fee. If it has more, that field is vague. A line with a late fee has two amounts, so the office is asked too.
 
-Try them with `samples/scholarship_v1.pdf` and `scholarship_v2.pdf`, or `samples/exam_v1.pdf` and `exam_v2.pdf`:
+**The exam form and the fee:** students fill the form and pay on the college's own site. The app never takes money.
+
+- If the notice has a form deadline, each student who has the exam gets the `action` task "Fill the exam form" (`c_deadline`). If it also has a fee, they get "Pay the exam fee" (`c_fee`). Both are due at the form deadline, and both are made even when neither changed between the two notices.
+- There are no such tasks while the deadline is unclear, and no fee task while the fee is unclear.
+- The student marks the form as done. The fee task has `confirmed_by: "office"`, so a student gets error 409 for it. Only the paid list of the office marks it as done (see `fees.py`).
+- A newer version does not ask again for a form that is filled or a fee that is paid, also when the fee is different now. An open task stays if neither its date nor the fee changed. If one did, a new task replaces it.
+- In a student's own copy there is no office, so they can mark the fee themselves there. It never counts for the office.
+- `deadline` and `fee` can be missing in an exam notice that was saved before we read them. That means the notice has none.
+
+Try them with `samples/scholarship_v1.pdf` and `scholarship_v2.pdf`, or `samples/exam_v1.pdf` and `exam_v2.pdf`. For the form and the fee, use `samples/exam_form_v1.pdf` and `exam_form_v2.pdf`: Asha, Meera and Kabir get both tasks, and Rohan does not take Mathematics.
+
+The first two pairs give:
 
 | Student | Scholarship | Exam |
 |---|---|---|
@@ -191,6 +202,7 @@ Check these from top to bottom and stop at the first match. "Could apply" and "c
 | `replaced_by` | The id of the new task, if a later version replaced this one. Otherwise `null` |
 | `reminded_at`, `reminded_by` | When the last reminder was sent, and by whom: `office` or `agent`. Missing if there was none. An older reminder has no `reminded_by`, and then it was the office |
 | `title`, `detail`, `due`, `page`, `quote` | Shown to the student. `due` can be `null` |
+| `confirmed_by` | Only for the exam fee: `"office"`. The student cannot mark this task as done |
 | `event` | Only for an exam time: `{"name": "Mathematics exam", "starts": "2027-01-18T10:00:00+05:30"}`. "Add to calendar" uses this, or `due` |
 
 Students only see `todo` and `done` tasks, and only from `published` revisions. The office can also see `cancelled` ones.
@@ -268,6 +280,7 @@ Never change a `done` task.
 | Open a revision | `GET /api/revisions/{id}` | | Revision |
 | See who is stuck | `GET /api/revisions/{id}/progress` | | See "Progress" below |
 | Remind stuck students | `POST /api/revisions/{id}/reminders` | | `{"sent": [{"student": "Asha", "title": "..."}], "already": 0}` |
+| Mark who paid the exam fee (office only) | `POST /api/revisions/{id}/paid` | `file`, a CSV with an `id` column | `{"paid": ["Asha"], "already": [], "no_fee": [], "unknown": ["rahul"]}`. The same list again changes nothing |
 | Office home page | `GET /api/home` | | See "Home pages" below |
 | A student's home page | `GET /api/students/{id}/home` | | See "Home pages" below |
 | A student asks a question | `POST /api/students/{id}/ask` | `{"question": "Can I still apply?"}` | See "Questions from students" below |

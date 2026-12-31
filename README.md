@@ -57,6 +57,7 @@ flowchart LR
 - Give each student their tasks, with the reason and the source line
 - Compare a third version too, and replace only the tasks it changed
 - Turn scholarship and exam notices into tasks too
+- Give students a task for the exam form and one for the fee, before the last date. The student marks the form, and the office uploads the list of who has paid. The app never takes money
 - Show the agent's five steps on the home page, with the one thing it needs from the office next
 - Tell the office what the agent and the students did since the last visit
 - Show who is stuck. The office can remind them in the app with one click. If it does nothing for 10 minutes, the agent reminds them itself, once for each task, while the app is awake
