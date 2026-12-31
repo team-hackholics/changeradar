@@ -435,3 +435,24 @@ def test_a_new_subject_replaces_the_old_name():
     approve(reply_to(third, "q_subject", "yes"))
     assert "Your exam is now about Digital Circuits" in sees("meera")
     assert "You now have the Mathematics exam" not in sees("meera")
+
+
+@pytest.mark.parametrize("language", ["en", "hi", "mr"])
+def test_the_office_says_that_no_documents_are_needed(monkeypatch, language):
+    """"none" means an empty list, so nobody has to upload a document with the name "none"."""
+
+    def busy(*args, **kwargs):
+        raise ai.AIError("limit")
+
+    monkeypatch.setattr(ai, "ask_json", busy)
+    revision = scholarship(documents=unclear(), branches=NEW_SCHOLARSHIP["branches"])
+    assert reply_to(revision, "q_documents", "none")["questions"][0]["answer"] == "none"
+    approve(revision)
+    assert sees("asha") == []
+    kabir = task("kabir", "Apply for the scholarship")
+    assert "none" not in kabir["detail"] and "Submit" not in kabir["detail"]
+    for name in PEOPLE:
+        for page in ("home", "tasks", "reports"):
+            assert client.get(f"/api/students/{name}/{page}", headers={"Accept-Language": language}).status_code == 200
+        asked = client.post(f"/api/students/{name}/ask", json={"question": "Which documents do I need?"})
+        assert asked.status_code == 200, asked.text
