@@ -8,12 +8,18 @@ export default function Login({ onLogin }: { onLogin: (account: Account) => void
   const [accounts, setAccounts] = useState<Account[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [tries, setTries] = useState(1) // "Try again" adds one, and that loads the accounts again.
 
   useEffect(() => {
     getAccounts()
       .then(setAccounts)
       .catch((problem: Error) => setError(problem.message))
-  }, [])
+  }, [tries])
+
+  function tryAgain() {
+    setError('')
+    setTries(tries + 1)
+  }
 
   async function enter(id: string, password?: string) {
     setBusy(true)
@@ -73,6 +79,12 @@ export default function Login({ onLogin }: { onLogin: (account: Account) => void
         <h1>Try the demo</h1>
         <p>The demo accounts are made up and need no password. Start with the office, then see what a student gets.</p>
         {error && <p role="alert">{error}</p>}
+        {error && accounts.length === 0 && (
+          <button type="button" onClick={tryAgain}>
+            <Icon name="refresh" />
+            Try again
+          </button>
+        )}
         {!error && accounts.length === 0 && <p>Loading… This can take a minute if the server was asleep.</p>}
         {accounts.length > 0 &&
           groups.map((group) => (
